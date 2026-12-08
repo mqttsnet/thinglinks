@@ -1,19 +1,19 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks IoT プラットフォーム
+# thinglinks IoT プラットフォーム
 
 **マルチテナント SaaS クラウド IoT プラットフォーム — 高性能 · 高スループット · 高拡張性**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語 | [한국어](README.ko.md)
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -29,21 +29,21 @@
 
 ## プラットフォーム概要
 
-ThingLinks は、Spring Cloud マイクロサービスアーキテクチャに基づいて構築されたエンタープライズ向け**マルチテナント SaaS クラウド IoT プラットフォーム**です。**高性能・高スループット・高拡張性**のデバイス接続能力を提供し、単一ノードで**百万レベルの同時接続**をサポートします。プラグインベースの拡張開発とマルチプロトコル対応が可能です。
+thinglinks は、Spring Cloud マイクロサービスアーキテクチャに基づいて構築されたエンタープライズ向け**マルチテナント SaaS クラウド IoT プラットフォーム**です。**高性能・高スループット・高拡張性**のデバイス接続能力を提供し、単一ノードで**百万レベルの同時接続**をサポートします。プラグインベースの拡張開発とマルチプロトコル対応が可能です。
 
 ## システムアーキテクチャ
 
 <details>
 <summary><b>アーキテクチャ図</b>（クリックして展開）</summary>
 <br>
-<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="ThingLinks Architecture" width="100%"></a>
+<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="thinglinks Architecture" width="100%"></a>
 </details>
 
 ## 主な機能
 
 | 機能 | 説明 |
 |------|------|
-| **マルチテナント SaaS** | エンタープライズ向けマルチテナントアーキテクチャ、完全なテナント分離 |
+| **マルチテナント SaaS** | テナントごとのデータソース選択と組織単位のデータアクセス |
 | **百万レベル接続** | 単一ノードで百万レベルのデバイス同時接続をサポート |
 | **マルチプロトコル** | MQTT、WebSocket、TCP、UDP、CoAP、HTTP、Modbus 等に対応 |
 | **デバイス管理** | 統一製品モデル、デバイスライフサイクル管理、デバイスシャドウ、ファームウェア OTA |
@@ -56,13 +56,14 @@ ThingLinks は、Spring Cloud マイクロサービスアーキテクチャに�
 | **プロトコル SDK** | Java-SDK、C-SDK、Python-SDK によるプロトコル拡張 |
 | **IoT カード管理** | SIM カードチャネル管理、カードライフサイクル管理 |
 | **ビデオストリーミング** | メディアサーバー統合、ビデオストリームプロキシ |
+| **AI と MCP** | テナントごとの MCP アクセスとクライアント認証情報の管理 |
 | **AI データプラットフォーム** | ビッグデータプラットフォーム、AI 分析、BI 分析、ビデオセンター（計画中） |
 | **エコシステム** | Huawei IoT、Alibaba IoT、Apache BifroMQ 統合 |
 
 ## 技術スタック
 
-![Java 17+](https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-6DB33F?style=flat-square&logo=spring&logoColor=white)
 ![Netty](https://img.shields.io/badge/Netty-4.x-0E83CD?style=flat-square)
 ![Vue 3](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
@@ -81,8 +82,8 @@ ThingLinks は、Spring Cloud マイクロサービスアーキテクチャに�
 
 | コンポーネント | バージョン |
 |---------------|-----------|
-| JDK | 17+ |
-| Node.js | 18+ |
+| JDK | 25 |
+| Node.js | 22.23.5+ (Web) |
 | MySQL | 8.0+ |
 | Redis | 7.x |
 | TDengine | 3.x |
@@ -94,12 +95,15 @@ ThingLinks は、Spring Cloud マイクロサービスアーキテクチャに�
 # 1. リポジトリをクローン
 git clone https://github.com/mqttsnet/thinglinks.git
 
-# 2. SQL スクリプトをインポート（docs/sql/ を参照）
+# 2. SQL スクリプトをインポート（thinglinks-cloud/docs/db/mysql/ を参照）
 
 # 3. Nacos、MySQL、Redis、TDengine の接続情報を設定
 
 # 4. ビルド
-cd thinglinks/thinglinks-cloud
+cd thinglinks
+# 共通ライブラリを先にビルドします。
+mvn -f thinglinks-util/pom.xml clean install -DskipTests
+cd thinglinks-cloud
 mvn clean install -DskipTests
 
 # 5. サービスを起動（gateway、oauth、link など）
@@ -109,21 +113,21 @@ mvn clean install -DskipTests
 
 ```bash
 # 管理コンソール
-cd thinglinks-web
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web install --frozen-lockfile
+pnpm --dir thinglinks-web run dev
 
 # 可視化ダッシュボード
-cd thinglinks-web-visualize
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web-visualize install --frozen-lockfile
+pnpm --dir thinglinks-web-visualize run dev
 ```
 
 ### Docker
 
 ```bash
-# ワンクリックデプロイ
-docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
+# 環境テンプレートをコピーし、接続先と認証情報を設定します。
+cp -n thinglinks-cloud/docker/.env.example thinglinks-cloud/docker/.env
+
+docker compose --env-file thinglinks-cloud/docker/.env -f thinglinks-cloud/docker/docker-compose.yml up -d
 ```
 
 > 詳細なデプロイガイドは [mqttsnet.com](https://mqttsnet.com) をご覧ください。
@@ -132,6 +136,7 @@ docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
 
 ```
 thinglinks/
+├── thinglinks-util/                 # 共通ライブラリと Maven 親 POM
 ├── thinglinks-cloud/                # Backend Microservices
 │   ├── thinglinks-gateway/          # API Gateway
 │   ├── thinglinks-oauth/            # Authentication & Authorization
@@ -161,11 +166,13 @@ thinglinks/
 
 クイックスタートガイド、開発ガイド、API リファレンス、デプロイ手順を含む完全なドキュメントは、公式ウェブサイトをご覧ください：
 
+[開発・運用ガイド（中国語）](docs/README.md)
+
 [![Docs](https://img.shields.io/badge/Documentation-mqttsnet.com-blue?style=for-the-badge)](https://mqttsnet.com)
 
 ## 🤖 Agent Skills(AI 支援開発)
 
-公式 **Agent Skills** は、本プロジェクトの実コードに基づく知見を AI エージェント(Claude Code · Codex · Cursor)がオンデマンドで読み込めるスキルとして提供します。サブプロジェクトごとに 1 スキル、**[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** コレクションより:
+公式 **Agent Skills** は、本プロジェクトの実コードに基づく知見を AI エージェント(Claude Code · Codex · Cursor)がオンデマンドで読み込めるスキルとして提供します。サブプロジェクトごとに 1 スキル、**[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** コレクションより:
 
 ```bash
 # global (-g); drop -g to install into the current project only
@@ -277,22 +284,13 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 </p>
 </details>
 
-## エディション比較
+## 利用とライセンス
 
-| 機能 | コミュニティ版 | 商用版 | エンタープライズ版 |
-|------|:------------:|:------:|:-----------------:|
-| ビジネスレイヤーソースコード | ✔ 完全（GitHub/Gitee 公開） | ✔ 100% 完全 | ✔ Pro 版 100% 全体 |
-| ThingLinks-util コアライブラリ | ✕ JAR 参照 | ✕ JAR 参照 | ✔ 完全ソースコード |
-| 技術ドキュメント | コミュニティドキュメント | コミュニティドキュメント | 完全な技術 + アーキテクチャドキュメント |
-| プライベートリポジトリアクセス | ✕ | ✔ | ✔ |
-| パッケージ名の変更 | ✕ 禁止 | ✔ 許可 | ✔ 制限なし |
-| Maven groupId の変更 | ✕ 禁止 | ✔ 許可 | ✔ 制限なし |
-| 作者情報の変更 | ✕ 禁止 | ⚠ 可（著作権表示は保持） | ✔ 制限なし |
-| 著作権情報の変更 | ✕ 禁止 | ✕ 保持必須 | ✔ 制限なし |
+thinglinks は GitHub で開発するオープンソースの IoT プラットフォームです。Apache License 2.0 の対象コードは、個人・法人による本番運用、改変、独自ブランドでの提供、有償 SaaS、ソースやバイナリの商用配布に利用できます。ライセンス ID の登録は不要です。
 
-> **コミュニティ版ユーザーへの注意：** Apache 2.0 ライセンスおよび ThingLinks 商用ライセンスに基づき、コミュニティ版ソースコードのパッケージ名、Maven groupId、作者帰属表示、著作権表示の変更または削除は禁止されています。これらの識別情報を変更するには、商用版またはエンタープライズ版にアップグレードしてください。
+配布時は適用ライセンスと帰属表示を同梱し、変更したファイルに明記してください。由来を正確に説明できます。公式認定や提携を示すには許可が必要です。
 
-> **商用版 / エンタープライズ版のライセンス認証：** ご購入後、提供されたライセンス ID を [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) ファイルに記入し、git commit で記録してください。git コミット履歴がライセンス認証の証明となります。[mqttsnet.com](https://mqttsnet.com) で認証状態を確認できます。
+[商用利用について](LICENSE-COMMERCIAL) · [コンポーネント別ライセンスとソース配布](licenses/README.md) · [ブランド利用](TRADEMARKS.md)
 
 ## ロードマップ
 
@@ -339,11 +337,9 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 
 - [Apache BifroMQ](https://github.com/apache/bifromq) — 高性能 MQTT Broker
 
-## ライセンス
+## 法的表示
 
-ThingLinks コミュニティ版は [Apache License 2.0](LICENSE) に基づきオープンソースで提供されます。追加の商用条件は [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) をご参照ください。
-
-商用版 / エンタープライズ版のライセンスについては [mqttsnet@163.com](mailto:mqttsnet@163.com) までお問い合わせください。
+[Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [コンポーネント別ライセンスとソース配布](licenses/README.md) · [ビルドとアップグレード](changelogs/v1.5.0.md)
 
 ---
 

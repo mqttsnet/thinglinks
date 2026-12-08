@@ -1,19 +1,19 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks 物联网平台
+# thinglinks 物联网平台
 
 **多租户 SaaS 云物联网平台 — 高性能 · 高吞吐 · 高扩展**
 
 [English](README.md) | 简体中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -29,21 +29,21 @@
 
 ## 平台简介
 
-ThingLinks 是一款企业级**多租户 SaaS 云物联网平台**，基于 Spring Cloud 微服务架构构建，具备**高性能、高吞吐、高扩展**的设备接入能力。单机支持**百万级并发连接**，支持插件化扩展开发和多协议适配。
+thinglinks 是一款企业级**多租户 SaaS 云物联网平台**，基于 Spring Cloud 微服务架构构建，具备**高性能、高吞吐、高扩展**的设备接入能力。单机支持**百万级并发连接**，支持插件化扩展开发和多协议适配。
 
 ## 系统架构
 
 <details>
 <summary><b>架构图</b>（点击展开）</summary>
 <br>
-<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="ThingLinks Architecture" width="100%"></a>
+<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="thinglinks Architecture" width="100%"></a>
 </details>
 
 ## 核心特性
 
 | 特性 | 说明 |
 |------|------|
-| **多租户 SaaS** | 企业级多租户架构，完整租户隔离 |
+| **多租户 SaaS** | 按租户路由数据源，按业务需要限定企业数据范围 |
 | **百万级连接** | 单节点支持百万级设备并发连接 |
 | **多协议支持** | MQTT、WebSocket、TCP、UDP、CoAP、HTTP、Modbus 等 |
 | **设备管理** | 统一产品模型、设备全生命周期管理、设备影子、固件 OTA |
@@ -56,13 +56,14 @@ ThingLinks 是一款企业级**多租户 SaaS 云物联网平台**，基于 Spri
 | **协议 SDK** | Java-SDK、C-SDK、Python-SDK 用于协议扩展 |
 | **物联卡管理** | SIM 卡通道管理、卡片生命周期管理 |
 | **流媒体** | 流媒体服务集成、视频流代理 |
+| **AI 与 MCP** | 支持按租户访问 MCP 服务和管理客户端凭据 |
 | **AI 数据平台** | 大数据平台、AI 分析、BI 分析、视频中心（规划中） |
 | **生态集成** | 华为 IoT、阿里 IoT、Apache BifroMQ 集成 |
 
 ## 技术栈
 
-![Java 17+](https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-6DB33F?style=flat-square&logo=spring&logoColor=white)
 ![Netty](https://img.shields.io/badge/Netty-4.x-0E83CD?style=flat-square)
 ![Vue 3](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
@@ -81,8 +82,8 @@ ThingLinks 是一款企业级**多租户 SaaS 云物联网平台**，基于 Spri
 
 | 组件 | 版本 |
 |------|------|
-| JDK | 17+ |
-| Node.js | 18+ |
+| JDK | 25 |
+| Node.js | 22.23.5+ (Web) |
 | MySQL | 8.0+ |
 | Redis | 7.x |
 | TDengine | 3.x |
@@ -94,12 +95,15 @@ ThingLinks 是一款企业级**多租户 SaaS 云物联网平台**，基于 Spri
 # 1. 克隆仓库
 git clone https://github.com/mqttsnet/thinglinks.git
 
-# 2. 导入 SQL 脚本（参见 docs/sql/）
+# 2. 导入 SQL 脚本（参见 thinglinks-cloud/docs/db/mysql/）
 
 # 3. 配置 Nacos、MySQL、Redis、TDengine 连接信息
 
 # 4. 构建
-cd thinglinks/thinglinks-cloud
+cd thinglinks
+# 根目录先构建基础库，再构建后端。
+mvn -f thinglinks-util/pom.xml clean install -DskipTests
+cd thinglinks-cloud
 mvn clean install -DskipTests
 
 # 5. 启动服务（gateway、oauth、link 等）
@@ -109,21 +113,21 @@ mvn clean install -DskipTests
 
 ```bash
 # 管理控制台
-cd thinglinks-web
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web install --frozen-lockfile
+pnpm --dir thinglinks-web run dev
 
 # 可视化大屏
-cd thinglinks-web-visualize
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web-visualize install --frozen-lockfile
+pnpm --dir thinglinks-web-visualize run dev
 ```
 
 ### Docker
 
 ```bash
-# 一键部署
-docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
+# 复制环境模板并填写本次部署的连接与认证参数。
+cp -n thinglinks-cloud/docker/.env.example thinglinks-cloud/docker/.env
+
+docker compose --env-file thinglinks-cloud/docker/.env -f thinglinks-cloud/docker/docker-compose.yml up -d
 ```
 
 > 详细部署指南请访问 [mqttsnet.com](https://mqttsnet.com)。
@@ -132,6 +136,7 @@ docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
 
 ```
 thinglinks/
+├── thinglinks-util/                 # 基础库与 Maven 父工程
 ├── thinglinks-cloud/                # Backend Microservices
 │   ├── thinglinks-gateway/          # API Gateway
 │   ├── thinglinks-oauth/            # Authentication & Authorization
@@ -161,11 +166,13 @@ thinglinks/
 
 完整文档包括快速入门指南、开发指南、API 参考和部署说明，请访问官方网站：
 
+[仓库内开发与部署手册](docs/README.md)
+
 [![Docs](https://img.shields.io/badge/Documentation-mqttsnet.com-blue?style=for-the-badge)](https://mqttsnet.com)
 
 ## 🤖 Agent Skills(AI 辅助开发)
 
-官方 **Agent Skills** 把本项目的真实代码结论整理成 AI 代理(Claude Code · Codex · Cursor)按需加载的技能包,按子项目拆分,来自 **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 集合:
+官方 **Agent Skills** 把本项目的真实代码结论整理成 AI 代理(Claude Code · Codex · Cursor)按需加载的技能包,按子项目拆分,来自 **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 集合:
 
 ```bash
 # global (-g); drop -g to install into the current project only
@@ -277,22 +284,13 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 </p>
 </details>
 
-## 版本对比
+## 使用与授权
 
-| 功能 | 社区版 | 商业版 | 旗舰版 |
-|------|:------:|:------:|:------:|
-| 业务层源码 | ✔ 完整（GitHub/Gitee 公开） | ✔ 100% 完整 | ✔ Pro 版 100% 全部 |
-| ThingLinks-util 底层库 | ✕ JAR 引用 | ✕ JAR 引用 | ✔ 完整源码 |
-| 技术文档 | 社区文档 | 社区文档 | 完整技术 + 架构文档 |
-| 私有仓库权限 | ✕ | ✔ | ✔ |
-| 修改 package 包名 | ✕ 禁止 | ✔ 允许 | ✔ 不受限制 |
-| 修改 Maven groupId | ✕ 禁止 | ✔ 允许 | ✔ 不受限制 |
-| 修改作者信息 | ✕ 禁止 | ⚠ 可改，须保留版权 | ✔ 不受限制 |
-| 修改版权信息 | ✕ 禁止 | ✕ 须保留 | ✔ 不受限制 |
+thinglinks 是一个在 GitHub 统一维护的开源物联网平台。个人和组织均可按 Apache License 2.0 使用相应代码，进行企业生产、二次开发、白标、收费 SaaS 及源码或制品交付。无需购买软件许可或提交授权 ID。
 
-> **社区版用户请注意：** 根据 Apache 2.0 协议与 ThingLinks 授权协议，社区版源码中的 package 包名、Maven groupId、作者署名及版权声明均不可修改或移除。违反此规定将构成侵权。如需修改标识信息，请升级至商业版或旗舰版。
+分发时请附上适用许可证，保留相关版权和归属通知，并标明文件修改。可以如实说明“基于 thinglinks”，使用官方认证或合作背书须取得许可。
 
-> **商业版 / 旗舰版授权激活：** 购买后，请将我们提供的授权 ID 填入 [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) 文件中的授权信息区域，并通过 git commit 提交。git 提交记录将作为授权生效的关键证明。通过 [mqttsnet.com](https://mqttsnet.com) 可验证授权状态。
+[商业使用说明](LICENSE-COMMERCIAL) · [组件许可与源码交付说明](licenses/README.md) · [品牌使用](TRADEMARKS.md)
 
 ## 路线图
 
@@ -339,11 +337,9 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 
 - [Apache BifroMQ](https://github.com/apache/bifromq) — 高性能 MQTT Broker
 
-## 开源协议
+## 法律声明
 
-ThingLinks 社区版基于 [Apache License 2.0](LICENSE) 开源，附加商业条款详见 [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL)。
-
-商业版 / 旗舰版授权请联系 [mqttsnet@163.com](mailto:mqttsnet@163.com)。
+[Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [组件许可与源码交付说明](licenses/README.md) · [版本、构建与升级说明](changelogs/v1.5.0.md)
 
 ---
 

@@ -1,4 +1,4 @@
-# ThingLinks 开发运维手册
+# thinglinks 开发运维手册
 
 > 本文档记录项目日常开发、构建、部署、运维中的关键操作，方便团队快速查阅。
 
@@ -26,26 +26,27 @@
 
 | 组件 | 唯一版本源 | 产品配置工具 |
 |------|------------|--------------|
+| Util | `thinglinks-util/.thinglinks-product.env` | `thinglinks-util/scripts/product-config.sh` |
 | Cloud（含 SDK） | `thinglinks-cloud/.thinglinks-product.env` | `thinglinks-cloud/scripts/product-config.sh` |
 | Job | `thinglinks-job/.thinglinks-product.env` | `thinglinks-job/scripts/product-config.sh` |
 | BifroMQ 插件 | `bifromq-plugin/.thinglinks-product.env` | `bifromq-plugin/scripts/product-config.sh` |
 | Web 管理端 | `thinglinks-web/.thinglinks-product.env` | `thinglinks-web/scripts/product-config.mjs` |
 | Web 可视化大屏 | `thinglinks-web-visualize/.thinglinks-product.env` | `thinglinks-web-visualize/scripts/product-config.mjs` |
 
-五份清单均通过 `THINGLINKS_COMPONENT_VERSION` 定义组件发布版本。POM 和 `package.json` 是产品配置工具生成并校验的派生文件，不应直接修改。
+六份清单均通过 `THINGLINKS_COMPONENT_VERSION` 定义组件发布版本。POM 和 `package.json` 是产品配置工具生成并校验的派生文件，不应直接修改。
 
-ThingLinks Util 采用独立发布周期，不随五个组件统一升级。Cloud、Job、BifroMQ 插件分别通过自身清单中的 `THINGLINKS_UTIL_VERSION` 声明所需依赖版本，各组件可按兼容性采用不同的 Util 版本。`thinglinks-web/tests/server/` 是本地 Mock 测试服务器，也不纳入统一版本。
+六个组件采用相同的发布版本。Cloud、Job 和 BifroMQ 插件的 `THINGLINKS_UTIL_VERSION` 也随之更新。`thinglinks-web/tests/server/` 是本地 Mock 测试服务器，也不纳入统一版本。
 
 ### 一键升级版本
 
 ```bash
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-"$REPO_ROOT/scripts/bump-version.sh" 1.4.0
+"$REPO_ROOT/scripts/bump-version.sh" 1.5.0
 ```
 
-该命令可在仓库内任意目录执行。脚本先读取五份产品清单并完成全部只读检查，再依次调用各组件工具更新版本；任一更新或最终检查失败时，会按相反顺序恢复已尝试更新的组件。
+该命令可在仓库内任意目录执行。脚本先读取六份产品清单并完成全部只读检查，再依次调用各组件工具更新版本；任一更新或最终检查失败时，会按相反顺序恢复已尝试更新的组件。
 
-只检查五个组件的产品配置：
+检查六个组件的产品配置：
 
 ```bash
 REPO_ROOT="$(git rev-parse --show-toplevel)"
@@ -56,6 +57,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 ```bash
 REPO_ROOT="$(git rev-parse --show-toplevel)"
+"$REPO_ROOT/thinglinks-util/scripts/product-config.sh" check
 "$REPO_ROOT/thinglinks-cloud/scripts/product-config.sh" check
 "$REPO_ROOT/thinglinks-job/scripts/product-config.sh" check
 "$REPO_ROOT/bifromq-plugin/scripts/product-config.sh" check
@@ -63,20 +65,11 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 "$REPO_ROOT/thinglinks-web-visualize/scripts/product-config.mjs" check
 ```
 
-需要单独更新某个组件时，应调用该组件工具，不直接编辑派生文件：
-
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-"$REPO_ROOT/thinglinks-cloud/scripts/product-config.sh" set-component-version 1.4.0
-"$REPO_ROOT/thinglinks-job/scripts/product-config.sh" set-version 1.4.0
-"$REPO_ROOT/bifromq-plugin/scripts/product-config.sh" set-version 1.4.0
-"$REPO_ROOT/thinglinks-web/scripts/product-config.mjs" set-version 1.4.0
-"$REPO_ROOT/thinglinks-web-visualize/scripts/product-config.mjs" set-version 1.4.0
-```
+正式发布时运行根目录升级脚本，一次更新六个组件和三处 Util 依赖。单组件工具用于检查和刷新对应清单的派生文件。
 
 ### 版本号规范
 
-常用格式为 `X.Y.Z`，兼容 `X.Y.Z.N` 和预发布后缀（例如 `1.4.0-SNAPSHOT`）。
+常用格式为 `X.Y.Z`，兼容 `X.Y.Z.N` 和预发布后缀（例如 `1.5.0-SNAPSHOT`）。
 
 - **X** — 大版本（架构变更、不兼容升级）
 - **Y** — 功能版本（新增功能、模块）
@@ -88,6 +81,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 ```
 thinglinks/
+├── thinglinks-util/                     # 共用库、调度核心和 Maven 父工程
 ├── thinglinks-cloud/                    # 后端微服务主体
 │   ├── thinglinks-dependencies-parent/  # 版本 & 依赖统一管理（pom）
 │   ├── thinglinks-public/               # 公共模块（通用配置、模型、SDK）
@@ -101,6 +95,7 @@ thinglinks/
 │   ├── thinglinks-rule/                 # 规则引擎服务
 │   ├── thinglinks-tds/                  # 时序数据库服务（TDengine）
 │   ├── thinglinks-card/                 # 物联卡服务
+│   ├── thinglinks-ai/                   # AI 与 MCP 服务
 │   ├── thinglinks-video/                # 流媒体服务
 │   ├── thinglinks-view/                 # 可视化大屏服务
 │   ├── thinglinks-mobile/               # 移动端服务
@@ -120,11 +115,15 @@ thinglinks/
 │   └── bifromq-setting-provider-plugin/ # 动态配置插件
 ├── thinglinks-web/                      # 前端主应用（Vue 3）
 ├── thinglinks-web-visualize/            # 前端可视化应用
-├── docs/                                # 整个社区工程的文档
+├── changelogs/                          # 各版本公开发布说明
+├── licenses/                            # 组件许可索引和第三方许可
+├── docs/                                # 跨组件开发与运维手册
 │   └── images/                          # 项目架构图与产品截图
 └── scripts/                             # 运维脚本
     └── bump-version.sh                  # 版本升级脚本
 ```
+
+发布与交付可查阅[版本记录](../CHANGELOG.md)、[组件许可](../licenses/README.md)和[商业使用说明](../LICENSE-COMMERCIAL)。
 
 ### 微服务模块标准结构
 
@@ -148,10 +147,10 @@ thinglinks-<service>/
 
 | 依赖 | 最低版本 | 说明 |
 |------|---------|------|
-| JDK | 17+ | OpenJDK 或 Oracle JDK |
+| JDK | 25 | OpenJDK 或 Oracle JDK |
 | Maven | 3.8+ | 构建工具 |
-| Node.js | 16+ | 前端构建 |
-| pnpm | 8+ | 前端包管理器 |
+| Node.js | 22.23.5+（Web） | 前端构建 |
+| pnpm | 10.32.1（Web） | 各前端使用其 package.json 指定的版本 |
 | MySQL | 8.0+ | 关系型数据库 |
 | Redis | 7.0+ | 缓存 & 认证 |
 | Nacos | 3.x | 注册中心 & 配置中心 |
@@ -174,6 +173,7 @@ thinglinks-<service>/
 ### 常用构建命令
 
 ```bash
+mvn clean install -f thinglinks-util/pom.xml
 mvn clean compile -f thinglinks-cloud/pom.xml
 mvn clean package -P test -f thinglinks-cloud/pom.xml -DskipTests
 mvn clean package -P prod -f thinglinks-cloud/pom.xml -DskipTests
@@ -226,7 +226,7 @@ Cloud 和 Job 的发布仓库地址直接由各自 POM 管理，本地导入和�
 ### 基础镜像
 
 ```
-registry.cn-hangzhou.aliyuncs.com/mqttsnet-community/openjdk:17-jdk
+registry.cn-hangzhou.aliyuncs.com/mqttsnet-community/eclipse-temurin:25-jdk
 ```
 
 ### JVM 默认参数
@@ -269,12 +269,12 @@ docker-compose down
 ### 前端启动命令
 
 ```bash
-cd thinglinks-web
-pnpm install
-pnpm dev
-cd thinglinks-web-visualize
-pnpm install
-pnpm dev
+pnpm --dir thinglinks-web install --frozen-lockfile
+pnpm --dir thinglinks-web dev
+
+# 在另一个终端，从仓库根目录执行
+pnpm --dir thinglinks-web-visualize install --frozen-lockfile
+pnpm --dir thinglinks-web-visualize dev
 ```
 
 ### 前端环境配置
@@ -289,46 +289,19 @@ pnpm dev
 关键配置项：
 ```properties
 VITE_PORT=3100                                    # 开发服务端口
-VITE_GLOB_APP_TITLE=ThingLinks                    # 应用标题
-VITE_GLOB_MODE=cloud                              # 运行模式（cloud/boot）
-VITE_GLOB_MULTI_TENANT_TYPE=DATASOURCE_COLUMN     # 多租户模式
-VITE_GLOB_CLIENT_ID=thinglinks_web                # OAuth 客户端 ID
+VITE_GLOB_APP_TITLE=thinglinks                    # 应用标题
+VITE_GLOB_MODE=cloud                              # Cloud 服务端
+VITE_GLOB_MULTI_TENANT_TYPE=DATASOURCE_COLUMN     # 与后端一致的发行配置
 VITE_GLOB_AXIOS_TIMEOUT=30000                     # 请求超时（ms）
 ```
 
-### 前端 CI/CD（Jenkins）
+### 生产构建
 
-Jenkins Pipeline 位于 `thinglinks-web/Jenkinsfile`。
-
-**Jenkins 动态参数：**
-
-| 参数 | 说明 |
-|------|------|
-| `SERVER_SSH_HOST` | 目标服务器（格式：`name_profile`，如 `server01_test`） |
-| `IS_INSTALL` | 是否执行 `pnpm install`（true/false） |
-| `branch` | 拉取的 Git 分支 |
-
-**构建流程：**
-1. 从 `SERVER_SSH_HOST` 解析环境（test/prod）
-2. 根据环境选择构建脚本：`build:test` 或 `build:prod`
-3. `pnpm install`（可选） → `pnpm build` → 压缩 dist
-4. SSH 推送 tgz 到目标服务器
-5. 执行 `server_node_run.sh` 解压部署
-
-> **注意：** 目标服务器需预先部署 `server_node_run.sh` 到 `${WORKSPACE_HOME}/bin/`，并配置 nginx。
-
----
+从仓库根目录执行 `pnpm --dir thinglinks-web build` 和 `pnpm --dir thinglinks-web-visualize build`。两个应用使用同一套多租户部署配置。登录客户端的配置与新装数据库的对应客户端保持一致，参见 [MySQL 初始化说明](../thinglinks-cloud/docs/db/mysql/README.md)。
 
 ## Nacos 配置管理
 
-### 连接信息（默认测试环境）
-
-| 参数 | 值 |
-|------|-----|
-| 地址 | `127.0.0.1:18848` |
-| 命名空间 | `c0858b2e-960e-47b9-9b2d-17294dda787c` |
-| 用户名 | `thinglinks-test` |
-| 分组 | `DEFAULT_GROUP` |
+将 `thinglinks-cloud/docs/config/nacos/DEFAULT_GROUP/` 中的模板导入本环境的命名空间，使用本环境的服务地址和认证信息。连接变量见 [配置手册](../thinglinks-cloud/docs/config/README.md)。
 
 ### 共享配置文件
 
@@ -372,7 +345,7 @@ thinglinks-job/docs/db/mysql/          # 独立 Job 工程初始化脚本
 
 ```bash
 git branch -a
-git pull origin feature/202603_v1.3
+git pull --ff-only
 git status && git diff --stat
 ```
 
@@ -380,8 +353,10 @@ git status && git diff --stat
 
 ```bash
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-"$REPO_ROOT/scripts/bump-version.sh" 1.4.0
+"$REPO_ROOT/scripts/bump-version.sh" 1.5.0
 git diff
+mvn clean install -f "$REPO_ROOT/thinglinks-util/pom.xml"
+mvn clean verify -f "$REPO_ROOT/bifromq-plugin/pom.xml"
 mvn clean compile -f "$REPO_ROOT/thinglinks-cloud/pom.xml"
 mvn clean compile -f "$REPO_ROOT/thinglinks-job/pom.xml"
 (cd "$REPO_ROOT/thinglinks-web" && pnpm build)

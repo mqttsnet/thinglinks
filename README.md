@@ -1,19 +1,19 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks IoT Platform
+# thinglinks IoT Platform
 
 **Multi-tenant SaaS Cloud IoT Platform — High Performance · High Throughput · Highly Scalable**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -29,21 +29,21 @@
 
 ## About
 
-ThingLinks is an enterprise-grade **multi-tenant SaaS cloud IoT platform** built on Spring Cloud microservices architecture. It delivers **high-performance, high-throughput, and highly-scalable** device connectivity, supporting **millions of concurrent connections** on a single node with plugin-based extensibility and multi-protocol adaptation.
+thinglinks is an enterprise-grade **multi-tenant SaaS cloud IoT platform** built on Spring Cloud microservices architecture. It delivers **high-performance, high-throughput, and highly-scalable** device connectivity, supporting **millions of concurrent connections** on a single node with plugin-based extensibility and multi-protocol adaptation.
 
 ## Architecture
 
 <details>
 <summary><b>Architecture Diagram</b> (click to expand)</summary>
 <br>
-<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="ThingLinks Architecture" width="100%"></a>
+<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="thinglinks Architecture" width="100%"></a>
 </details>
 
 ## Core Features
 
 | Feature | Description |
 |---------|-------------|
-| **Multi-tenant SaaS** | Enterprise-grade multi-tenant architecture with complete tenant isolation |
+| **Multi-tenant SaaS** | Tenant-aware data source routing and organization-scoped queries |
 | **Million-level Connections** | Single node supports millions of concurrent device connections |
 | **Multi-protocol** | MQTT, WebSocket, TCP, UDP, CoAP, HTTP, Modbus and more |
 | **Device Management** | Unified product model, device lifecycle, device shadow, firmware OTA |
@@ -56,13 +56,14 @@ ThingLinks is an enterprise-grade **multi-tenant SaaS cloud IoT platform** built
 | **Protocol SDK** | Java-SDK, C-SDK, Python-SDK for protocol extensions |
 | **IoT Card Management** | SIM card channel management, card lifecycle management |
 | **Video Streaming** | Media server integration, video stream proxy |
+| **AI and MCP** | Tenant-aware MCP access and management of client credentials |
 | **AI Data Platform** | Big data platform, AI analytics, BI analysis, video center (Planned) |
 | **Ecosystem** | Huawei IoT, Alibaba IoT, Apache BifroMQ integration |
 
 ## Tech Stack
 
-![Java 17+](https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-6DB33F?style=flat-square&logo=spring&logoColor=white)
 ![Netty](https://img.shields.io/badge/Netty-4.x-0E83CD?style=flat-square)
 ![Vue 3](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
@@ -81,8 +82,8 @@ ThingLinks is an enterprise-grade **multi-tenant SaaS cloud IoT platform** built
 
 | Component | Version |
 |-----------|---------|
-| JDK | 17+ |
-| Node.js | 18+ |
+| JDK | 25 |
+| Node.js | 22.23.5+ (Web) |
 | MySQL | 8.0+ |
 | Redis | 7.x |
 | TDengine | 3.x |
@@ -94,12 +95,15 @@ ThingLinks is an enterprise-grade **multi-tenant SaaS cloud IoT platform** built
 # 1. Clone the repository
 git clone https://github.com/mqttsnet/thinglinks.git
 
-# 2. Import SQL scripts (see docs/sql/)
+# 2. Import SQL scripts (see thinglinks-cloud/docs/db/mysql/)
 
 # 3. Configure Nacos, MySQL, Redis, TDengine connection info
 
 # 4. Build
-cd thinglinks/thinglinks-cloud
+cd thinglinks
+# Build the shared libraries before building the backend.
+mvn -f thinglinks-util/pom.xml clean install -DskipTests
+cd thinglinks-cloud
 mvn clean install -DskipTests
 
 # 5. Start services (gateway, oauth, link, etc.)
@@ -109,21 +113,21 @@ mvn clean install -DskipTests
 
 ```bash
 # Admin Console
-cd thinglinks-web
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web install --frozen-lockfile
+pnpm --dir thinglinks-web run dev
 
 # Visualization Dashboard
-cd thinglinks-web-visualize
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web-visualize install --frozen-lockfile
+pnpm --dir thinglinks-web-visualize run dev
 ```
 
 ### Docker
 
 ```bash
-# One-click deployment
-docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
+# Copy the environment template and set the values for your deployment.
+cp -n thinglinks-cloud/docker/.env.example thinglinks-cloud/docker/.env
+
+docker compose --env-file thinglinks-cloud/docker/.env -f thinglinks-cloud/docker/docker-compose.yml up -d
 ```
 
 > For detailed deployment guide, visit [mqttsnet.com](https://mqttsnet.com).
@@ -132,6 +136,7 @@ docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
 
 ```
 thinglinks/
+├── thinglinks-util/                 # Shared libraries and Maven parent
 ├── thinglinks-cloud/                # Backend Microservices
 │   ├── thinglinks-gateway/          # API Gateway
 │   ├── thinglinks-oauth/            # Authentication & Authorization
@@ -161,11 +166,13 @@ thinglinks/
 
 For complete documentation including quick start guides, development guides, API references, and deployment instructions, visit the official website:
 
+[Development and deployment guide (Chinese)](docs/README.md)
+
 [![Docs](https://img.shields.io/badge/Documentation-mqttsnet.com-blue?style=for-the-badge)](https://mqttsnet.com)
 
 ## 🤖 Agent Skills (AI-assisted development)
 
-Official **Agent Skills** document this project for AI agents (Claude Code · Codex · Cursor) — answers grounded in real code, loaded on demand. One skill per sub-project, from the **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** collection:
+Official **Agent Skills** document this project for AI agents (Claude Code · Codex · Cursor) — answers grounded in real code, loaded on demand. One skill per sub-project, from the **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** collection:
 
 ```bash
 # global (-g); drop -g to install into the current project only
@@ -277,22 +284,13 @@ Auto-triggers when you work on rule scripts, the protocol envelope, uplink/downl
 </p>
 </details>
 
-## Edition Comparison
+## Use and licensing
 
-| Feature | Community | Commercial | Enterprise |
-|---------|:---------:|:----------:|:----------:|
-| Business Layer Source Code | ✔ Full (GitHub/Gitee) | ✔ 100% Complete | ✔ Pro 100% Full |
-| ThingLinks-util Core Library | ✕ JAR only | ✕ JAR only | ✔ Full source |
-| Technical Documentation | Community docs | Community docs | Full technical + architecture docs |
-| Private Repository Access | ✕ | ✔ | ✔ |
-| Modify package name | ✕ Prohibited | ✔ Allowed | ✔ Unrestricted |
-| Modify Maven groupId | ✕ Prohibited | ✔ Allowed | ✔ Unrestricted |
-| Modify author info | ✕ Prohibited | ⚠ Allowed (keep copyright) | ✔ Unrestricted |
-| Modify copyright info | ✕ Prohibited | ✕ Must retain | ✔ Unrestricted |
+thinglinks is an open-source IoT platform maintained on GitHub. Individuals and organizations may use the Apache-licensed code in production, modify and rebrand it, provide paid SaaS, and distribute source or binaries commercially. No activation ID is required.
 
-> **Community Edition Notice:** Per the Apache 2.0 License and ThingLinks Commercial License, modification or removal of package names, Maven groupId, author attributions, and copyright notices in community edition source code is prohibited. Upgrade to Commercial or Enterprise edition to modify these identifiers.
+When distributing, include the applicable licenses, retain relevant notices and mark changed files. You may describe your product as based on thinglinks. Official certification or endorsement requires permission.
 
-> **Commercial / Enterprise License Activation:** After purchasing, fill in the provided Authorization ID in the [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) file and commit via git. The git commit history serves as proof of authorized activation. Verify your license at [mqttsnet.com](https://mqttsnet.com).
+[Commercial use](LICENSE-COMMERCIAL) · [Component licenses and source distribution](licenses/README.md) · [Brand usage](TRADEMARKS.md)
 
 ## Roadmap
 
@@ -339,11 +337,9 @@ Want to contribute? Check out the [Contributor Guide](CONTRIBUTING.md).
 
 - [Apache BifroMQ](https://github.com/apache/bifromq) — High-performance MQTT broker
 
-## License
+## Legal notices
 
-ThingLinks Community Edition is licensed under the [Apache License 2.0](LICENSE) with additional commercial terms — see [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) for details.
-
-For commercial or enterprise licensing, contact [mqttsnet@163.com](mailto:mqttsnet@163.com).
+[Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [Component licenses and source distribution](licenses/README.md) · [Build and upgrade notes](changelogs/v1.5.0.md)
 
 ---
 

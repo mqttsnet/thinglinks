@@ -1,19 +1,19 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks IoT 플랫폼
+# thinglinks IoT 플랫폼
 
 **멀티테넌트 SaaS 클라우드 IoT 플랫폼 — 고성능 · 고처리량 · 고확장성**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | 한국어
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -29,21 +29,21 @@
 
 ## 플랫폼 소개
 
-ThingLinks는 Spring Cloud 마이크로서비스 아키텍처 기반의 엔터프라이즈급 **멀티테넌트 SaaS 클라우드 IoT 플랫폼**입니다. **고성능, 고처리량, 고확장성**의 디바이스 연결 기능을 제공하며, 단일 노드에서 **백만 레벨의 동시 접속**을 지원합니다. 플러그인 기반 확장 개발과 다중 프로토콜 적응이 가능합니다.
+thinglinks는 Spring Cloud 마이크로서비스 아키텍처 기반의 엔터프라이즈급 **멀티테넌트 SaaS 클라우드 IoT 플랫폼**입니다. **고성능, 고처리량, 고확장성**의 디바이스 연결 기능을 제공하며, 단일 노드에서 **백만 레벨의 동시 접속**을 지원합니다. 플러그인 기반 확장 개발과 다중 프로토콜 적응이 가능합니다.
 
 ## 시스템 아키텍처
 
 <details>
 <summary><b>아키텍처 다이어그램</b> (클릭하여 확장)</summary>
 <br>
-<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="ThingLinks Architecture" width="100%"></a>
+<a href="docs/images/architecture.png"><img src="docs/images/architecture.png" alt="thinglinks Architecture" width="100%"></a>
 </details>
 
 ## 핵심 기능
 
 | 기능 | 설명 |
 |------|------|
-| **멀티테넌트 SaaS** | 엔터프라이즈급 멀티테넌트 아키텍처, 완전한 테넌트 격리 |
+| **멀티테넌트 SaaS** | 테넌트별 데이터 소스 라우팅 및 조직별 조회 범위 설정 |
 | **백만 레벨 연결** | 단일 노드에서 백만 레벨 디바이스 동시 연결 지원 |
 | **다중 프로토콜** | MQTT, WebSocket, TCP, UDP, CoAP, HTTP, Modbus 등 지원 |
 | **디바이스 관리** | 통합 제품 모델, 디바이스 라이프사이클 관리, 디바이스 섀도, 펌웨어 OTA |
@@ -56,13 +56,14 @@ ThingLinks는 Spring Cloud 마이크로서비스 아키텍처 기반의 엔터�
 | **프로토콜 SDK** | Java-SDK, C-SDK, Python-SDK를 통한 프로토콜 확장 |
 | **IoT 카드 관리** | SIM 카드 채널 관리, 카드 라이프사이클 관리 |
 | **비디오 스트리밍** | 미디어 서버 통합, 비디오 스트림 프록시 |
+| **AI 및 MCP** | 테넌트별 MCP 접근 및 클라이언트 인증 정보 관리 |
 | **AI 데이터 플랫폼** | 빅데이터 플랫폼, AI 분석, BI 분석, 비디오 센터 (계획 중) |
 | **에코시스템** | Huawei IoT, Alibaba IoT, Apache BifroMQ 통합 |
 
 ## 기술 스택
 
-![Java 17+](https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-6DB33F?style=flat-square&logo=spring&logoColor=white)
 ![Netty](https://img.shields.io/badge/Netty-4.x-0E83CD?style=flat-square)
 ![Vue 3](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
@@ -81,8 +82,8 @@ ThingLinks는 Spring Cloud 마이크로서비스 아키텍처 기반의 엔터�
 
 | 컴포넌트 | 버전 |
 |----------|------|
-| JDK | 17+ |
-| Node.js | 18+ |
+| JDK | 25 |
+| Node.js | 22.23.5+ (Web) |
 | MySQL | 8.0+ |
 | Redis | 7.x |
 | TDengine | 3.x |
@@ -94,12 +95,15 @@ ThingLinks는 Spring Cloud 마이크로서비스 아키텍처 기반의 엔터�
 # 1. 리포지토리 클론
 git clone https://github.com/mqttsnet/thinglinks.git
 
-# 2. SQL 스크립트 임포트 (docs/sql/ 참조)
+# 2. SQL 스크립트 임포트 (thinglinks-cloud/docs/db/mysql/ 참조)
 
 # 3. Nacos, MySQL, Redis, TDengine 연결 정보 설정
 
 # 4. 빌드
-cd thinglinks/thinglinks-cloud
+cd thinglinks
+# 공통 라이브러리를 먼저 빌드하세요.
+mvn -f thinglinks-util/pom.xml clean install -DskipTests
+cd thinglinks-cloud
 mvn clean install -DskipTests
 
 # 5. 서비스 시작 (gateway, oauth, link 등)
@@ -109,21 +113,21 @@ mvn clean install -DskipTests
 
 ```bash
 # 관리 콘솔
-cd thinglinks-web
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web install --frozen-lockfile
+pnpm --dir thinglinks-web run dev
 
 # 시각화 대시보드
-cd thinglinks-web-visualize
-pnpm install
-pnpm run dev
+pnpm --dir thinglinks-web-visualize install --frozen-lockfile
+pnpm --dir thinglinks-web-visualize run dev
 ```
 
 ### Docker
 
 ```bash
-# 원클릭 배포
-docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
+# 환경 템플릿을 복사한 뒤 배포 환경의 연결 정보와 인증 값을 설정합니다.
+cp -n thinglinks-cloud/docker/.env.example thinglinks-cloud/docker/.env
+
+docker compose --env-file thinglinks-cloud/docker/.env -f thinglinks-cloud/docker/docker-compose.yml up -d
 ```
 
 > 상세 배포 가이드는 [mqttsnet.com](https://mqttsnet.com)을 방문하세요.
@@ -132,6 +136,7 @@ docker compose -f thinglinks-cloud/docker/docker-compose.yml up -d
 
 ```
 thinglinks/
+├── thinglinks-util/                 # 공통 라이브러리와 Maven 상위 POM
 ├── thinglinks-cloud/                # Backend Microservices
 │   ├── thinglinks-gateway/          # API Gateway
 │   ├── thinglinks-oauth/            # Authentication & Authorization
@@ -161,11 +166,13 @@ thinglinks/
 
 빠른 시작 가이드, 개발 가이드, API 레퍼런스, 배포 지침을 포함한 전체 문서는 공식 웹사이트를 방문하세요:
 
+[개발 및 운영 안내서(중국어)](docs/README.md)
+
 [![Docs](https://img.shields.io/badge/Documentation-mqttsnet.com-blue?style=for-the-badge)](https://mqttsnet.com)
 
 ## 🤖 Agent Skills(AI 지원 개발)
 
-공식 **Agent Skills**는 본 프로젝트의 실제 코드 기반 지식을 AI 에이전트(Claude Code · Codex · Cursor)가 온디맨드로 로드하는 스킬로 제공합니다. 서브 프로젝트별 1개 스킬, **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 컬렉션:
+공식 **Agent Skills**는 본 프로젝트의 실제 코드 기반 지식을 AI 에이전트(Claude Code · Codex · Cursor)가 온디맨드로 로드하는 스킬로 제공합니다. 서브 프로젝트별 1개 스킬, **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 컬렉션:
 
 ```bash
 # global (-g); drop -g to install into the current project only
@@ -277,22 +284,13 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 </p>
 </details>
 
-## 에디션 비교
+## 사용 및 라이선스
 
-| 기능 | 커뮤니티 | 상용 | 엔터프라이즈 |
-|------|:-------:|:----:|:-----------:|
-| 비즈니스 레이어 소스코드 | ✔ 전체 (GitHub/Gitee 공개) | ✔ 100% 완전 | ✔ Pro 버전 100% 전체 |
-| ThingLinks-util 코어 라이브러리 | ✕ JAR 참조 | ✕ JAR 참조 | ✔ 전체 소스코드 |
-| 기술 문서 | 커뮤니티 문서 | 커뮤니티 문서 | 전체 기술 + 아키텍처 문서 |
-| 프라이빗 리포지토리 접근 | ✕ | ✔ | ✔ |
-| 패키지명 변경 | ✕ 금지 | ✔ 허용 | ✔ 제한 없음 |
-| Maven groupId 변경 | ✕ 금지 | ✔ 허용 | ✔ 제한 없음 |
-| 작성자 정보 변경 | ✕ 금지 | ⚠ 가능 (저작권 유지) | ✔ 제한 없음 |
-| 저작권 정보 변경 | ✕ 금지 | ✕ 유지 필수 | ✔ 제한 없음 |
+thinglinks는 GitHub에서 개발하는 오픈 소스 IoT 플랫폼입니다. 개인과 기업은 Apache License 2.0이 적용되는 코드를 운영 환경에 사용하고 수정하거나 자체 브랜드로 제공할 수 있으며, 유료 SaaS와 소스 또는 바이너리의 상업적 배포도 가능합니다. 인증 ID는 필요하지 않습니다.
 
-> **커뮤니티 에디션 사용자 주의:** Apache 2.0 라이선스 및 ThingLinks 상용 라이선스에 따라 커뮤니티 에디션 소스코드의 패키지명, Maven groupId, 저작자 표시, 저작권 표시의 수정 또는 제거는 금지됩니다. 이러한 식별자를 수정하려면 상용 또는 엔터프라이즈 에디션으로 업그레이드하세요.
+배포할 때는 해당 라이선스와 저작권 고지를 포함하고 수정한 파일을 표시하세요. thinglinks를 기반으로 개발했다는 사실은 알릴 수 있습니다. 공식 인증이나 협력을 표시하려면 허가가 필요합니다.
 
-> **상용 / 엔터프라이즈 라이선스 활성화:** 구매 후 제공된 라이선스 ID를 [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) 파일에 입력하고 git commit으로 기록하세요. git 커밋 이력이 라이선스 인증의 핵심 증거가 됩니다. [mqttsnet.com](https://mqttsnet.com)에서 인증 상태를 확인할 수 있습니다.
+[상업적 이용 안내](LICENSE-COMMERCIAL) · [구성 요소 라이선스와 소스 배포](licenses/README.md) · [브랜드 사용](TRADEMARKS.md)
 
 ## 로드맵
 
@@ -339,11 +337,9 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 
 - [Apache BifroMQ](https://github.com/apache/bifromq) — 고성능 MQTT Broker
 
-## 라이선스
+## 법적 고지
 
-ThingLinks 커뮤니티 에디션은 [Apache License 2.0](LICENSE)에 따라 오픈소스로 제공됩니다. 추가 상용 조건은 [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL)을 참조하십시오.
-
-상용 / 엔터프라이즈 라이선스는 [mqttsnet@163.com](mailto:mqttsnet@163.com)으로 문의하십시오.
+[Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [구성 요소 라이선스와 소스 배포](licenses/README.md) · [빌드 및 업그레이드 안내](changelogs/v1.5.0.md)
 
 ---
 
