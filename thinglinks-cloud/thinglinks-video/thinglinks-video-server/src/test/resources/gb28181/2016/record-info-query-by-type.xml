@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="GB2312"?>
+<Query>
+    <CmdType>RecordInfo</CmdType>
+    <SN>42</SN>
+    <DeviceID>34020000001320000001</DeviceID>
+    <StartTime>2026-08-29T00:00:00</StartTime>
+    <EndTime>2026-08-29T23:59:59</EndTime>
+    <Secrecy>0</Secrecy>
+    <Type>all</Type>
+</Query>

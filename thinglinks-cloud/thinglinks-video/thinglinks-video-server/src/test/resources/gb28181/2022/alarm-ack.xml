@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Control>
+    <CmdType>DeviceControl</CmdType>
+    <SN>42</SN>
+    <DeviceID>34020000002000000001</DeviceID>
+    <AlarmCmd>ResetAlarm</AlarmCmd>
+    <Info>
+        <AlarmMethod>2</AlarmMethod>
+        <AlarmType>5</AlarmType>
+    </Info>
+</Control>

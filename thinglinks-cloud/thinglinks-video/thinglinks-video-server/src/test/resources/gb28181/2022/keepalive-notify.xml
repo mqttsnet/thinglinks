@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Notify>
+    <CmdType>Keepalive</CmdType>
+    <SN>42</SN>
+    <DeviceID>34020000002000000001</DeviceID>
+    <Status>OK</Status>
+</Notify>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="GB2312"?>
+<Notify>
+    <CmdType>Catalog</CmdType>
+    <SN>42</SN>
+    <DeviceID>34020000002000000001</DeviceID>
+    <SumNum>1</SumNum>
+    <DeviceList Num="1">
+        <Item>
+            <DeviceID>34020000002000000001</DeviceID>
+            <Event>UPDATE</Event>
+        </Item>
+    </DeviceList>
+</Notify>

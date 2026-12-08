@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="GB2312"?>
+<Control>
+    <CmdType>DeviceControl</CmdType>
+    <SN>42</SN>
+    <DeviceID>34020000002000000001</DeviceID>
+    <TeleBoot>Boot</TeleBoot>
+</Control>

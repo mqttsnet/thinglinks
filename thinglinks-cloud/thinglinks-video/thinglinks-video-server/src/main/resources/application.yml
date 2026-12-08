@@ -28,11 +28,11 @@ spring:
     active: @profile.active@
   config:
     import:
-      - nacos:common.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:redis.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:database.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:dynamictp.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:${spring.application.name}.yml?refresh=true
+      - nacos:common.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:redis.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:database.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:dynamictp.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:${spring.application.name}.yml?refreshEnabled=true
   cloud:
     sentinel:
       enabled: true
