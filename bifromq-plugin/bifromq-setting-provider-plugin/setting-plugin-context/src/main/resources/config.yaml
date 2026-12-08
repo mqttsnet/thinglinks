@@ -22,3 +22,7 @@ maxTopicFiltersPerSub: 100
 # 单个客户端 inbox 允许的 topic filter 总数（Maximum topic filters per inbox）
 # 对应 Setting.MaxTopicFiltersPerInbox（Integer），BifroMQ 默认值: 100
 maxTopicFiltersPerInbox: 500
+
+# 单个 MQTT 客户端每秒允许发布的最大消息数（Maximum message publish rate per second）
+# 对应 Setting.MsgPubPerSec（Integer），BifroMQ 默认值: 200，3.3.5 最大值: 1000
+msgPubPerSec: 1000

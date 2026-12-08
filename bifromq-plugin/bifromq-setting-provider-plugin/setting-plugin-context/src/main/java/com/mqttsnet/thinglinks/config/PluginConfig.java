@@ -63,4 +63,18 @@ public class PluginConfig {
      * @see <a href="https://bifromq.apache.org/docs/3.3.x/plugin/setting_provider/tenantsetting/">BifroMQ Tenant Settings</a>
      */
     private Integer maxTopicFiltersPerInbox = 500;
+
+    /**
+     * 单客户端每秒允许发布的最大消息数（Maximum message publish rate per second）。
+     * <p>
+     * 对应 {@code Setting.MsgPubPerSec}，用于限制单个 MQTT 客户端每秒发布的消息数量。
+     * <ul>
+     *     <li>类型：Integer</li>
+     *     <li>BifroMQ 默认值：200</li>
+     *     <li>插件默认值：1000（BifroMQ 3.3.5 允许的最大值）</li>
+     * </ul>
+     *
+     * @see <a href="https://bifromq.apache.org/docs/3.3.x/plugin/setting_provider/tenantsetting/">BifroMQ Tenant Settings</a>
+     */
+    private Integer msgPubPerSec = 1000;
 }

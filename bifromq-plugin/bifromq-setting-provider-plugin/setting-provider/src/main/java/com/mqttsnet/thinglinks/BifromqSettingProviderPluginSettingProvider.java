@@ -36,7 +36,8 @@ import org.pf4j.Extension;
  * <p>
  * {@code setting_provide_init_value} 默认 false ── 此时 Setting 在 cache miss 时直接用内核初值,
  * 根本不调用本插件的 {@link #provide}。后果:本插件配的 {@code debugModeEnabled / maxTopicFiltersPerSub /
- * maxTopicFiltersPerInbox} 在 broker 启动建 pipeline 时全部被内核默认值(false / 10 / 100)覆盖,等于没生效。
+ * maxTopicFiltersPerInbox / msgPubPerSec} 在 broker 启动建 pipeline 时全部被内核默认值
+ * (false / 10 / 100 / 200)覆盖,等于没生效。
  * 典型表现:{@code DebugModeEnabled} 实际为 false → 内核不采集 {@code PingReq} 高频事件 → 设备心跳链路断在源头
  * (event-collector 收不到 PING_REQ,下游 mqs 写不了 last_heartbeat_time)。
  * <p>
@@ -78,9 +79,12 @@ public final class BifromqSettingProviderPluginSettingProvider implements ISetti
      * @param context {@link BifromqSettingProviderContext} 插件的上下文，包含配置信息。
      */
     public BifromqSettingProviderPluginSettingProvider(BifromqSettingProviderContext context) {
-        this.pluginConfig = context.getPluginConfig();
+        this(context.getPluginConfig());
     }
 
+    BifromqSettingProviderPluginSettingProvider(PluginConfig pluginConfig) {
+        this.pluginConfig = pluginConfig;
+    }
 
     /**
      * 根据指定的 {@link Setting} 和租户 ID，返回对应的租户级配置值。
@@ -135,6 +139,16 @@ public final class BifromqSettingProviderPluginSettingProvider implements ISetti
             Integer maxPerInbox = pluginConfig.getMaxTopicFiltersPerInbox();
             log.debug("MaxTopicFiltersPerInbox for tenant {} is {}", tenantId, maxPerInbox);
             return (R) maxPerInbox;
+        }
+
+        // ---- 单客户端每秒最大消息发布数（Maximum message publish rate per second） ----
+        // 对应 Setting.MsgPubPerSec（Integer），BifroMQ 默认值: 200
+        // 配置来源：PluginConfig.msgPubPerSec（config.yaml / standalone.yml）
+        // @see https://bifromq.apache.org/docs/plugin/setting_provider/tenantsetting/
+        if (Setting.MsgPubPerSec.equals(setting)) {
+            Integer msgPubPerSec = pluginConfig.getMsgPubPerSec();
+            log.debug("MsgPubPerSec for tenant {} is {}", tenantId, msgPubPerSec);
+            return (R) msgPubPerSec;
         }
 
         // ---- 未显式配置的 Setting，回退到 BifroMQ 内置默认值 ----
