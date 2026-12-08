@@ -19,11 +19,13 @@
         <module>thinglinks-model</module>
         <module>thinglinks-common</module>
         <module>thinglinks-common-config</module>
+        <module>thinglinks-datasource-config</module>
         <!--        <module>thinglinks-common-api</module>-->
         <module>thinglinks-tenant-datasource-init</module>
         <module>thinglinks-file-sdk</module>
         <module>thinglinks-data-scope-sdk</module>
         <module>thinglinks-sa-token-ext</module>
+        <module>thinglinks-websocket-ext</module>
         <module>thinglinks-login-user-facade</module>
     </modules>
 

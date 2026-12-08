@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.AsyncHandlerInterceptor;
+import org.springframework.web.servlet.function.HandlerFunction;
 
 import java.util.Map;
 
@@ -32,9 +33,21 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class HeaderThreadLocalInterceptor implements AsyncHandlerInterceptor {
 
+    /**
+     * 只对真正的业务处理器建立上下文，静态资源等一律跳过。
+     *
+     * <p>{@link HandlerFunction} 与 {@link HandlerMethod} 同为业务入口，两者都要覆盖：
+     * 函数式端点（如 MCP Server 的传输层）的 handler 不是 {@code HandlerMethod}，
+     * 漏掉它的表现是接口能通、但 {@link ContextUtil} 全为 null，既不报错也拿不到租户。
+     * 何况 {@link #afterCompletion} 本就无条件清理，入口再加条件只会一头一尾对不上。
+     */
+    private boolean isBusinessHandler(Object handler) {
+        return handler instanceof HandlerMethod || handler instanceof HandlerFunction;
+    }
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        if (!(handler instanceof HandlerMethod)) {
+        if (!isBusinessHandler(handler)) {
             return true;
         }
         ContextUtil.setPath(WebUtils.getHeader(request, ContextConstants.PATH_HEADER));

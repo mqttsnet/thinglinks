@@ -6,6 +6,7 @@ import com.mqttsnet.basic.constant.Constants;
 import com.mqttsnet.thinglinks.model.enumeration.HttpMethod;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.http.server.PathContainer;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
@@ -22,10 +23,16 @@ import static com.mqttsnet.basic.utils.CollHelper.putAll;
  * 2. 是否需要用户信息?
  * 3. 是否需要uri权限?
  *
+ * <p><b>刷新语义</b>:本类支持 Nacos 热更新,{@code @RefreshScope} 保证配置变更后整个
+ * Bean 重新绑定,调用方持有的是 scope 代理,{@code isIgnoreXxx} 每次读到的都是最新白名单。
+ * 本类由 {@code @EnableConfigurationProperties} 注册,Spring Boot 4 的
+ * {@code ConfigurationPropertiesBeanRegistrar} 会解析类上的 scope 元数据,该注解生效。
+ *
  * @author mqttsnet
  * @date 2019/01/03
  */
 @Data
+@RefreshScope
 @ConfigurationProperties(prefix = IgnoreProperties.PREFIX)
 public class IgnoreProperties {
     public static final String PREFIX = Constants.PROJECT_PREFIX + ".ignore";
@@ -40,8 +47,13 @@ public class IgnoreProperties {
      */
     private Boolean caseSensitive = false;
 
-    /** 系统没有配置某个URI时，是否允许访问 */
-    private Boolean notConfigUriAllow = false;
+    /**
+     * 过渡期名单：尚未登记权限、但暂时允许已登录用户调用的接口(HTTP 方法 → 网关路径模式)。
+     * <p>
+     * 网关默认拒绝所有未登记的接口。只对名单内、且确实没有登记的接口放行；接口一旦登记即按权限校验，
+     * 网关内置的敏感接口不受本名单影响。补齐登记后应清空。
+     */
+    private Map<String, Set<String>> unregisteredApis = MapUtil.newHashMap();
 
     private Map<String, Set<String>> baseUri = MapUtil.<String, Set<String>>builder(HttpMethod.ALL.name(), CollUtil.newHashSet(
             "/{p:[a-zA-Z0-9]+}.css",
@@ -129,10 +141,10 @@ public class IgnoreProperties {
     private Map<String, Set<String>> anyTenant = MapUtil.newHashMap();
 
     /**
-     * 内部 RPC 接口：仅允许服务间 Feign(Nacos 直连)调用，禁止经网关从外部访问。
+     * 内部 RPC 接口：仅允许服务间 HTTP Interface(Nacos 直连)调用，禁止经网关从外部访问。
      * <p>
      * 与 anyUser 相反：anyUser 命中即放行(免登录)，inner 命中即被网关拒绝。
-     * Feign 直连不过网关，不受影响；透传语义与 anyUser 一致(不需 Token，TenantId 等照常透传)。
+     * HTTP Interface 直连不过网关，不受影响；透传语义与 anyUser 一致(不需 Token，TenantId 等照常透传)。
      */
     private Map<String, Set<String>> inner = MapUtil.newHashMap();
 
@@ -185,7 +197,7 @@ public class IgnoreProperties {
     }
 
     /**
-     * 是否为内部 RPC 接口(只许 Feign 直连，禁止经网关访问)。
+     * 是否为内部 RPC 接口(只许 HTTP Interface 直连，禁止经网关访问)。
      * <p>
      * 独立判定，不并入 baseUri/anyXxx：命中即代表该外部请求应被网关拒绝。
      *
@@ -195,6 +207,17 @@ public class IgnoreProperties {
      */
     public boolean isInner(String method, String path) {
         return isIgnore(method, path, this.getInner());
+    }
+
+    /**
+     * 未登记权限的接口是否在过渡期名单内。
+     *
+     * @param method 请求方法
+     * @param path   相对路径
+     * @return 命中返 {@code true}
+     */
+    public boolean isUnregisteredApiAllowed(String method, String path) {
+        return isIgnore(method, path, this.getUnregisteredApis());
     }
 
     /**

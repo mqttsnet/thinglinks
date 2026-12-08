@@ -45,6 +45,8 @@ import org.springframework.context.annotation.Lazy;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * mybatis 数据权限拦截器
@@ -62,6 +64,12 @@ public class DataScopeInnerInterceptor implements InnerInterceptor {
     @Autowired
     @Lazy
     private DataScopeContext dataScopeContext;
+
+    /**
+     * 已经提醒过"页面没配数据权限"的 {@code applicationId:path}。
+     * <p>只用来抑制重复日志，元素数量被页面数量封住，不会无限增长。
+     */
+    private final Set<String> unconfiguredPathsWarned = ConcurrentHashMap.newKeySet();
 
     /**
      * 1, 请求头携带当前页面地址
@@ -125,8 +133,15 @@ public class DataScopeInnerInterceptor implements InnerInterceptor {
         // 2 查询员工访问页面需要的数据权限 （查default库）
         DefResourceDataScope resourceDataScope = dataScopeService.getDataScopeByPath(applicationId, path, resourceIdList);
 
-        // 3. 若数据权限为空，报错： 请至少配置一个默认数据权限
+        // 3. 页面没配数据权限：这里返回空列表，一个 where 都不拼。
+        //    调用方是显式开了数据范围才走到这一步的，它以为查询已经被过滤，实际没有——
+        //    这种"装上了但没生效"完全没有外部现象，只能靠日志暴露。按页面路径各提醒一次，
+        //    避免每条查询刷一行；配上之后自然就不再出现。
         if (resourceDataScope == null) {
+            if (unconfiguredPathsWarned.add(applicationId + ":" + path)) {
+                log.warn("页面未配置数据权限，本次查询未按数据范围过滤: applicationId={}, path={}",
+                        applicationId, path);
+            }
             return Collections.emptyList();
         }
 

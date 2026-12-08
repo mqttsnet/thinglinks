@@ -1872,7 +1872,7 @@ CREATE TABLE "video_media_server"
     "flv_ssl_port" INT,
     "ws_flv_port" INT,
     "ws_flv_ssl_port" INT,
-    "auto_config" TINYINT DEFAULT 0,
+    "auto_config" TINYINT DEFAULT 1,
     "secret" VARCHAR(50),
     "type" VARCHAR(50) DEFAULT 'zlm',
     "rtp_enable" TINYINT DEFAULT 0,
@@ -1893,7 +1893,8 @@ CREATE TABLE "video_media_server"
     "updated_by" BIGINT,
     "created_org_id" BIGINT,
     CONSTRAINT "video_media_server_PRIMARY" NOT CLUSTER PRIMARY KEY("id"),
-    CONSTRAINT "video_media_server_uk_media_server_unique_ip_http_port" UNIQUE("ip", "http_port")) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
+    CONSTRAINT "video_media_server_uk_media_server_unique_ip_http_port" UNIQUE("ip", "http_port"),
+    CONSTRAINT "uk_media_identification" UNIQUE("media_identification")) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
 
 COMMENT ON TABLE "video_media_server" IS '流媒体服务器信息表';
 COMMENT ON COLUMN "video_media_server"."app_id" IS '应用ID';
@@ -2758,8 +2759,8 @@ CREATE TABLE "rule_action_execution_log"
     "action_type" SMALLINT NOT NULL,
     "action_content" CLOB NOT NULL,
     "result" TINYINT NOT NULL,
-    "start_time" TIMESTAMP(0) NOT NULL,
-    "end_time" TIMESTAMP(0) DEFAULT NULL,
+    "start_time" TIMESTAMP(3) NOT NULL,
+    "end_time" TIMESTAMP(3) DEFAULT NULL,
     "remark" VARCHAR(255) DEFAULT '',
     "extend_params" CLOB,
     "created_by" BIGINT DEFAULT NULL,
@@ -2903,7 +2904,7 @@ COMMENT ON COLUMN "rule_bridge_execution_trace"."step_count" IS '执行的步骤
 COMMENT ON COLUMN "rule_bridge_execution_trace"."subscription_source_id" IS '关联订阅源 ID（仅入站）';
 COMMENT ON COLUMN "rule_bridge_execution_trace"."topic" IS '设备事件 topic';
 COMMENT ON COLUMN "rule_bridge_execution_trace"."total_latency_ms" IS '总耗时毫秒（开始到结束）';
-COMMENT ON COLUMN "rule_bridge_execution_trace"."trace_id" IS '全链路追踪ID（贯穿 mqs → RocketMQ → rule，可与设备 publish 日志串联）';
+COMMENT ON COLUMN "rule_bridge_execution_trace"."trace_id" IS '全链路追踪ID（贯穿 mqs → Kafka → rule，可与设备 publish 日志串联）';
 COMMENT ON COLUMN "rule_bridge_execution_trace"."trigger_source" IS '触发来源：DEVICE_DATA-设备数据 / SUBSCRIPTION-订阅源 / TEST_SINK-测试发送 / REPLAY-死信回放';
 COMMENT ON COLUMN "rule_bridge_execution_trace"."updated_by" IS '最后修改人';
 COMMENT ON COLUMN "rule_bridge_execution_trace"."updated_time" IS '最后修改时间';
@@ -2926,8 +2927,8 @@ CREATE TABLE "rule_condition_execution_log"
     "condition_uuid" VARCHAR(100) NOT NULL DEFAULT '',
     "condition_type" SMALLINT NOT NULL,
     "evaluation_result" TINYINT NOT NULL,
-    "start_time" TIMESTAMP(0) NOT NULL,
-    "end_time" TIMESTAMP(0) DEFAULT NULL,
+    "start_time" TIMESTAMP(3) NOT NULL,
+    "end_time" TIMESTAMP(3) DEFAULT NULL,
     "remark" VARCHAR(255) DEFAULT '',
     "extend_params" CLOB,
     "created_by" BIGINT DEFAULT NULL,
@@ -3097,8 +3098,8 @@ CREATE TABLE "rule_execution_log"
     "rule_identification" VARCHAR(100) NOT NULL DEFAULT '',
     "rule_name" VARCHAR(255) NOT NULL DEFAULT '',
     "status" SMALLINT NOT NULL DEFAULT '0',
-    "start_time" TIMESTAMP(0) NOT NULL,
-    "end_time" TIMESTAMP(0) DEFAULT NULL,
+    "start_time" TIMESTAMP(3) NOT NULL,
+    "end_time" TIMESTAMP(3) DEFAULT NULL,
     "remark" VARCHAR(255) DEFAULT '',
     "extend_params" CLOB,
     "created_by" BIGINT DEFAULT NULL,
@@ -3324,6 +3325,7 @@ CREATE TABLE "video_device"
     "id" BIGINT NOT NULL,
     "device_identification" VARCHAR(64) NOT NULL,
     "access_protocol" VARCHAR(32) NOT NULL,
+    "device_role" VARCHAR(16) DEFAULT 'DEVICE' NOT NULL,
     "device_name" VARCHAR(128) DEFAULT NULL,
     "custom_name" VARCHAR(128) DEFAULT NULL,
     "manufacturer" VARCHAR(128) DEFAULT NULL,
@@ -3339,6 +3341,7 @@ CREATE TABLE "video_device"
     "transport" VARCHAR(16) DEFAULT NULL,
     "stream_mode" VARCHAR(16) DEFAULT NULL,
     "online_status" TINYINT DEFAULT '0',
+    "last_status_event_hlc" BIGINT DEFAULT 0 NOT NULL,
     "register_time" VARCHAR(32) DEFAULT NULL,
     "last_keepalive_time" VARCHAR(32) DEFAULT NULL,
     "expires" INT DEFAULT NULL,
@@ -3365,7 +3368,8 @@ CREATE TABLE "video_device"
 COMMENT ON TABLE "video_device" IS '统一设备表';
 COMMENT ON COLUMN "video_device"."ability" IS '设备能力集描述';
 COMMENT ON COLUMN "video_device"."access_endpoint" IS '完整访问端点(host:port)';
-COMMENT ON COLUMN "video_device"."access_protocol" IS '设备接入协议(GB28181/ONVIF/ISUP/JT1078/SIP/PELCO_D/PELCO_P)';
+COMMENT ON COLUMN "video_device"."access_protocol" IS '设备接入协议(GB28181/ONVIF/JT1078/RTSP)';
+COMMENT ON COLUMN "video_device"."device_role" IS '接入实体角色(DEVICE=设备/PLATFORM=下级平台)';
 COMMENT ON COLUMN "video_device"."auth_secret" IS '认证密钥(加密存储)';
 COMMENT ON COLUMN "video_device"."auth_type" IS '认证方式(PASSWORD/VALIDATE_CODE/AUTH_TOKEN/CERTIFICATE/DIGEST/NONE)';
 COMMENT ON COLUMN "video_device"."channel_count" IS '通道数量';
@@ -3390,6 +3394,7 @@ COMMENT ON COLUMN "video_device"."manufacturer" IS '厂商';
 COMMENT ON COLUMN "video_device"."media_identification" IS '媒体服务唯一标识';
 COMMENT ON COLUMN "video_device"."model" IS '型号';
 COMMENT ON COLUMN "video_device"."online_status" IS '是否在线(0=离线/1=在线)';
+COMMENT ON COLUMN "video_device"."last_status_event_hlc" IS '最新在线状态事件因果时钟(HLC,64-bit)';
 COMMENT ON COLUMN "video_device"."port" IS '端口';
 COMMENT ON COLUMN "video_device"."protocol_config" IS '协议专属配置(JSON)';
 COMMENT ON COLUMN "video_device"."register_time" IS '注册时间';
@@ -3482,6 +3487,8 @@ CREATE TABLE "video_device_group"
     "enable" TINYINT NOT NULL DEFAULT '1',
     "extend_params" CLOB,
     "remark" VARCHAR(500) DEFAULT NULL,
+    "source_device_identification" VARCHAR(50) DEFAULT NULL,
+    "source_group_identification" VARCHAR(50) DEFAULT NULL,
     "created_org_id" BIGINT DEFAULT NULL,
     "deleted" TINYINT NOT NULL DEFAULT '0',
     "created_time" TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(),
@@ -3501,7 +3508,9 @@ COMMENT ON COLUMN "video_device_group"."extend_params" IS '扩展参数(JSON)';
 COMMENT ON COLUMN "video_device_group"."group_level" IS '层级深度(从1开始)';
 COMMENT ON COLUMN "video_device_group"."group_name" IS '分组名称';
 COMMENT ON COLUMN "video_device_group"."group_path" IS '层级路径(如: /1/2/3，便于快速查子孙)';
-COMMENT ON COLUMN "video_device_group"."group_type" IS '分组类型(0=自定义分组/1=行政区划/2=业务分组)';
+COMMENT ON COLUMN "video_device_group"."group_type" IS '分组类型(0=自定义分组/1=行政区划/2=业务分组/3=虚拟组织/4=设备根节点)';
+COMMENT ON COLUMN "video_device_group"."source_device_identification" IS '目录来源设备国标编号(非空=目录同步自动建的分组，空=用户自建)';
+COMMENT ON COLUMN "video_device_group"."source_group_identification" IS '目录来源节点编号(业务分组/虚拟组织/行政区划编号，设备根节点取设备编号)';
 COMMENT ON COLUMN "video_device_group"."icon" IS '图标标识';
 COMMENT ON COLUMN "video_device_group"."id" IS '主键';
 COMMENT ON COLUMN "video_device_group"."parent_id" IS '上级分组ID(顶层为空)';
@@ -3515,6 +3524,7 @@ CREATE OR REPLACE INDEX "video_device_group_idx_group_path" ON "video_device_gro
 CREATE OR REPLACE INDEX "video_device_group_idx_sort_order" ON "video_device_group"("sort_order" ASC) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
 CREATE OR REPLACE INDEX "video_device_group_idx_enable" ON "video_device_group"("enable" ASC) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
 CREATE OR REPLACE INDEX "video_device_group_idx_created_org_id" ON "video_device_group"("created_org_id" ASC) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
+CREATE OR REPLACE INDEX "video_device_group_idx_source_group" ON "video_device_group"("source_device_identification" ASC, "source_group_identification" ASC) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
 
 -- ----------------------------
 -- Table structure for video_device_group_relation
@@ -3650,7 +3660,7 @@ COMMENT ON COLUMN "video_gateway_mapping"."register_status" IS '注册状态(0=�
 COMMENT ON COLUMN "video_gateway_mapping"."remark" IS '备注';
 COMMENT ON COLUMN "video_gateway_mapping"."src_channel_identification" IS '源通道标识';
 COMMENT ON COLUMN "video_gateway_mapping"."src_device_identification" IS '源设备标识';
-COMMENT ON COLUMN "video_gateway_mapping"."src_protocol" IS '源协议(JT1078/ISUP等)';
+COMMENT ON COLUMN "video_gateway_mapping"."src_protocol" IS '源协议(JT1078/GB28181等)';
 COMMENT ON COLUMN "video_gateway_mapping"."updated_by" IS '修改人';
 COMMENT ON COLUMN "video_gateway_mapping"."updated_time" IS '修改时间';
 
@@ -4057,11 +4067,11 @@ CREATE TABLE "video_sip_config"
     "sip_id" VARCHAR(50) NOT NULL,
     "sip_domain" VARCHAR(50) NOT NULL,
     "sip_password" VARCHAR(100) DEFAULT NULL,
-    "sip_server_address" VARCHAR(200) DEFAULT NULL,
-    "bind_ip" VARCHAR(500) DEFAULT NULL,
     "is_default" TINYINT NOT NULL DEFAULT '0',
     "register_interval" INT DEFAULT NULL,
     "status" TINYINT NOT NULL DEFAULT '1',
+    "allow_device_auto_register" TINYINT NOT NULL DEFAULT '1',
+    "auto_register_channel_limit" INT NOT NULL DEFAULT 64,
     "remark" VARCHAR(500) DEFAULT NULL,
     "created_by" BIGINT DEFAULT NULL,
     "created_time" TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(),
@@ -4073,7 +4083,6 @@ CREATE TABLE "video_sip_config"
 ) STORAGE(ON "thinglinks_base_1", CLUSTERBTR) ;
 
 COMMENT ON TABLE "video_sip_config" IS '租户SIP服务配置';
-COMMENT ON COLUMN "video_sip_config"."bind_ip" IS '绑定IP(多网卡隔离场景下监听的网卡IP，逗号分隔，留空=不限制)';
 COMMENT ON COLUMN "video_sip_config"."config_name" IS '配置名称';
 COMMENT ON COLUMN "video_sip_config"."created_by" IS '创建人';
 COMMENT ON COLUMN "video_sip_config"."created_org_id" IS '创建组织ID';
@@ -4086,8 +4095,9 @@ COMMENT ON COLUMN "video_sip_config"."remark" IS '备注';
 COMMENT ON COLUMN "video_sip_config"."sip_domain" IS 'SIP域(SIP服务器编号前10位，行政区划码)';
 COMMENT ON COLUMN "video_sip_config"."sip_id" IS 'SIP服务器编号(设备端GB28181配置中的"SIP服务器编号"，20位数字，不能填设备自己的国标编号)';
 COMMENT ON COLUMN "video_sip_config"."sip_password" IS 'SIP认证密码(AES加密，与设备端"SIP认证密码"一致)';
-COMMENT ON COLUMN "video_sip_config"."sip_server_address" IS 'SIP服务器地址(设备端"SIP服务器IP/地址"，域名或IP，集群可填Nginx VIP)';
 COMMENT ON COLUMN "video_sip_config"."status" IS '状态(0=禁用/1=启用)';
+COMMENT ON COLUMN "video_sip_config"."allow_device_auto_register" IS '允许设备自动建档(0=否/1=是)';
+COMMENT ON COLUMN "video_sip_config"."auto_register_channel_limit" IS '自动建档设备的通道数上限';
 COMMENT ON COLUMN "video_sip_config"."updated_by" IS '更新人';
 COMMENT ON COLUMN "video_sip_config"."updated_time" IS '更新时间';
 

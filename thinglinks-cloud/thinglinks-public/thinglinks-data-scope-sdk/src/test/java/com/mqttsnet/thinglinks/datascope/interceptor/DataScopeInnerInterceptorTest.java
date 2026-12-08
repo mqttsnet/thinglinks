@@ -196,7 +196,7 @@ public class DataScopeInnerInterceptorTest {
                 "LEFT JOIN entity2 e2 ON e1.id = e2.id " +
                 "WHERE e1.tenant_id = 1", list);
 
-        List<DataFieldProperty> list2 = Collections.singletonList(DataFieldProperty.builder().alias("e1").field("tenant_id").values(Collections.singletonList(1L)).build());
+        List<DataFieldProperty> list2 = Collections.singletonList(DataFieldProperty.builder().alias("e2").field("tenant_id").values(Collections.singletonList(1L)).build());
         assertSql("SELECT * FROM entity e " +
                   "left join entity1 e1 on e1.id = e.id " +
                   "right join entity2 e2 on e1.id = e2.id",
@@ -299,7 +299,7 @@ public class DataScopeInnerInterceptorTest {
                 "SELECT * FROM entity e " +
                 "LEFT JOIN entity1 e1 " +
                 "LEFT JOIN entity2 e2 ON e2.id = e1.id " +
-                "ON e1.id = e.id AND " +
+                "ON e1.id = e.id " +
                 "WHERE (e.id = ? OR e.NAME = ?) AND e.tenant_id = 1", list);
 
         assertSql("SELECT * FROM entity e " +
@@ -387,7 +387,7 @@ public class DataScopeInnerInterceptorTest {
     void selectWithAs() {
         List<DataFieldProperty> list = Collections.singletonList(DataFieldProperty.builder().alias("entity").field("tenant_id").values(Collections.singletonList(1L)).build());
         assertSql("with with_as_A as (select * from entity) select * from with_as_A",
-                "WITH with_as_A AS (SELECT * FROM entity) SELECT * FROM with_as_A WHERE entity.tenant_id = 1", list);
+                "WITH with_as_A AS (SELECT * FROM entity WHERE entity.tenant_id = 1) SELECT * FROM with_as_A WHERE entity.tenant_id = 1", list);
     }
 
 

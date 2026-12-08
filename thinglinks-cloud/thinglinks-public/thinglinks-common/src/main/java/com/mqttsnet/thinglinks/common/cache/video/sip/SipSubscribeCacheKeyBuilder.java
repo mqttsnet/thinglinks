@@ -9,6 +9,8 @@ import com.mqttsnet.basic.model.cache.CacheKeyBuilder;
 import com.mqttsnet.thinglinks.common.cache.CacheKeyModular;
 import com.mqttsnet.thinglinks.common.cache.CacheKeyTable;
 
+import java.util.Objects;
+
 /**
  * SIP 事务订阅缓存 Key 构建器（租户维度）。
  * <p>
@@ -28,18 +30,30 @@ public class SipSubscribeCacheKeyBuilder implements CacheKeyBuilder {
      * 构建 Key（不含 field，用于 DEL 等操作）
      */
     public static CacheKey build(String callIdCSeq) {
+        return build(ContextUtil.getTenantId(), callIdCSeq);
+    }
+
+    /**
+     * 使用显式租户构建 Key，不依赖调用线程上下文。
+     */
+    public static CacheKey build(Long tenantId, String callIdCSeq) {
+        if (tenantId == null || tenantId <= 0) {
+            throw new IllegalArgumentException("tenantId must be positive");
+        }
+        String transactionKey = Objects.requireNonNull(callIdCSeq, "callIdCSeq");
+        if (transactionKey.isBlank()) {
+            throw new IllegalArgumentException("callIdCSeq must not be blank");
+        }
         return new SipSubscribeCacheKeyBuilder()
-            .setTenantId(ContextUtil.getTenantId())
-            .key(callIdCSeq);
+                .setTenantId(tenantId)
+                .key(transactionKey);
     }
 
     /**
      * 构建完整 Key
      */
     public static CacheKey buildKey(String callIdCSeq) {
-        return new SipSubscribeCacheKeyBuilder()
-            .setTenantId(ContextUtil.getTenantId())
-            .key(callIdCSeq);
+        return build(ContextUtil.getTenantId(), callIdCSeq);
     }
 
     @Override
@@ -50,7 +64,13 @@ public class SipSubscribeCacheKeyBuilder implements CacheKeyBuilder {
 
     @Override
     public String getTenant() {
-        return this.tenantId != null ? String.valueOf(this.tenantId) : null;
+        if (this.tenantId == null || this.tenantId <= 0) {
+            // 与工厂方法的 requireTenant 是纵深防御：工厂方法先失败、错误信息更具体，
+            // 这里兜住任何绕过工厂方法的构造路径。缺租户段的 key 会跨租户可见。
+            throw new IllegalStateException(
+                    "SipSubscribeCacheKeyBuilder is tenant-scoped but no tenant is bound");
+        }
+        return String.valueOf(this.tenantId);
     }
 
     @Override

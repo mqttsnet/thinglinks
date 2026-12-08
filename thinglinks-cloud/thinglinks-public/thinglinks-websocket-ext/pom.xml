@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.mqttsnet.thinglinks</groupId>
+        <artifactId>thinglinks-public</artifactId>
+        <version>${revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>thinglinks-websocket-ext</artifactId>
+    <name>${project.artifactId}</name>
+    <description>WebSocket扩展包：握手鉴权与集群推送</description>
+
+    <!--
+      从 thinglinks-common 拆出来单独成模块：common 是全体服务的公共底座，
+      把 websocket 依赖放在那里会让大量根本不开 ws 的服务(system/oauth/generator 等)
+      一并背上，与按需引入相悖。本模块只由真正接入 ws 的服务引用。
+    -->
+    <dependencies>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-common</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <!-- 集群推送用到 CachePlusOps(节点注册表) 与 RedisStreamOps(跨节点投递) -->
+        <dependency>
+            <groupId>com.mqttsnet.basic</groupId>
+            <artifactId>thinglinks-cache-starter</artifactId>
+        </dependency>
+
+        <!-- Spring WebSocket 模型：握手拦截器与每连接身份隔离 -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-websocket</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

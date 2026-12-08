@@ -30,6 +30,7 @@ import com.mqttsnet.thinglinks.tenant.service.DataSourceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
@@ -177,19 +178,24 @@ public class DynamicDataSourceServiceImpl implements DataSourceService {
         }
     }
 
+    /**
+     * 建租户的扩展库（时序库）。
+     *
+     * <p>建库子句按引擎取：TDengine 的 {@code vgroups/buffer/precision} 发给 ClickHouse 或
+     * IoTDB 是语法错，所以不能共用一份配置。引擎由扩展库数据源 {@code "1"} 的 URL 判定，
+     * 与 TDS 侧的引擎判定同源，切引擎时两边一起变。
+     *
+     * <p>这条路径刻意绕开 MyBatis 走原生 JDBC：MyBatis 的 {@code databaseId} 在
+     * SqlSessionFactory 构建期只解析一次、取的是 primary（基础库）数据源，对扩展库无效，
+     * 没法用它做方言分叉。
+     *
+     * @param databaseName 租户扩展库名
+     */
     private void createDynamicDatabaseForExtend(String databaseName) {
         DynamicDataSourceContextHolder.push(ContextConstants.DEF_TENANT_ID_SEQ);
         try {
-            // TODO 兼容其他扩展库需要根据数据源类型判断
-            // taosdata性能参数配置
-            String createDatabaseSql = new StringBuilder("create database if not exists ")
-                    .append(databaseName)
-                    .append(" ")
-                    .append(Optional.ofNullable(databaseProperties.getExtendSqlParameters())
-                            .map(params -> Optional.ofNullable(params.getTdengineCreateDatabaseOptions())
-                                    .orElse(""))
-                            .orElse(""))
-                    .toString();
+            String createDatabaseSql = ("create database if not exists " + databaseName
+                    + " " + extendCreateDatabaseOptions()).trim();
 
             // Execute SQL statement
             log.info("创建数据库 SQL: {}", createDatabaseSql);
@@ -201,6 +207,31 @@ public class DynamicDataSourceServiceImpl implements DataSourceService {
         } finally {
             DynamicDataSourceContextHolder.clear();
         }
+    }
+
+    /**
+     * 按扩展库引擎取建库选项。识别不出引擎时回落 TDengine，与平台默认引擎一致。
+     *
+     * @return 建库选项子句；无需额外子句时返回空串
+     */
+    private String extendCreateDatabaseOptions() {
+        DatabaseProperties.ExtendSqlParameters params = databaseProperties.getExtendSqlParameters();
+        if (params == null) {
+            return "";
+        }
+        String extendUrl = Optional.ofNullable(properties.getDatasource())
+                .map(map -> map.get(ContextConstants.DEF_TENANT_ID_SEQ))
+                .map(DataSourceProperty::getUrl)
+                .orElse("");
+        DbType dbType = StrUtil.isBlank(extendUrl) ? DbType.TDENGINE : DbPlusUtil.getDbType(extendUrl);
+        String options = switch (dbType) {
+            case CLICK_HOUSE -> params.getClickhouseCreateDatabaseOptions();
+            case OTHER -> extendUrl.toLowerCase().contains(":iotdb:")
+                    ? params.getIotdbCreateDatabaseOptions()
+                    : params.getTdengineCreateDatabaseOptions();
+            default -> params.getTdengineCreateDatabaseOptions();
+        };
+        return StrUtil.nullToEmpty(options);
     }
 
     @Override
@@ -259,16 +290,10 @@ public class DynamicDataSourceServiceImpl implements DataSourceService {
             BeanUtils.copyProperties(dc, dataSourceProperty);
             dataSourceProperty.setPoolName(DsThreadProcessor.getPoolName(dc.getDbPrefix(), String.valueOf(dc.getTenantId())));
             if (isInitSchema) {
-                DatasourceInitProperties init = dataSourceProperty.getInit();
-                if (init == null) {
-                    init = new DatasourceInitProperties();
-                }
-                init.setSchema(StrUtil.format(SCHEMA_PATH, getDbType(dataSourceProperty.getUrl()).getDb(), dc.getDbPrefix()));
-                init.setData(StrUtil.format(DATA_PATH, getDbType(dataSourceProperty.getUrl()).getDb(), dc.getDbPrefix()));
-                dataSourceProperty.setInit(init);
+                applyInitScripts(dataSourceProperty, dc.getDbPrefix());
             }
             dataSourceProperty.setSeata(databaseProperties.getIsSeata());
-            dataSourceProperty.setDruid(properties.getDruid());
+            applyDruidConfig(dataSourceProperty);
             if (isNotErrorRetry) {
                 // 链接错误重试次数
                 dataSourceProperty.getDruid().setConnectionErrorRetryAttempts(0);
@@ -283,10 +308,18 @@ public class DynamicDataSourceServiceImpl implements DataSourceService {
     private boolean addSystem(Long tenantId, boolean isInitSchema, boolean isNotErrorRetry) {
         // 默认基础数据数据库
         DataSourceProperty defFoundationDataSourceProperty = properties.getDatasource().get(ContextConstants.DEF_TENANT_ID_STR);
-        // 默认时序型数据库
-        DataSourceProperty defSequentialDataSourceProperty = properties.getDatasource().get(ContextConstants.DEF_TENANT_ID_SEQ);
         ArgumentAssert.notNull(defFoundationDataSourceProperty, "请先配置默认基础[{}]数据源", ContextConstants.DEF_TENANT_ID_STR);
-        ArgumentAssert.notNull(defSequentialDataSourceProperty, "请先配置默认时序[{}]数据源", ContextConstants.DEF_TENANT_ID_SEQ);
+
+        // 时序数据源只有真要建扩展库的服务才要求配置：不查扩展库的服务把 initDatabasePrefix
+        // 裁成只剩基础库前缀,即可不为每个租户注册扩展库连接池
+        boolean needExtend = databaseProperties.getInitDatabasePrefix()
+                .contains(ContextConstants.TENANT_EXTEND_POOL_NAME_HEADER);
+        DataSourceProperty defSequentialDataSourceProperty = needExtend
+                ? properties.getDatasource().get(ContextConstants.DEF_TENANT_ID_SEQ)
+                : null;
+        if (needExtend) {
+            ArgumentAssert.notNull(defSequentialDataSourceProperty, "请先配置默认时序[{}]数据源", ContextConstants.DEF_TENANT_ID_SEQ);
+        }
 
         // 根据前缀处理数据库
         for (String database : databaseProperties.getInitDatabasePrefix()) {
@@ -302,17 +335,10 @@ public class DynamicDataSourceServiceImpl implements DataSourceService {
             String tdNewDatabase = StrUtil.join(StrUtil.UNDERLINE, database, tenantId);
             newDataSourceProperty.setUrl(StrUtil.replace(url, tdOldDatabase, tdNewDatabase));
             if (isInitSchema) {
-                DatasourceInitProperties init = newDataSourceProperty.getInit();
-                if (init == null) {
-                    init = new DatasourceInitProperties();
-                }
-
-                init.setSchema(StrUtil.format(SCHEMA_PATH, getDbType(newDataSourceProperty.getUrl()).getDb(), database));
-                init.setData(StrUtil.format(DATA_PATH, getDbType(newDataSourceProperty.getUrl()).getDb(), database));
-                newDataSourceProperty.setInit(init);
+                applyInitScripts(newDataSourceProperty, database);
             }
             newDataSourceProperty.setSeata(databaseProperties.getIsSeata());
-            newDataSourceProperty.setDruid(properties.getDruid());
+            applyDruidConfig(newDataSourceProperty);
             if (isNotErrorRetry) {
                 // 链接错误重试次数
                 newDataSourceProperty.getDruid().setConnectionErrorRetryAttempts(0);
@@ -322,6 +348,57 @@ public class DynamicDataSourceServiceImpl implements DataSourceService {
             putDs(newDataSourceProperty);
         }
         return true;
+    }
+
+    /**
+     * 落 Druid 连接池配置：<b>模板数据源自带的池级配置优先，没有才用全局配置</b>。
+     *
+     * <p>不能无条件覆盖成全局配置，否则模板池 {@code "1"} 上的池级设置传不到租户池。
+     * 这对扩展库是硬伤——扩展库三选一，各引擎对连接池的要求并不相同，典型如探活语句：
+     * 全局 {@code SELECT 1} 在 MySQL / TDengine / ClickHouse 上都成立，但 IoTDB 表模型会报
+     * {@code From clause must not be empty}（IoTDB 2.0.8），探活失败会让整个租户扩展库池
+     * 拿不出可用连接。池级配置必须能覆盖全局。
+     *
+     * <p>未配池级 druid 的数据源走全局配置。
+     *
+     * @param dataSourceProperty 待补全配置的数据源属性
+     */
+    /**
+     * 按数据库类型挂上建表与初始化数据脚本，路径形如 {@code schema/{dbType}/{库前缀}.sql}。
+     *
+     * <p><b>按需挂载：脚本文件不存在就不设该项</b>。基础库靠脚本建表，必须有；扩展库(时序库)的
+     * 超表与子表由产品版本发布、设备上报时自动创建，不需要脚本。而脚本路径按
+     * {@code DbType.getDb()} 拼，IoTDB 在 MyBatis-Plus 的 DbType 里没有对应项、会落到
+     * {@code other}，为每个引擎摆一个 {@code select 1} 占位文件既无意义又容易误导。
+     * 将来某个引擎确实需要初始化脚本时，放进对应目录即可自动生效，不用改这里。
+     */
+    private void applyInitScripts(DataSourceProperty dataSourceProperty, String databasePrefix) {
+        String dbType = getDbType(dataSourceProperty.getUrl()).getDb();
+        String schema = StrUtil.format(SCHEMA_PATH, dbType, databasePrefix);
+        String data = StrUtil.format(DATA_PATH, dbType, databasePrefix);
+        boolean hasSchema = new ClassPathResource(schema).exists();
+        boolean hasData = new ClassPathResource(data).exists();
+        if (!hasSchema && !hasData) {
+            log.info("数据源 {} 无初始化脚本({}), 跳过", dataSourceProperty.getPoolName(), dbType);
+            return;
+        }
+        DatasourceInitProperties init = dataSourceProperty.getInit();
+        if (init == null) {
+            init = new DatasourceInitProperties();
+        }
+        if (hasSchema) {
+            init.setSchema(schema);
+        }
+        if (hasData) {
+            init.setData(data);
+        }
+        dataSourceProperty.setInit(init);
+    }
+
+    private void applyDruidConfig(DataSourceProperty dataSourceProperty) {
+        if (dataSourceProperty.getDruid() == null) {
+            dataSourceProperty.setDruid(properties.getDruid());
+        }
     }
 
     private Set<String> putDs(DataSourceProperty dsp) {

@@ -127,7 +127,9 @@ CREATE TABLE `base_operation_log` (
   `updated_time` datetime DEFAULT NULL COMMENT '最后更新时间',
   `updated_by` bigint DEFAULT NULL COMMENT '最后更新人',
   `created_org_id` bigint DEFAULT NULL COMMENT '创建人组织',
-  PRIMARY KEY (`id`) USING BTREE
+  PRIMARY KEY (`id`) USING BTREE,
+  KEY `idx_start_time` (`start_time`) USING BTREE COMMENT '操作时间索引',
+  KEY `idx_created_by_start_time` (`created_by`,`start_time`) USING BTREE COMMENT '操作人+时间复合索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='操作日志';
 
 -- ----------------------------
@@ -1460,8 +1462,8 @@ CREATE TABLE `rule_action_execution_log` (
   `action_type` smallint NOT NULL COMMENT '动作类型：0-命令下发，1-触发告警，2-数据转发',
   `action_content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '动作内容',
   `result` tinyint(1) NOT NULL COMMENT '动作是否执行成功',
-  `start_time` datetime NOT NULL COMMENT '动作开始执行时间',
-  `end_time` datetime DEFAULT NULL COMMENT '动作结束执行时间',
+  `start_time` datetime(3) NOT NULL COMMENT '动作开始执行时间',
+  `end_time` datetime(3) DEFAULT NULL COMMENT '动作结束执行时间',
   `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '描述',
   `extend_params` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '扩展参数（文本格式）',
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
@@ -1590,8 +1592,8 @@ CREATE TABLE `rule_condition_execution_log` (
   `condition_uuid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '条件唯一标识',
   `condition_type` smallint NOT NULL COMMENT '条件类型：0-设备属性触发，1-定时触发，2-设备动作触发等',
   `evaluation_result` tinyint(1) NOT NULL COMMENT '条件是否成立',
-  `start_time` datetime NOT NULL COMMENT '条件评估开始时间',
-  `end_time` datetime DEFAULT NULL COMMENT '条件评估结束时间',
+  `start_time` datetime(3) NOT NULL COMMENT '条件评估开始时间',
+  `end_time` datetime(3) DEFAULT NULL COMMENT '条件评估结束时间',
   `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '描述',
   `extend_params` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '扩展参数（文本格式）',
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
@@ -1613,8 +1615,8 @@ CREATE TABLE `rule_execution_log` (
   `rule_identification` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '规则标识',
   `rule_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '规则名称',
   `status` smallint NOT NULL DEFAULT '0' COMMENT '规则执行状态：0-未执行，1-执行中，2-已完成',
-  `start_time` datetime NOT NULL COMMENT '规则执行开始时间',
-  `end_time` datetime DEFAULT NULL COMMENT '规则执行结束时间',
+  `start_time` datetime(3) NOT NULL COMMENT '规则执行开始时间',
+  `end_time` datetime(3) DEFAULT NULL COMMENT '规则执行结束时间',
   `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '描述',
   `extend_params` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '扩展参数（文本格式）',
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
@@ -1704,7 +1706,8 @@ DROP TABLE IF EXISTS `video_device`;
 CREATE TABLE `video_device` (
   `id` bigint NOT NULL COMMENT '主键',
   `device_identification` varchar(64) NOT NULL COMMENT '设备标识',
-  `access_protocol` varchar(32) NOT NULL COMMENT '设备接入协议(GB28181/ONVIF/ISUP/JT1078/SIP/PELCO_D/PELCO_P)',
+  `access_protocol` varchar(32) NOT NULL COMMENT '设备接入协议(GB28181/ONVIF/JT1078/RTSP)',
+  `device_role` varchar(16) NOT NULL DEFAULT 'DEVICE' COMMENT '接入实体角色(DEVICE=设备/PLATFORM=下级平台)',
   `device_name` varchar(128) DEFAULT NULL COMMENT '设备名称',
   `custom_name` varchar(128) DEFAULT NULL COMMENT '自定义名称',
   `manufacturer` varchar(128) DEFAULT NULL COMMENT '厂商',
@@ -1720,6 +1723,7 @@ CREATE TABLE `video_device` (
   `transport` varchar(16) DEFAULT NULL COMMENT '传输协议(UDP/TCP)',
   `stream_mode` varchar(16) DEFAULT NULL COMMENT '数据流传输模式',
   `online_status` tinyint(1) DEFAULT '0' COMMENT '是否在线(0=离线/1=在线)',
+  `last_status_event_hlc` bigint NOT NULL DEFAULT '0' COMMENT '最新在线状态事件因果时钟(HLC,64-bit)',
   `register_time` varchar(32) DEFAULT NULL COMMENT '注册时间',
   `last_keepalive_time` varchar(32) DEFAULT NULL COMMENT '最后心跳时间',
   `expires` int DEFAULT NULL COMMENT '注册有效期(秒)',
@@ -1742,6 +1746,7 @@ CREATE TABLE `video_device` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_device_identification` (`device_identification`),
   KEY `idx_access_protocol` (`access_protocol`),
+  KEY `idx_device_role` (`device_role`),
   KEY `idx_online_status` (`online_status`),
   KEY `idx_media_identification` (`media_identification`),
   KEY `idx_created_org_id` (`created_org_id`)
@@ -1765,7 +1770,7 @@ CREATE TABLE `video_channel` (
   `online_status` tinyint(1) DEFAULT '0' COMMENT '在线状态(0=离线/1=在线)',
   `host` varchar(256) DEFAULT NULL COMMENT '通道地址(IP/域名)',
   `port` int DEFAULT NULL COMMENT '端口',
-  `password` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '设备口令（EncryptTypeHandler 加密落盘）',
+  `password` varchar(128) DEFAULT NULL COMMENT '设备口令',
   `longitude` decimal(12,8) DEFAULT NULL COMMENT '经度',
   `latitude` decimal(12,8) DEFAULT NULL COMMENT '纬度',
   `full_address` varchar(512) DEFAULT NULL COMMENT '安装地址',
@@ -1793,6 +1798,29 @@ CREATE TABLE `video_channel` (
   KEY `idx_stream_identification` (`stream_identification`),
   KEY `idx_created_org_id` (`created_org_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='统一通道表';
+
+-- ----------------------------
+-- Table structure for video_channel_preset
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `video_channel_preset` (
+  `id` bigint NOT NULL COMMENT '主键',
+  `device_identification` varchar(50) NOT NULL COMMENT '设备国标编号',
+  `channel_identification` varchar(50) NOT NULL COMMENT '通道国标编号',
+  `preset_token` varchar(64) NOT NULL COMMENT '预置位原生标识(国标=编号字符串,ONVIF=设备token)',
+  `preset_id` int NULL DEFAULT NULL COMMENT '预置位编号,token非数字时为空',
+  `preset_name` varchar(128) NULL DEFAULT NULL COMMENT '预置位名称',
+  `preset_source` tinyint NOT NULL DEFAULT '2' COMMENT '来源:1-设备同步 2-平台设置',
+  `sync_time` datetime NULL DEFAULT NULL COMMENT '最近一次从设备同步的时间',
+  `remark` varchar(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_org_id` bigint NULL DEFAULT NULL COMMENT '创建组织',
+  `created_by` bigint NULL DEFAULT NULL COMMENT '创建人',
+  `created_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `updated_by` bigint NULL DEFAULT NULL COMMENT '更新人',
+  `updated_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `deleted` tinyint NOT NULL DEFAULT '0' COMMENT '逻辑删除:0-未删除 1-已删除',
+  PRIMARY KEY (`id`),
+  KEY `idx_channel_preset_channel` (`device_identification`, `channel_identification`, `preset_token`)
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COMMENT = '通道预置位';
 
 -- ----------------------------
 -- Table structure for video_device_alarm
@@ -1838,11 +1866,11 @@ CREATE TABLE `video_sip_config` (
   `sip_id` varchar(50) NOT NULL COMMENT 'SIP服务器编号(设备端GB28181配置中的"SIP服务器编号"，20位数字，不能填设备自己的国标编号)',
   `sip_domain` varchar(50) NOT NULL COMMENT 'SIP域(SIP服务器编号前10位，行政区划码)',
   `sip_password` varchar(100) DEFAULT NULL COMMENT 'SIP认证密码(AES加密，与设备端"SIP认证密码"一致)',
-  `sip_server_address` varchar(200) DEFAULT NULL COMMENT 'SIP服务器地址(设备端"SIP服务器IP/地址"，域名或IP，集群可填Nginx VIP)',
-  `bind_ip` varchar(500) DEFAULT NULL COMMENT '绑定IP(多网卡隔离场景下监听的网卡IP，逗号分隔，留空=不限制)',
   `is_default` tinyint NOT NULL DEFAULT '0' COMMENT '是否默认(1=是)',
   `register_interval` int DEFAULT NULL COMMENT '注册有效期(秒)',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态(0=禁用/1=启用)',
+  `allow_device_auto_register` tinyint NOT NULL DEFAULT '1' COMMENT '允许设备自动建档(0=否/1=是)',
+  `auto_register_channel_limit` int NOT NULL DEFAULT '64' COMMENT '自动建档设备的通道数上限',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
   `created_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -1850,6 +1878,7 @@ CREATE TABLE `video_sip_config` (
   `updated_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `created_org_id` bigint DEFAULT NULL COMMENT '创建组织ID',
   `deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除',
+  `ip_whitelist` varchar(2000) DEFAULT NULL COMMENT '注册来源IP白名单(单个IP或CIDR网段,逗号/换行分隔;留空=不启用)',
   PRIMARY KEY (`id`),
   KEY `idx_sip_id` (`sip_id`),
   KEY `idx_status` (`status`),
@@ -1864,7 +1893,7 @@ CREATE TABLE `video_notify_subscription` (
   `id` bigint NOT NULL COMMENT '主键',
   `subscription_name` varchar(200) NOT NULL COMMENT '订阅名称',
   `channel_type` varchar(30) NOT NULL COMMENT '渠道类型(字典 NOTIFY_CHANNEL_TYPE)',
-  `channel_config` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '渠道凭证JSON（EncryptTypeHandler 整体加密落盘）',
+  `channel_config` text COMMENT '渠道凭证(JSON)',
   `template_code` varchar(100) NOT NULL COMMENT '消息模板编码(ExtendMsgTemplate.code)',
   `event_types` varchar(500) NOT NULL COMMENT '订阅事件类型(逗号分隔)',
   `priority_filter` varchar(100) DEFAULT NULL COMMENT '告警级别过滤(逗号分隔,空=全部)',
@@ -1924,7 +1953,7 @@ CREATE TABLE `video_device_group` (
   `id` bigint NOT NULL COMMENT '主键',
   `group_name` varchar(100) NOT NULL COMMENT '分组名称',
   `parent_id` bigint DEFAULT NULL COMMENT '上级分组ID(顶层为空)',
-  `group_type` tinyint NOT NULL DEFAULT '0' COMMENT '分组类型(0=自定义分组/1=行政区划/2=业务分组)',
+  `group_type` tinyint NOT NULL DEFAULT '0' COMMENT '分组类型(0=自定义分组/1=行政区划/2=业务分组/3=虚拟组织/4=设备根节点)',
   `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序序号',
   `group_path` varchar(500) DEFAULT NULL COMMENT '层级路径(如: /1/2/3，便于快速查子孙)',
   `group_level` int NOT NULL DEFAULT '1' COMMENT '层级深度(从1开始)',
@@ -1932,6 +1961,8 @@ CREATE TABLE `video_device_group` (
   `enable` tinyint(1) NOT NULL DEFAULT '1' COMMENT '启用状态(0=禁用/1=启用)',
   `extend_params` text COMMENT '扩展参数(JSON)',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `source_device_identification` varchar(50) DEFAULT NULL COMMENT '目录来源设备国标编号(非空=目录同步自动建的分组，空=用户自建)',
+  `source_group_identification` varchar(50) DEFAULT NULL COMMENT '目录来源节点编号(业务分组/虚拟组织/行政区划编号，设备根节点取设备编号)',
   `created_org_id` bigint DEFAULT NULL COMMENT '所属组织ID',
   `deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除(0=正常/1=删除)',
   `created_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -1943,7 +1974,8 @@ CREATE TABLE `video_device_group` (
   KEY `idx_group_path` (`group_path`(191)),
   KEY `idx_sort_order` (`sort_order`),
   KEY `idx_enable` (`enable`),
-  KEY `idx_created_org_id` (`created_org_id`)
+  KEY `idx_created_org_id` (`created_org_id`),
+  KEY `idx_source_group` (`source_device_identification`,`source_group_identification`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='视频设备分组表';
 
 -- ----------------------------
@@ -1959,13 +1991,12 @@ CREATE TABLE `video_device_group_relation` (
   `extend_params` text COMMENT '扩展参数(JSON)',
   `created_org_id` bigint DEFAULT NULL COMMENT '所属组织ID',
   `deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除(0=正常/1=删除)',
-  `channel_identification_key` varchar(52) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci GENERATED ALWAYS AS ((case when (`deleted` <> 0) then concat(_utf8mb4'D:',`id`) when (nullif(trim(`channel_identification`),_utf8mb4'') is null) then _utf8mb4'N:' else concat(_utf8mb4'V:',trim(`channel_identification`)) end)) STORED COMMENT '关联唯一键归一值',
   `created_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
   `updated_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `updated_by` bigint DEFAULT NULL COMMENT '更新人',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_group_device_channel_key` (`group_id`,`device_identification`,`channel_identification_key`),
+  UNIQUE KEY `uk_group_device_channel` (`group_id`,`device_identification`,`channel_identification`),
   KEY `idx_group_id` (`group_id`),
   KEY `idx_device_identification` (`device_identification`),
   KEY `idx_created_org_id` (`created_org_id`)
@@ -1977,7 +2008,7 @@ CREATE TABLE `video_device_group_relation` (
 DROP TABLE IF EXISTS `video_gateway_mapping`;
 CREATE TABLE `video_gateway_mapping` (
   `id` bigint NOT NULL COMMENT '主键',
-  `src_protocol` varchar(32) NOT NULL COMMENT '源协议(JT1078/ISUP等)',
+  `src_protocol` varchar(32) NOT NULL COMMENT '源协议(JT1078/GB28181等)',
   `src_device_identification` varchar(64) NOT NULL COMMENT '源设备标识',
   `src_channel_identification` varchar(64) DEFAULT NULL COMMENT '源通道标识',
   `gb_device_id` varchar(64) NOT NULL COMMENT '映射GB28181设备编号',
@@ -1986,18 +2017,15 @@ CREATE TABLE `video_gateway_mapping` (
   `enable` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用(0=禁用/1=启用)',
   `auto_push` tinyint(1) NOT NULL DEFAULT '0' COMMENT '自动推流(0=否/1=是)',
   `mapping_config` json DEFAULT NULL COMMENT '映射配置(JSON)',
-  `register_status` tinyint(1) DEFAULT '0' COMMENT '注册状态(0=未注册/1=已注册)',
-  `last_register_time` varchar(32) DEFAULT NULL COMMENT '最后注册时间',
   `remark` varchar(512) DEFAULT NULL COMMENT '备注',
   `created_org_id` bigint DEFAULT NULL COMMENT '创建人组织',
   `deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '逻辑删除(0=正常/1=删除)',
-  `src_channel_identification_key` varchar(66) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci GENERATED ALWAYS AS ((case when (`deleted` <> 0) then concat(_utf8mb4'D:',`id`) when (nullif(trim(`src_channel_identification`),_utf8mb4'') is null) then _utf8mb4'N:' else concat(_utf8mb4'V:',trim(`src_channel_identification`)) end)) STORED COMMENT '映射唯一键归一值',
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
   `created_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_by` bigint DEFAULT NULL COMMENT '修改人',
   `updated_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_src_device_channel_key` (`src_protocol`,`src_device_identification`,`src_channel_identification_key`),
+  UNIQUE KEY `uk_src_device_channel` (`src_protocol`,`src_device_identification`,`src_channel_identification`),
   KEY `idx_gb_device_id` (`gb_device_id`),
   KEY `idx_gb_channel_id` (`gb_channel_id`),
   KEY `idx_gb_platform_id` (`gb_platform_id`),
@@ -2028,7 +2056,7 @@ CREATE TABLE `video_media_server` (
   `flv_ssl_port` int DEFAULT NULL COMMENT 'FLV SSL端口',
   `ws_flv_port` int DEFAULT NULL COMMENT 'WebSocket FLV端口',
   `ws_flv_ssl_port` int DEFAULT NULL COMMENT 'WebSocket FLV SSL端口',
-  `auto_config` tinyint(1) DEFAULT '0' COMMENT '是否开启自动配置ZLM',
+  `auto_config` tinyint(1) DEFAULT '1' COMMENT '是否开启自动配置ZLM',
   `secret` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT 'ZLM鉴权参数',
   `type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT 'zlm' COMMENT '类型（zlm/abl）',
   `rtp_enable` tinyint(1) DEFAULT '0' COMMENT '是否启用多端口模式',
@@ -2058,8 +2086,10 @@ CREATE TABLE `video_media_server` (
   `updated_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
   `updated_by` bigint DEFAULT NULL COMMENT '最后修改人',
   `created_org_id` bigint DEFAULT NULL COMMENT '创建人组织',
+  `is_default` tinyint NOT NULL DEFAULT '0' COMMENT '是否默认节点(1=是,每租户仅一条;新设备注册时从默认节点中选绑)',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `uk_media_server_unique_ip_http_port` (`host`,`http_port`) USING BTREE COMMENT '唯一IP和HTTP端口组合',
+  UNIQUE KEY `uk_media_identification` (`media_identification`) USING BTREE COMMENT '媒体唯一标识全表唯一',
   KEY `idx_type` (`type`) USING BTREE COMMENT '类型索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='流媒体服务器信息表';
 
@@ -2079,7 +2109,7 @@ CREATE TABLE `video_platform` (
   `device_ip` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '本机设备IP/域名',
   `device_port` int DEFAULT NULL COMMENT '本平台SIP端口',
   `username` varchar(100) DEFAULT NULL COMMENT '认证用户名',
-  `password` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci COMMENT '认证密码（EncryptTypeHandler 加密落盘）',
+  `password` varchar(200) DEFAULT NULL COMMENT '认证密码',
   `expires` int DEFAULT '3600' COMMENT '注册有效期(秒)',
   `keep_timeout` int DEFAULT '60' COMMENT '心跳超时(秒)',
   `transport` varchar(10) DEFAULT 'UDP' COMMENT '传输协议(UDP/TCP)',
@@ -2193,7 +2223,6 @@ CREATE TABLE `video_record_plan` (
   `record_format` varchar(20) NOT NULL DEFAULT 'mp4' COMMENT '录像格式(mp4/flv/ts)',
   `segment_duration` int NOT NULL DEFAULT '3600' COMMENT '分段时长(秒，默认1小时)',
   `retention_days` int NOT NULL DEFAULT '30' COMMENT '保留天数(超期自动清理)',
-  `storage_path` varchar(500) DEFAULT NULL COMMENT '存储路径(空则用默认路径)',
   `plan_status` tinyint NOT NULL DEFAULT '0' COMMENT '计划状态(0=停用/1=启用)',
   `schedule_rule` text COMMENT '调度规则(JSON，支持周期/CRON/一次性)',
   `extend_params` text COMMENT '扩展参数(JSON)',
@@ -2204,7 +2233,10 @@ CREATE TABLE `video_record_plan` (
   `created_by` bigint DEFAULT NULL COMMENT '创建人',
   `updated_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `updated_by` bigint DEFAULT NULL COMMENT '更新人',
+  `device_identification` varchar(50) DEFAULT NULL COMMENT '录像通道所属设备国标编号',
+  `channel_identification` varchar(50) DEFAULT NULL COMMENT '录像通道国标编号',
   PRIMARY KEY (`id`),
+  KEY `idx_record_plan_channel` (`device_identification`,`channel_identification`),
   KEY `idx_plan_status` (`plan_status`),
   KEY `idx_plan_type` (`plan_type`),
   KEY `idx_created_org_id` (`created_org_id`)
@@ -2472,9 +2504,8 @@ CREATE TABLE `rule_subscription_source` (
 DROP TABLE IF EXISTS `rule_bridge_execution_trace`;
 CREATE TABLE `rule_bridge_execution_trace` (
   `id` bigint NOT NULL COMMENT '主键',
-  `trace_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '全链路追踪ID（贯穿 mqs → RocketMQ → rule，可与设备 publish 日志串联）',
+  `trace_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '全链路追踪ID（贯穿 mqs → Kafka → rule，可与设备 publish 日志串联）',
   `bridge_rule_id` bigint DEFAULT NULL COMMENT '关联桥接规则 ID（出站必填；入站为订阅源拉取时为空）',
-  `bridge_rule_id_key` varchar(22) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci GENERATED ALWAYS AS ((case when (`bridge_rule_id` is null) then _utf8mb4'N:' else concat(_utf8mb4'V:',`bridge_rule_id`) end)) STORED COMMENT '桥接规则ID唯一键归一值',
   `direction` char(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '10' COMMENT '桥接方向：10-出站 / 20-入站',
   `trigger_source` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '触发来源：DEVICE_DATA-设备数据 / SUBSCRIPTION-订阅源 / TEST_SINK-测试发送 / REPLAY-死信回放',
   `product_identification` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '产品标识（出站时来自设备事件）',
@@ -2500,7 +2531,7 @@ CREATE TABLE `rule_bridge_execution_trace` (
   `updated_by` bigint DEFAULT NULL COMMENT '最后修改人',
   `created_org_id` bigint DEFAULT NULL COMMENT '创建人组织',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE KEY `uk_trace_rule_key` (`trace_id`,`bridge_rule_id_key`) USING BTREE COMMENT '同一 envelope 与规则归一键唯一;RocketMQ 重投同 envelope 同规则被拦截',
+  UNIQUE KEY `uk_trace_rule` (`trace_id`,`bridge_rule_id`) USING BTREE COMMENT '同一 envelope 命中多规则时按 (traceId, ruleId) 唯一;Kafka 重试同 envelope 同规则被拦截',
   KEY `idx_rule_status_time` (`bridge_rule_id`,`status`,`start_time`) USING BTREE COMMENT '按规则+状态+时间查日志',
   KEY `idx_rule_time` (`bridge_rule_id`,`start_time`) USING BTREE COMMENT '按规则+时间查日志 / 统计',
   KEY `idx_start_time` (`start_time`) USING BTREE COMMENT '按执行时间倒序分页 / 时间范围统计',
@@ -2538,5 +2569,40 @@ CREATE TABLE `rule_bridge_execution_step` (
   KEY `idx_trace_rule_step` (`trace_id`,`bridge_rule_id`,`step_no`) USING BTREE COMMENT '按 (traceId+ruleId) 查 step,详情抽屉用',
   KEY `idx_status_time` (`status`,`started_at`) USING BTREE COMMENT '按状态查异常步骤（监控告警用）'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='桥接执行步骤明细（链路回放展示用）';
+
+CREATE TABLE IF NOT EXISTS `ai_conversation` (
+  `id` bigint NOT NULL COMMENT '主键',
+  `title` varchar(128) COMMENT '会话标题,取首条提问前32字',
+  `last_active_time` datetime COMMENT '最后活跃时间',
+  `created_time` datetime COMMENT '创建时间',
+  `created_by` bigint COMMENT '创建人',
+  `updated_time` datetime COMMENT '最后更新时间',
+  `updated_by` bigint COMMENT '最后更新人',
+  `created_org_id` bigint COMMENT '创建人组织',
+  `deleted` int NOT NULL DEFAULT 0 COMMENT '逻辑删除标识:0-未删除 1-已删除',
+  PRIMARY KEY (`id`),
+  KEY `idx_created_by_last_active` (`created_by`, `last_active_time`) COMMENT '提问人+最后活跃时间索引',
+  KEY `idx_created_org_id_last_active` (`created_org_id`, `last_active_time`) COMMENT '组织+最后活跃时间索引,审计用'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI会话';
+
+CREATE TABLE IF NOT EXISTS `ai_message` (
+  `id` bigint NOT NULL COMMENT '主键',
+  `conversation_id` bigint NOT NULL COMMENT '会话ID',
+  `seq` int NOT NULL COMMENT '会话内写入序;只增不减,不等于轮次,将来的分支消息各占一个',
+  `parent_id` bigint COMMENT '父消息ID;消息树,首版就是上一条,支撑将来的重答分支',
+  `role` varchar(16) NOT NULL COMMENT '角色;#AiMessageRoleEnum{USER:用户;ASSISTANT:助手;TOOL:工具}',
+  `content` mediumtext COMMENT '正文',
+  `reasoning` mediumtext COMMENT '推理过程;独立于正文,不回灌下一轮上下文',
+  `tool_trace` mediumtext COMMENT '工具调用轨迹JSON,摘要非原始返回值',
+  `tokens` int NOT NULL DEFAULT 0 COMMENT 'token数',
+  `elapsed_ms` int COMMENT '耗时毫秒',
+  `finish_reason` varchar(16) COMMENT '结束原因;#AiFinishReasonEnum{STOP:正常结束;LENGTH:超长截断;MAX_ROUNDS:达到轮次上限;ABORTED:用户停止;ERROR:异常结束}',
+  `feedback` varchar(8) COMMENT '用户反馈;#AiFeedbackEnum{GOOD:有用;BAD:没用}',
+  `created_time` datetime COMMENT '创建时间',
+  `created_by` bigint COMMENT '创建人',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_conversation_seq` (`conversation_id`, `seq`) COMMENT '会话内序号唯一,同时支撑按会话查消息并排序',
+  KEY `idx_created_time_tokens` (`created_time`, `tokens`) COMMENT 'Token趋势覆盖索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI会话消息';
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -58,7 +58,7 @@ COMMENT ON TABLE com_file IS '增量文件上传日志';
 COMMENT ON COLUMN com_file.id IS 'ID';
 COMMENT ON COLUMN com_file.biz_type IS '业务类型;同一个业务，不同的字段，需要分别设置不同的业务类型';
 COMMENT ON COLUMN com_file.file_type IS '文件类型;#FileType{IMAGE:图片;VIDEO:视频;AUDIO:音频;DOC:文档;OTHER:其他;}';
-COMMENT ON COLUMN com_file.storage_type IS '存储类型;#FileStorageType{LOCAL:本地;FAST_DFS:FastDFS;MIN_IO:MinIO;ALI_OSS:阿里云OSS;QINIU_OSS:七牛云OSS;HUAWEI_OSS:华为云OSS;}';
+COMMENT ON COLUMN com_file.storage_type IS '存储类型;#FileStorageType{LOCAL:本地;MIN_IO:MinIO;ALI_OSS:阿里云OSS;QINIU_OSS:七牛云OSS;HUAWEI_OSS:华为云OSS;}';
 COMMENT ON COLUMN com_file.bucket IS '桶';
 COMMENT ON COLUMN com_file.path IS '文件相对地址';
 COMMENT ON COLUMN com_file.url IS '文件访问地址';

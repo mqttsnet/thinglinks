@@ -57,6 +57,13 @@ public class RtpPortPoolCacheKeyBuilder implements CacheKeyBuilder {
 
     @Override
     public String getTenant() {
+        if (this.tenantId == null || this.tenantId <= 0) {
+            // 租户段缺失不能静默降级：返回 null 会被 CacheKeyBuilder 当成
+            // "有意的全局缓存"而直接省略租户段，返回 "null" 字面量则让所有
+            // 无上下文的调用挤进同一个租户空间。两种都会把数据写到跨租户可见的地方。
+            throw new IllegalStateException(
+                    "RtpPortPoolCacheKeyBuilder is tenant-scoped but no tenant is bound");
+        }
         return String.valueOf(this.tenantId);
     }
 
@@ -82,6 +89,10 @@ public class RtpPortPoolCacheKeyBuilder implements CacheKeyBuilder {
 
     @Override
     public Duration getExpire() {
-        return Duration.ZERO;
+        // 必须是 null 而不是 Duration.ZERO。
+        // BaseRedis.setExpire 的判据是 `expire != null`，ZERO 会被当成一个真实期限下发成
+        // `EXPIRE key 0` —— Redis 立刻删掉整把 Hash。而 hSet(CacheHashKey) 每次写完都会调 setExpire，
+        // 于是"写一个 field"变成"写完再把整把 Hash 删掉"。null 才表示不设过期。
+        return null;
     }
 }

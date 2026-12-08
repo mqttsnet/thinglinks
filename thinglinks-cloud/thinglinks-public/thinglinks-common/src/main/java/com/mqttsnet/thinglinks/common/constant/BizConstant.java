@@ -83,4 +83,10 @@ public interface BizConstant {
      * ALL (所有)
      */
     String ALL = "all";
+
+    /**
+     * 规则运行期闸门(冷却 / 边沿 / 持续时长)在拿不到具体设备时的兜底维度。
+     * <p>定时与自定义 API 触发没有事件设备，同一条规则的状态收敛到这一个维度上。
+     */
+    String GLOBAL_SCOPE = "GLOBAL";
 }

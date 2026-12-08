@@ -21,9 +21,13 @@
             <version>${revision}</version>
         </dependency>
 
+        <!--
+          sa-token 1.45.0 重构模块划分，sa-token-spring-boot-autoconfig 已拆分；
+          本模块所需的 SaPathPatternParserUtil 现位于 webmvc/reactor 共用的公共模块。
+        -->
         <dependency>
             <groupId>cn.dev33</groupId>
-            <artifactId>sa-token-spring-boot-autoconfig</artifactId>
+            <artifactId>sa-token-spring-boot-webmvc-reactor-v2v3v4-common</artifactId>
         </dependency>
         <dependency>
             <groupId>cn.dev33</groupId>
@@ -36,13 +40,7 @@
 
         <dependency>
             <groupId>cn.dev33</groupId>
-            <artifactId>sa-token-spring-boot3-starter</artifactId>
-            <exclusions>
-                <exclusion>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                    <groupId>org.springframework.boot</groupId>
-                </exclusion>
-            </exclusions>
+            <artifactId>sa-token-spring-boot4-starter</artifactId>
         </dependency>
     </dependencies>
 

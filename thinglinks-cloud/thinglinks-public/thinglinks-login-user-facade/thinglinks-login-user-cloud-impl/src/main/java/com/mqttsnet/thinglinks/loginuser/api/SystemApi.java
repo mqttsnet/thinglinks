@@ -1,10 +1,9 @@
 package com.mqttsnet.thinglinks.loginuser.api;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
 import com.mqttsnet.thinglinks.model.entity.system.SysUser;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.bind.annotation.PathVariable;
 
 /**
@@ -13,7 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
  * @date 2022/9/29 11:05 PM
  * @create [2022/9/29 11:05 PM ] [tangyh] [初始创建]
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.system-server:thinglinks-system-server}")
+@HttpExchange
 public interface SystemApi {
     /**
      * 查询用户信息
@@ -24,6 +23,6 @@ public interface SystemApi {
      * @date 2022/11/18 2:22 PM
      * @create [2022/11/18 2:22 PM ] [tangyh] [初始创建]
      */
-    @GetMapping("/defUser/{id}")
-    R<SysUser> getUserById(@PathVariable Long id);
+    @GetExchange("/defUser/{id}")
+    R<SysUser> getUserById(@PathVariable("id") Long id);
 }

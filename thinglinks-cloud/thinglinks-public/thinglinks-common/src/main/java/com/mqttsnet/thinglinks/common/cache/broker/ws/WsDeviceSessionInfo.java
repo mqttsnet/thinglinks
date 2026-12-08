@@ -14,14 +14,14 @@ import lombok.NoArgsConstructor;
  *
  * <h3>双重身份</h3>
  * <ul>
- *   <li><b>本地鉴权门</b>:鉴权通过后存入 {@code jakarta.websocket.Session} 的 userProperties
+ *   <li><b>本地鉴权门</b>:鉴权通过后存入 {@code WebSocketSession} 的 attributes
  *       (key = {@link #SESSION_KEY}),随会话生命周期携带;约定<b>「上下文存在 == 已认证」</b>,
  *       {@code @OnMessage / @OnClose} 据此放行上行,免每条消息重复解析。</li>
  *   <li><b>多节点共享</b>:同一份信息以 JSON 存入 Redis(key 见 {@link WsDeviceSessionCacheKeyBuilder}),
  *       任一 broker / 业务节点都能据此判断设备是否在线、走什么渠道。</li>
  * </ul>
  *
- * <p><b>不用于下行路由</b> —— 下行命令走 RocketMQ 广播(各节点查本地 session 投递),不存节点地址、不点对点转发。
+ * <p><b>不用于下行路由</b> —— 下行命令走 Kafka 广播语义 topic(各节点查本地 session 投递),不存节点地址、不点对点转发。
  *
  * @author mqttsnet
  */
@@ -71,7 +71,7 @@ public class WsDeviceSessionInfo implements Serializable {
     private String protocol;
 
     /**
-     * jakarta websocket session id(channelId)── 同节点定位具体连接用。
+     * websocket session id(channelId)── 同节点定位具体连接用。
      */
     private String channelId;
 

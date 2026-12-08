@@ -38,6 +38,13 @@ public class DeviceInfoCacheKeyBuilder implements CacheKeyBuilder {
 
     @Override
     public String getTenant() {
+        if (this.tenantId == null || this.tenantId <= 0) {
+            // 租户段缺失不能静默降级：返回 null 会被 CacheKeyBuilder 当成
+            // "有意的全局缓存"而直接省略租户段，返回 "null" 字面量则让所有
+            // 无上下文的调用挤进同一个租户空间。两种都会把数据写到跨租户可见的地方。
+            throw new IllegalStateException(
+                    "DeviceInfoCacheKeyBuilder is tenant-scoped but no tenant is bound");
+        }
         return String.valueOf(this.tenantId);
     }
 

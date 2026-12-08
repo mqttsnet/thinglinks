@@ -16,7 +16,7 @@ import java.time.Duration;
  * 任一 broker / 业务节点都能据此判断设备是否在线、连在哪个节点、走什么渠道。
  *
  * <h3>不用于下行路由</h3>
- * 下行命令走 RocketMQ 广播(各节点查本地 session 投递),不依赖此 key 里的节点地址做点对点转发。
+ * 下行命令走 Kafka 广播语义 topic(各节点查本地 session 投递),不依赖此 key 里的节点地址做点对点转发。
  * 取代了原"owner 路由"(存 ip:port + RestTemplate 反向调用)的脆弱方案。
  *
  * <h3>生命周期</h3>

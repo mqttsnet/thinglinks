@@ -75,7 +75,7 @@
         WHERE r.resource_type = 60
         and menu.path = #{path}
         and menu.state = 1
-        ORDER BY r.sort_value ASC
+        ORDER BY r.is_def DESC, r.sort_value ASC
     </select>
 
 

@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.model.cache.CacheKeyBuilder;
 import com.mqttsnet.thinglinks.common.aspect.LampLogAspect;
 import com.mqttsnet.thinglinks.common.properties.IgnoreProperties;
+import com.mqttsnet.thinglinks.common.properties.McpProperties;
 import com.mqttsnet.thinglinks.common.properties.SystemProperties;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -25,13 +26,13 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @RequiredArgsConstructor
 @ConditionalOnWebApplication
-@EnableConfigurationProperties({SystemProperties.class, IgnoreProperties.class})
+@EnableConfigurationProperties({SystemProperties.class, IgnoreProperties.class, McpProperties.class})
 public class CommonAutoConfiguration {
     private final SystemProperties systemProperties;
 
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnProperty(prefix = SystemProperties.PREFIX, name = "recordLamp", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = SystemProperties.PREFIX, name = "recordLamp", havingValue = "true", matchIfMissing = false)
     public LampLogAspect getLampLogAspect() {
         return new LampLogAspect(systemProperties);
     }

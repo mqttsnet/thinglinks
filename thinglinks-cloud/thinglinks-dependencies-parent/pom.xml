@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.mqttsnet.basic</groupId>
         <artifactId>thinglinks-parent</artifactId>
-        <version>1.0.8.3</version>
+        <version>1.5.0</version>
         <relativePath/>
     </parent>
 
@@ -31,28 +31,48 @@
 
     <properties>
         <!-- 本项目的版本 -->
-        <revision>1.4.0</revision>
+        <revision>1.5.0</revision>
         <!-- util基础库的版本 -->
-        <thinglinks-util.version>1.0.8.3</thinglinks-util.version>
+        <thinglinks-util.version>1.5.0</thinglinks-util.version>
+        <!-- 覆盖已发布 util 父 POM 中的旧版本，确保 Cloud 独立构建使用安全修复版。 -->
+        <fastjson2.version>2.0.64</fastjson2.version>
+        <!-- MCP Java SDK，仅 thinglinks-ai-biz-mcp 使用 -->
+        <mcp-sdk.version>2.0.1</mcp-sdk.version>
+        <!-- Spring AI 只取它的 MCP WebMvc 传输件：SDK 1.0 起该模块搬到了 Spring AI 名下 -->
+        <spring-ai.version>2.0.1</spring-ai.version>
         <docker.image.prefix>mqttsnet</docker.image.prefix>
     </properties>
 
-
-    <distributionManagement>
-        <!-- 快照版本用的仓库 -->
-        <snapshotRepository>
-            <id>rdc-snapshots</id>
-            <url>https://packages.aliyun.com/maven/repository/2446134-snapshot-FpCQNY/</url>
-        </snapshotRepository>
-        <!-- 发布版本用的仓库 -->
-        <repository>
-            <id>rdc-releases</id>
-            <url>https://packages.aliyun.com/maven/repository/2446134-release-cMMjMp/</url>
-        </repository>
-    </distributionManagement>
-
     <dependencyManagement>
         <dependencies>
+            <!--
+              MCP Java SDK 用官方 BOM 而不是逐个钉版本：mcp-core / mcp-json 之间是同版本发布的，
+              错配时症状是运行期 NoSuchMethodError 而非编译失败。
+
+              必须排在 spring-ai-bom 前面：import 是「先声明者胜」，而 Spring AI 的传输件依赖的
+              mcp-core 未必是本项目选定的那个版本，排后面就轮不到这里的 BOM 说了算。
+            -->
+            <dependency>
+                <groupId>io.modelcontextprotocol.sdk</groupId>
+                <artifactId>mcp-bom</artifactId>
+                <version>${mcp-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!--
+              WebMvc 传输件的坐标从 io.modelcontextprotocol.sdk 搬到了 org.springframework.ai
+              （SDK 1.0 起，见官方 MIGRATION-1.0），所以传输层的版本要由 Spring AI 的 BOM 管。
+              这里只用它管 mcp-spring-webmvc 一件，spring-ai-bom 里全是 org.springframework.ai
+              的坐标，本项目不引其余任何一件，不会影响别处的版本仲裁。
+            -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <dependency>
                 <groupId>com.mqttsnet.basic</groupId>
                 <artifactId>thinglinks-all-cloud</artifactId>
@@ -175,11 +195,6 @@
             </dependency>
             <dependency>
                 <groupId>com.mqttsnet.basic</groupId>
-                <artifactId>thinglinks-fastdfs-client</artifactId>
-                <version>${thinglinks-util.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.mqttsnet.basic</groupId>
                 <artifactId>thinglinks-dinger-starter</artifactId>
                 <version>${thinglinks-util.version}</version>
             </dependency>
@@ -237,7 +252,17 @@
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
         </dependency>
-    </dependencies>
+            <!--
+          改用 subclass mock maker：默认的 inline mock maker 要重转换已加载的类
+          （InlineBytecodeGenerator.triggerRetransformation），该路径在 JDK 25 上会间歇失败。
+          本仓未使用 mockStatic / mockConstruction 等 inline 独有能力，subclass 足够。
+        -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-subclass</artifactId>
+            <scope>test</scope>
+        </dependency>
+</dependencies>
 
     <profiles>
         <profile>
@@ -296,10 +321,13 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
-                        <source>${maven.compiler.source}</source>
-                        <target>${maven.compiler.target}</target>
+                        <!-- release 值继承自 thinglinks-parent，此处不重复定义 -->
+                        <release>${maven.compiler.release}</release>
                         <encoding>${project.build.sourceEncoding}</encoding>
+                        <!-- JDK 23+ 不再自动发现 classpath 上的注解处理器，缺此项 Lombok 静默失效，详见 thinglinks-parent 同名配置 -->
+                        <proc>full</proc>
                         <compilerArgs>
+                            <!-- Spring 的构造器参数名绑定依赖它，不能去掉 -->
                             <arg>-parameters</arg>
                         </compilerArgs>
                     </configuration>
@@ -308,15 +336,6 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
                     <version>${maven-jar-plugin.version}</version>
-                </plugin>
-                <plugin>
-                    <!--打包跳过测试-->
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-surefire-plugin</artifactId>
-                    <configuration>
-                        <skipTests>true</skipTests>
-                        <skip>true</skip>
-                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
@@ -342,10 +361,41 @@
                 <artifactId>maven-surefire-plugin</artifactId>
             </plugin>
 
+
             <!-- 资源插件 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>package-project-notices</id>
+                        <phase>process-resources</phase>
+                        <goals><goal>copy-resources</goal></goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${maven.multiModuleProjectDirectory}/..</directory>
+                                    <targetPath>META-INF</targetPath>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>LICENSE</include>
+                                        <include>NOTICE</include>
+                                    </includes>
+                                </resource>
+                                <resource>
+                                    <directory>${maven.multiModuleProjectDirectory}/../licenses</directory>
+                                    <targetPath>META-INF/third-party</targetPath>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>NOTICE</include>
+                                        <include>slf4j-license.txt</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <plugin>

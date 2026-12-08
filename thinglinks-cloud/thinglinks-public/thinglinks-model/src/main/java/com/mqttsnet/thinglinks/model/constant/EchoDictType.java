@@ -84,12 +84,19 @@ public interface EchoDictType {
         String GrantType = "GrantType";
         String MsgTemplateCodeEnum = "MsgTemplateCodeEnum";
         String OrgTypeEnum = "OrgTypeEnum";
+        String ProductType = "ProductType";
         String TaskStatus = "TaskStatus";
         String DateType = "DateType";
+        String DefGenTestSimpleType2Enum = "DefGenTestSimpleType2Enum";
         String InterfaceExecModeEnum = "InterfaceExecModeEnum";
         String RoleCategoryEnum = "RoleCategoryEnum";
         String UserStatusEnum = "UserStatusEnum";
         String DataTypeEnum = "DataTypeEnum";
+        String DefGenTestTreeType2Enum = "DefGenTestTreeType2Enum";
+        /**
+         * 登录状态
+         * [01-登录成功 02-验证码错误 03-密码错误 04-账号锁定 05-切换租户 06-短信验证码错误]
+         */
         String LoginStatusEnum = "LoginStatusEnum";
         String PopupTypeEnum = "PopupTypeEnum";
         String TplEnum = "TplEnum";
@@ -524,6 +531,23 @@ public interface EchoDictType {
 
         /** trace 触发来源 [DEVICE_DATA / SUBSCRIPTION / TEST_SINK / REPLAY] */
         String TRIGGER_SOURCE = "BRIDGE_TRIGGER_SOURCE";
+    }
+
+    interface Rule {
+
+        /** 告警场景 */
+        String RULE_ALARM_SCENE = "RULE_ALARM_SCENE";
+
+        /** 告警等级 */
+        String RULE_ALARM_LEVEL = "RULE_ALARM_LEVEL";
+
+        /**
+         * 告警记录处理状态。
+         * <p>
+         * 字典码里的 {@code STATUE} 不是笔误——平台既有字典与前端
+         * ({@code src/enums/commonEnum.ts}) 用的就是这个拼写，改成 STATUS 会查不到字典项。
+         */
+        String RULE_ALARM_RECORD_HANDLED_STATUE = "RULE_ALARM_RECORD_HANDLED_STATUE";
     }
 
     // 新增内部 Xxx 接口后，请在PackageUtils的static代码块中新增 putDictType(EchoDictType.Xxx.class)， 否则代码生成器会重复生成

@@ -1,9 +1,8 @@
 package com.mqttsnet.thinglinks.loginuser.api;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -14,7 +13,7 @@ import java.util.List;
  * @date 2022/9/29 11:05 PM
  * @create [2022/9/29 11:05 PM ] [tangyh] [初始创建]
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.oauth-server:thinglinks-oauth-server}")
+@HttpExchange
 public interface OauthApi {
 
     /**
@@ -27,7 +26,7 @@ public interface OauthApi {
      * @date 2022/11/18 2:25 PM
      * @create [2022/11/18 2:25 PM ] [tangyh] [初始创建]
      */
-    @GetMapping("/anyone/findVisibleResource")
+    @GetExchange("/anyone/findVisibleResource")
     R<List<String>> findVisibleResource(@RequestParam(value = "employeeId") Long employeeId,
                                         @RequestParam(value = "applicationId", required = false) Long applicationId);
 }
