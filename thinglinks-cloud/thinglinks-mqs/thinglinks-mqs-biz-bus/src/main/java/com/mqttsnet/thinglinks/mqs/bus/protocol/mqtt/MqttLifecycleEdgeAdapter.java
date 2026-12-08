@@ -1,7 +1,7 @@
 package com.mqttsnet.thinglinks.mqs.bus.protocol.mqtt;
 
 import com.mqttsnet.thinglinks.bus.route.TopicRoute;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
 import com.mqttsnet.thinglinks.enumeration.bus.DispatchGroupEnum;
 import com.mqttsnet.thinglinks.enumeration.bus.MatchModeEnum;
 import com.mqttsnet.thinglinks.mqs.bus.protocol.AbstractKafkaEdgeAdapter;
@@ -17,11 +17,11 @@ import org.springframework.stereotype.Component;
 @Component
 @TopicRoute(
     value = {
-        KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_CLIENT_CONNECTED_TOPIC,
-        KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_CLIENT_DISCONNECTED_TOPIC,
-        KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_SERVER_CONNECTED_TOPIC,
-        KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_DEVICE_KICKED_TOPIC,
-        KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_PING_REQ_TOPIC
+        KafkaTopicConstant.MQTT_CLIENT_CONNECTED,
+        KafkaTopicConstant.MQTT_CLIENT_DISCONNECTED,
+        KafkaTopicConstant.MQTT_SERVER_DISCONNECTED,
+        KafkaTopicConstant.MQTT_DEVICE_KICKED,
+        KafkaTopicConstant.MQTT_PING_REQUEST
     },
     mode = MatchModeEnum.EXACT,
     group = DispatchGroupEnum.DEVICE_LIFECYCLE

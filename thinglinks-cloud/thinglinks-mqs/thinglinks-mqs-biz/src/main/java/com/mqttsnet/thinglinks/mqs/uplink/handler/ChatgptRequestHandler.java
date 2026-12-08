@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.mqttsnet.basic.chatgpt.model.enumeration.OpenAiGptModelEnum;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;

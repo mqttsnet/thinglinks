@@ -10,11 +10,9 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.mqttsnet.thinglinks.common.constant.CommonIotConstants;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant.Mqs.MqsMqtt;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant.Mqs.MqsTcp;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant.Mqs.MqsWebSocket;
-import com.mqttsnet.thinglinks.constants.bus.BusKafkaJsonField;
 import com.mqttsnet.thinglinks.common.enums.DeviceActionTypeEnum;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
+import com.mqttsnet.thinglinks.constants.bus.BusKafkaJsonField;
 import com.mqttsnet.thinglinks.entity.protocol.DeviceProtocolEvent;
 import com.mqttsnet.thinglinks.product.enumeration.ProtocolTypeEnum;
 import lombok.experimental.UtilityClass;
@@ -107,19 +105,19 @@ public class ProtocolKafkaPayloadParser {
 
     /** MQTT topic → 动作(仅 MQTT;改这里不影响 WS/TCP)。 */
     private static void putMqttTopicEvents(Map<String, DeviceActionTypeEnum> m) {
-        m.put(MqsMqtt.THINGLINKS_MQTT_CLIENT_CONNECTED_TOPIC, DeviceActionTypeEnum.CONNECT);
-        m.put(MqsMqtt.THINGLINKS_MQTT_CLIENT_DISCONNECTED_TOPIC, DeviceActionTypeEnum.DISCONNECT);
-        m.put(MqsMqtt.THINGLINKS_MQTT_SERVER_CONNECTED_TOPIC, DeviceActionTypeEnum.CLOSE);
-        m.put(MqsMqtt.THINGLINKS_MQTT_DEVICE_KICKED_TOPIC, DeviceActionTypeEnum.KICKED);
-        m.put(MqsMqtt.THINGLINKS_MQTT_SUBSCRIPTION_ACKED_TOPIC, DeviceActionTypeEnum.SUBSCRIBE);
-        m.put(MqsMqtt.THINGLINKS_MQTT_UNSUBSCRIPTION_ACKED_TOPIC, DeviceActionTypeEnum.UNSUBSCRIBE);
-        m.put(MqsMqtt.THINGLINKS_MQTT_PING_REQ_TOPIC, DeviceActionTypeEnum.PING);
+        m.put(KafkaTopicConstant.MQTT_CLIENT_CONNECTED, DeviceActionTypeEnum.CONNECT);
+        m.put(KafkaTopicConstant.MQTT_CLIENT_DISCONNECTED, DeviceActionTypeEnum.DISCONNECT);
+        m.put(KafkaTopicConstant.MQTT_SERVER_DISCONNECTED, DeviceActionTypeEnum.CLOSE);
+        m.put(KafkaTopicConstant.MQTT_DEVICE_KICKED, DeviceActionTypeEnum.KICKED);
+        m.put(KafkaTopicConstant.MQTT_SUBSCRIPTION_ACKED, DeviceActionTypeEnum.SUBSCRIBE);
+        m.put(KafkaTopicConstant.MQTT_UNSUBSCRIPTION_ACKED, DeviceActionTypeEnum.UNSUBSCRIBE);
+        m.put(KafkaTopicConstant.MQTT_PING_REQUEST, DeviceActionTypeEnum.PING);
         // BifroMQ Standalone 部署:plugin DISTED → distribution.completed.topic 是设备 PUBLISH 唯一可用来源
         // (broker 无内置 mqtt-to-kafka connector);DISTED body 带完整 PUBLISH 报文(topic/qos/payload/publisher).
         // 注意:DISTED 上下行都触发 ── 下行命令(backend publisher)走到这里时 DeviceCacheEnricher 会 cache miss,
         // 后续 PayloadDecodeStage 无物模型自然 skip,实现天然过滤.
-        m.put(MqsMqtt.THINGLINKS_MQTT_DISTRIBUTION_COMPLETED_TOPIC, DeviceActionTypeEnum.PUBLISH);
-        m.put(MqsMqtt.THINGLINKS_MQTT_DISTRIBUTION_ERROR_TOPIC, DeviceActionTypeEnum.DISPATCH_ERROR);
+        m.put(KafkaTopicConstant.MQTT_DISTRIBUTION_COMPLETED, DeviceActionTypeEnum.PUBLISH);
+        m.put(KafkaTopicConstant.MQTT_DISTRIBUTION_ERROR, DeviceActionTypeEnum.DISPATCH_ERROR);
     }
 
     /**
@@ -129,26 +127,26 @@ public class ProtocolKafkaPayloadParser {
      * WS 无订阅模型,故不设 SUBSCRIBE / UNSUBSCRIBE。
      */
     private static void putWebSocketTopicEvents(Map<String, DeviceActionTypeEnum> m) {
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_CLIENT_CONNECTED_TOPIC, DeviceActionTypeEnum.CONNECT);
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_CLIENT_DISCONNECTED_TOPIC, DeviceActionTypeEnum.DISCONNECT);
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_SERVER_DISCONNECTED_TOPIC, DeviceActionTypeEnum.CLOSE);
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_DEVICE_KICKED_TOPIC, DeviceActionTypeEnum.KICKED);
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_PING_REQ_TOPIC, DeviceActionTypeEnum.PING);
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_DISTRIBUTION_COMPLETED_TOPIC, DeviceActionTypeEnum.PUBLISH);
-        m.put(MqsWebSocket.THINGLINKS_WEBSOCKET_DISTRIBUTION_ERROR_TOPIC, DeviceActionTypeEnum.DISPATCH_ERROR);
+        m.put(KafkaTopicConstant.WEBSOCKET_CLIENT_CONNECTED, DeviceActionTypeEnum.CONNECT);
+        m.put(KafkaTopicConstant.WEBSOCKET_CLIENT_DISCONNECTED, DeviceActionTypeEnum.DISCONNECT);
+        m.put(KafkaTopicConstant.WEBSOCKET_SERVER_DISCONNECTED, DeviceActionTypeEnum.CLOSE);
+        m.put(KafkaTopicConstant.WEBSOCKET_DEVICE_KICKED, DeviceActionTypeEnum.KICKED);
+        m.put(KafkaTopicConstant.WEBSOCKET_PING_REQUEST, DeviceActionTypeEnum.PING);
+        m.put(KafkaTopicConstant.WEBSOCKET_DISTRIBUTION_COMPLETED, DeviceActionTypeEnum.PUBLISH);
+        m.put(KafkaTopicConstant.WEBSOCKET_DISTRIBUTION_ERROR, DeviceActionTypeEnum.DISPATCH_ERROR);
     }
 
     /** TCP topic → 动作(仅 TCP;改这里不影响 MQTT/WS)。 */
     private static void putTcpTopicEvents(Map<String, DeviceActionTypeEnum> m) {
-        m.put(MqsTcp.THINGLINKS_TCP_CLIENT_CONNECTED_TOPIC, DeviceActionTypeEnum.CONNECT);
-        m.put(MqsTcp.THINGLINKS_TCP_CLIENT_DISCONNECTED_TOPIC, DeviceActionTypeEnum.DISCONNECT);
-        m.put(MqsTcp.THINGLINKS_TCP_SERVER_DISCONNECTED_TOPIC, DeviceActionTypeEnum.CLOSE);
-        m.put(MqsTcp.THINGLINKS_TCP_DEVICE_KICKED_TOPIC, DeviceActionTypeEnum.KICKED);
-        m.put(MqsTcp.THINGLINKS_TCP_SUBSCRIPTION_ACKED_TOPIC, DeviceActionTypeEnum.SUBSCRIBE);
-        m.put(MqsTcp.THINGLINKS_TCP_UNSUBSCRIPTION_ACKED_TOPIC, DeviceActionTypeEnum.UNSUBSCRIBE);
-        m.put(MqsTcp.THINGLINKS_TCP_PING_REQ_TOPIC, DeviceActionTypeEnum.PING);
-        m.put(MqsTcp.THINGLINKS_TCP_DISTRIBUTION_COMPLETED_TOPIC, DeviceActionTypeEnum.PUBLISH);
-        m.put(MqsTcp.THINGLINKS_TCP_DISTRIBUTION_ERROR_TOPIC, DeviceActionTypeEnum.DISPATCH_ERROR);
+        m.put(KafkaTopicConstant.TCP_CLIENT_CONNECTED, DeviceActionTypeEnum.CONNECT);
+        m.put(KafkaTopicConstant.TCP_CLIENT_DISCONNECTED, DeviceActionTypeEnum.DISCONNECT);
+        m.put(KafkaTopicConstant.TCP_SERVER_DISCONNECTED, DeviceActionTypeEnum.CLOSE);
+        m.put(KafkaTopicConstant.TCP_DEVICE_KICKED, DeviceActionTypeEnum.KICKED);
+        m.put(KafkaTopicConstant.TCP_SUBSCRIPTION_ACKED, DeviceActionTypeEnum.SUBSCRIBE);
+        m.put(KafkaTopicConstant.TCP_UNSUBSCRIPTION_ACKED, DeviceActionTypeEnum.UNSUBSCRIBE);
+        m.put(KafkaTopicConstant.TCP_PING_REQUEST, DeviceActionTypeEnum.PING);
+        m.put(KafkaTopicConstant.TCP_DISTRIBUTION_COMPLETED, DeviceActionTypeEnum.PUBLISH);
+        m.put(KafkaTopicConstant.TCP_DISTRIBUTION_ERROR, DeviceActionTypeEnum.DISPATCH_ERROR);
     }
 
     /**

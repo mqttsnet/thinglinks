@@ -47,10 +47,6 @@
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.basic</groupId>
-            <artifactId>thinglinks-rocketmq-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.mqttsnet.basic</groupId>
             <artifactId>thinglinks-kafka-starter</artifactId>
         </dependency>
         <dependency>
@@ -67,15 +63,15 @@
             <artifactId>thinglinks-dynamic-tp-starter</artifactId>
         </dependency>
 
+        <!-- MQS 上行脚本空桶的短 TTL 本地缓存，显式依赖避免依赖传递关系。 -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
@@ -121,17 +117,4 @@
         </dependency>
     </dependencies>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.4</version>
-                <configuration>
-                    <skip>false</skip>
-                    <skipTests>false</skipTests>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

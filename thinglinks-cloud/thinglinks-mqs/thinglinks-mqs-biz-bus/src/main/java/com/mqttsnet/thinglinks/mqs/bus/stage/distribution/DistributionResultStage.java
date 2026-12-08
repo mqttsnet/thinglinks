@@ -5,7 +5,6 @@ import com.mqttsnet.thinglinks.bus.stage.StageContext;
 import com.mqttsnet.thinglinks.common.enums.DeviceActionTypeEnum;
 import com.mqttsnet.thinglinks.entity.protocol.DeviceProtocolEvent;
 import com.mqttsnet.thinglinks.enumeration.bus.StagePhaseEnum;
-import com.mqttsnet.thinglinks.mqs.bus.stats.BusStatsService;
 import com.mqttsnet.thinglinks.mqs.bus.support.BusStageSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,9 +25,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class DistributionResultStage extends AbstractDeviceEventStage {
 
-    private static final String STATS_DIM = "dispatch_error";
 
-    private final BusStatsService statsService;
 
     @Override
     public StagePhaseEnum getPhase() {
@@ -49,6 +46,5 @@ public class DistributionResultStage extends AbstractDeviceEventStage {
     protected void doExecute(DeviceProtocolEvent event, StageContext context) {
         log.info("[bus.dispatch-error] traceId={} clientId={} topic={}",
             event.getTraceId(), event.getClientId(), event.getTopic());
-        statsService.increment(STATS_DIM, event.getProtocolType() + ":failure");
     }
 }

@@ -64,7 +64,7 @@ public class DeviceDatasHandler extends AbstractMessageHandler implements TopicH
         String qos = eventSource.getQos();
         byte[] payloadBytes = eventSource.getPayloadBytes();
         String body = StrUtil.str(payloadBytes, StandardCharsets.UTF_8);
-        log.info("Received DEVICE_DATA message: topic: {}, qos: {}, payload(body): {}", topic, qos, body);
+        log.debug("Received DEVICE_DATA message: topic: {}, qos: {}, payload(body): {}", topic, qos, body);
         // Extract variables from the topic
         Map<String, String> stringStringMap = protocolMessageAdapter.extractVariables(topic);
         String deviceId = stringStringMap.get(CommonIotConstants.DEVICE_ID);
@@ -97,9 +97,14 @@ public class DeviceDatasHandler extends AbstractMessageHandler implements TopicH
             }
             TopoDeviceDataReportParam dataReportParam = JSON.parseObject(dataBody, TopoDeviceDataReportParam.class);
             processingTopicMessage(dataReportParam);
+        } catch (RuntimeException e) {
+            log.error("处理设备数据消息失败，设备标识: {}, 错误: {}",
+                deviceCacheVO.getDeviceIdentification(), e.getMessage(), e);
+            throw e;
         } catch (Exception e) {
-            log.error("处理设备数据消息失败，设备标识: {}, 错误: {}", deviceCacheVO.getDeviceIdentification(), e.getMessage(), e);
-
+            log.error("处理设备数据消息失败，设备标识: {}, 错误: {}",
+                deviceCacheVO.getDeviceIdentification(), e.getMessage(), e);
+            throw new IllegalStateException("处理设备数据消息失败: " + e.getMessage(), e);
         }
     }
 

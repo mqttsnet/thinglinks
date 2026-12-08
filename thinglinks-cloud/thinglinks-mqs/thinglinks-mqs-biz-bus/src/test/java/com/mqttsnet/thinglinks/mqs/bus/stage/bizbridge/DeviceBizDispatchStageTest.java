@@ -1,9 +1,9 @@
 package com.mqttsnet.thinglinks.mqs.bus.stage.bizbridge;
 
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import com.mqttsnet.thinglinks.bus.stage.StageContext;
@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test;
 @DisplayName("MQS 设备业务分发阶段")
 class DeviceBizDispatchStageTest {
 
-    private final CommonDeviceEventAssembler assembler = org.mockito.Mockito.mock(CommonDeviceEventAssembler.class);
-    private final DeviceEventDispatcher dispatcher = org.mockito.Mockito.mock(DeviceEventDispatcher.class);
-    private final LinkDataReportCounter counter = org.mockito.Mockito.mock(LinkDataReportCounter.class);
+    private final StubAssembler assembler = new StubAssembler();
+    private final RecordingDispatcher dispatcher = new RecordingDispatcher();
+    private final CountingReportCounter counter = new CountingReportCounter();
     private final DeviceBizDispatchStage stage = new DeviceBizDispatchStage(assembler, dispatcher, counter);
 
     @Test
@@ -35,12 +35,13 @@ class DeviceBizDispatchStageTest {
             .actionType(DeviceActionTypeEnum.PUBLISH)
             .clientId("client-1")
             .build();
-        when(assembler.assemble(protocolEvent)).thenReturn(Optional.of(domainEvent));
+        assembler.result = Optional.of(domainEvent);
 
         stage.execute(protocolEvent, StageContext.create(protocolEvent));
 
-        verify(dispatcher).dispatch(domainEvent);
-        verify(counter).incrementUpLink();
+        assertThat(assembler.assembled).containsExactly(protocolEvent);
+        assertThat(dispatcher.dispatched).containsExactly(domainEvent);
+        assertThat(counter.upLinkCount).isEqualTo(1);
     }
 
     @Test
@@ -50,23 +51,63 @@ class DeviceBizDispatchStageTest {
             .eventType("CONNECT")
             .clientId("client-1")
             .build();
-        when(assembler.assemble(protocolEvent)).thenReturn(Optional.empty());
+        assembler.result = Optional.empty();
 
         stage.execute(protocolEvent, StageContext.create(protocolEvent));
 
-        verify(dispatcher, never()).dispatch(org.mockito.ArgumentMatchers.any());
-        verify(counter, never()).incrementUpLink();
+        assertThat(dispatcher.dispatched).isEmpty();
+        assertThat(counter.upLinkCount).isZero();
     }
 
     @Test
     @DisplayName("验证阶段只支持具备非空动作类型的协议事件")
     void supportsRequiresNonBlankEventType() {
-        org.assertj.core.api.Assertions.assertThat(stage.supports(DeviceProtocolEvent.builder()
+        assertThat(stage.supports(DeviceProtocolEvent.builder()
             .eventType("PING")
             .build())).isTrue();
-        org.assertj.core.api.Assertions.assertThat(stage.supports(DeviceProtocolEvent.builder()
+        assertThat(stage.supports(DeviceProtocolEvent.builder()
             .eventType(" ")
             .build())).isFalse();
-        org.assertj.core.api.Assertions.assertThat(stage.supports(null)).isFalse();
+        assertThat(stage.supports(null)).isFalse();
+    }
+
+    /**
+     * 记录入参并返回预设的组装结果。
+     */
+    private static final class StubAssembler extends CommonDeviceEventAssembler {
+        private final List<DeviceProtocolEvent> assembled = new ArrayList<>();
+        private Optional<CommonDeviceEvent> result = Optional.empty();
+
+        @Override
+        public Optional<CommonDeviceEvent> assemble(DeviceProtocolEvent event) {
+            assembled.add(event);
+            return result;
+        }
+    }
+
+    private static final class RecordingDispatcher extends DeviceEventDispatcher {
+        private final List<CommonDeviceEvent> dispatched = new ArrayList<>();
+
+        private RecordingDispatcher() {
+            super(List.of(), List.of(), null);
+        }
+
+        @Override
+        public void dispatch(CommonDeviceEvent event) {
+            dispatched.add(event);
+        }
+    }
+
+    private static final class CountingReportCounter extends LinkDataReportCounter {
+        private int upLinkCount;
+
+        private CountingReportCounter() {
+            super(null);
+        }
+
+        @Override
+        public void incrementUpLink() {
+            upLinkCount++;
+        }
     }
 }

@@ -16,8 +16,8 @@ import org.springframework.stereotype.Service;
  * 设备 PUBLISH 处理器 ── 按 topic 路由到 {@link TopicHandlerFactory} 匹配的 {@link TopicHandler},
  * 完成持久化 + 物模型解析 + 时序入库。
  *
- * <p>只做数据上报持久化,不触发任何桥接出站:桥接外推是独立业务(由 biz-bus 主流程 BridgeRelayStage 的
- * POST 旁路负责),与数据上报解耦,避免桥接入站数据被二次外推。
+ * <p>只做数据上报持久化；设备事件发布由 biz-bus 主流程 {@code DeviceEventRelayStage}
+ * 的 POST 旁路负责，与数据上报解耦，避免桥接入站数据被二次外推。
  *
  * @author mqttsnet
  * @since 2026-05-14
@@ -38,7 +38,7 @@ public class DevicePublishProcessor implements DeviceEventProcessor {
     @Override
     public void process(CommonDeviceEvent event) {
         // 仅做数据上报持久化。上行计数不在此处:真实设备上行由 bus 主流程 DeviceBizDispatchStage 收口计数,
-        // 桥接入站(BridgeIngressRocketmqConsumerHandler)直调本方法、按约定不计上行。
+        // 桥接入站(BridgeIngressKafkaConsumer)直调本方法、按约定不计上行。
         firePersistenceAndModel(event);
     }
 
@@ -61,7 +61,7 @@ public class DevicePublishProcessor implements DeviceEventProcessor {
             log.warn("[DevicePublish] no topic handler matched, skip clientId={} topic={}", event.getClientId(), topic);
             return;
         }
-        log.info("[DevicePublish] dispatch handler={} protocol={} topic={} qos={} payloadLen={}",
+        log.debug("[DevicePublish] dispatch handler={} protocol={} topic={} qos={} payloadLen={}",
             handler.getClass().getSimpleName(), event.getProtocolType(), topic, event.getQos(),
             StringUtils.length(source.getPayload()));
         handler.handle(source);

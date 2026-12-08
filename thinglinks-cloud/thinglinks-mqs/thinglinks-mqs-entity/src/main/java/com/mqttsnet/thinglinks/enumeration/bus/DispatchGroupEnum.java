@@ -28,8 +28,8 @@ import org.apache.commons.lang3.StringUtils;
  * group 名 {@code DISTRIBUTION_ACK} 是 pipeline 路由维度(沿用 broker 历史命名);
  * 它承载的 action {@code DISPATCH_ERROR} 是事件语义维度,两者独立,不强求同名。
  *
- * <h3>多 MQ 解耦</h3>
- * 不同 group 可配置不同下游 MQ:control_ack 量大走 Kafka,error_event 走 RocketMQ 告警。
+ * <h3>通路解耦</h3>
+ * 不同 group 可映射到不同 Kafka topic 或处理阶段，避免高流量业务互相阻塞。
  *
  * @author mqttsnet
  * @since 2026-05-10

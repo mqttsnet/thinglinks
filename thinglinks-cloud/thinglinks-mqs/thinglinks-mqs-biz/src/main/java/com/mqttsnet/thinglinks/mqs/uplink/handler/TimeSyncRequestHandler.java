@@ -8,7 +8,7 @@ import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.jackson.JsonUtil;
 import com.mqttsnet.basic.protocol.factory.ProtocolMessageAdapter;

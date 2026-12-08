@@ -28,7 +28,7 @@ import lombok.ToString;
  *      ↓ bus 流水线编排 → Stages
  *      ├─ DeviceCacheEnricher（PRE：富化设备缓存）
  *      ├─ DeviceBizDispatchStage（CORE：委派 biz 领域处理 = 解码入库 / 状态 / 落库)
- *      └─ BridgeRelayStage → MqsBridgeEventProducer.publishBridgeEvent(...)（POST）
+ *      └─ DeviceEventRelayStage → DeviceEventKafkaPublisher.publish(...)（POST）
  * </pre>
  *
  * <p><b>新协议接入流程</b>：写一个 ProtocolEdgeAdapter（协议端 → DeviceProtocolEvent），下游全部自动 work。
@@ -151,7 +151,7 @@ public class DeviceProtocolEvent {
     private Long ts;
 
     /**
-     * 全链路追踪 ID。从接入端生成,贯穿 mqs → RocketMQ → rule → sink,便于桥接日志关联
+     * 全链路追踪 ID。从接入端生成,贯穿 mqs → Kafka → rule → sink,便于桥接日志关联
      */
     private String traceId;
 
@@ -174,7 +174,7 @@ public class DeviceProtocolEvent {
 
     /**
      * 上游 Kafka 原始报文 JSON 字符串(byte 级保真)。
-     * <p>桥接 / 旁路通路直接透传此字段到下游 RocketMQ,避免 JSON↔Object 反复转换导致字段丢失。
+     * <p>桥接 / 旁路通路直接透传此字段到下游 Kafka,避免 JSON↔Object 反复转换导致字段丢失。
      */
     private String rawMessage;
 

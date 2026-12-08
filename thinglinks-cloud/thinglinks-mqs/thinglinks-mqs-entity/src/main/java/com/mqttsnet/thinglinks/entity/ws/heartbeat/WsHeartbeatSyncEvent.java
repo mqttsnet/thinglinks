@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
  *   设备上行报文 → 持有 session 的 broker 节点 A
  *     A.WsHeartbeatTracker.update(tenantId, clientId)
  *       ① subject.lastActiveTime = now     (本地 session)
- *       ② RocketMQ broadcast(本事件)       (多节点同步)
+ *       ② Kafka 广播语义 topic(本事件)     (多节点同步)
  *
  *   各 broker 节点收到广播:
  *     本节点持有 clientId session(重连漂移场景) → 更新本地 lastActiveTime;否则跳过

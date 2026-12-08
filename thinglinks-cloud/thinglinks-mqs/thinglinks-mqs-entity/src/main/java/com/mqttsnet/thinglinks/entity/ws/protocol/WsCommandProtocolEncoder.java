@@ -1,8 +1,8 @@
 package com.mqttsnet.thinglinks.entity.ws.protocol;
 
 import cn.hutool.core.util.IdUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * WebSocket 下行命令协议编码器。
@@ -22,7 +22,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <pre>
  *   broker.WebSocketBrokerService.publishMessage(PublishWebSocketMessageRequestVO)
  *     → <b>本编码器</b> 把 vo 编码为子协议 JSON(producer 侧一次性编码)
- *     → RocketMQ broadcast(WsCommandBroadcastEvent,携带 encodedMessage)
+ *     → Kafka 广播语义 topic(WsCommandBroadcastEvent,携带 encodedMessage)
  *     → broker 全节点 WsCommandDownlinkListener 消费 → 查本地 session
  *     → 持有该设备 TCP 的节点 session.sendText(json) 推给设备
  * </pre>
@@ -131,7 +131,7 @@ public final class WsCommandProtocolEncoder {
     private static String toJson(WsProtocolMessage msg) {
         try {
             return MAPPER.writeValueAsString(msg);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // 极少见(POJO 字段都是基本类型 / 字符串 / Object),退化为简单 toString,不抛
             return "{\"type\":\"" + msg.getType() + "\",\"_encodeError\":\"" + e.getMessage() + "\"}";
         }

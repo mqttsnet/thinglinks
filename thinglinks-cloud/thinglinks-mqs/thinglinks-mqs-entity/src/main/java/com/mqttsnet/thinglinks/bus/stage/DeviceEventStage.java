@@ -5,7 +5,7 @@ import com.mqttsnet.thinglinks.enumeration.bus.StagePhaseEnum;
 
 /**
  * 单一阶段执行单元,Pipeline 模式核心。同 phase 内按 {@link #getOrder} 升序;
- * PRE/CORE 同步,POST 异步;实现须无状态线程安全 + 幂等。
+ * PRE/CORE 同步，且全部成功后才异步提交 POST；实现须无状态、线程安全并尽量幂等。
  *
  * @author mqttsnet
  * @since 2026-05-10

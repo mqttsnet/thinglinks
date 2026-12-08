@@ -57,6 +57,15 @@ public interface BusKafkaJsonField {
     String ADDRESS = "address";
 
     /**
+     * 接入层事件动作 ── {@code BaseEvent#event} 序列化后的字段名。
+     * <p>与 {@link CommonIotConstants#EVENT_TYPE} 是同一语义的两种写法:BifroMQ 插件写 {@code eventType},
+     * 本仓的事件实体写 {@code event}。通用解析器按 topic 查表已能覆盖绝大多数场景,
+     * 仅当一个 topic 承载多种动作时(如 WS 的 server.disconnect 同时有 CLOSE 与 HEART_TIMEOUT),
+     * 协议 adapter 才需要读它做精确判定。
+     */
+    String EVENT = "event";
+
+    /**
      * BifroMQ 协议级扩展字段集 ── parser 整段塞入 {@code DeviceProtocolEvent.extension},
      * 非业务核心。新加 broker 字段时在此追加。
      * <p><b>注</b>:{@code userId} / {@code address} 已提升到 {@code DeviceProtocolEvent} 顶层字段
@@ -66,5 +75,5 @@ public interface BusKafkaJsonField {
         "keepAliveTimeSeconds", "cleanSession", "sessionPresent", "ver",
         "broker", "serverId", "userSessionId", "channelId",
         "messageId", "deliveryStatus", "subQos",
-        HEARTBEAT_TIME);
+        HEARTBEAT_TIME, EVENT);
 }

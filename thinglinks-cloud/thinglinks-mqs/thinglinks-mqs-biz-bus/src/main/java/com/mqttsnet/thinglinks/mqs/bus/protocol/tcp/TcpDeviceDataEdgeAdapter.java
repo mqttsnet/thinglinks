@@ -1,7 +1,7 @@
 package com.mqttsnet.thinglinks.mqs.bus.protocol.tcp;
 
 import com.mqttsnet.thinglinks.bus.route.TopicRoute;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
 import com.mqttsnet.thinglinks.enumeration.bus.DispatchGroupEnum;
 import com.mqttsnet.thinglinks.enumeration.bus.MatchModeEnum;
 import com.mqttsnet.thinglinks.mqs.bus.protocol.AbstractKafkaEdgeAdapter;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @TopicRoute(
-    value = KafkaConsumerTopicConstant.Mqs.MqsTcp.THINGLINKS_TCP_DISTRIBUTION_COMPLETED_TOPIC,
+    value = KafkaTopicConstant.TCP_DISTRIBUTION_COMPLETED,
     mode = MatchModeEnum.EXACT,
     group = DispatchGroupEnum.DEVICE_DATA
 )

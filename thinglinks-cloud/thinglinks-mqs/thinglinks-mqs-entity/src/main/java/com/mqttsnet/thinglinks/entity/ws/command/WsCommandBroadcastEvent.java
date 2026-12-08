@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
  *     WebSocketBrokerServiceImpl.publishMessage(vo)
  *       ① 编码 ws 子协议报文(encodedMessage)
  *       ② 在线校验(查 Redis session 信息;离线则直接返回"设备不在线")
- *       ③ RocketMQ broadcast(本事件)
+ *       ③ Kafka 广播语义 topic(本事件，每个 broker 实例使用独立 Group)
  *
  *   每个 broker 节点 WsCommandDownlinkListener 收到广播:
  *     本节点持有 clientId 的 session(即持有该设备 TCP 的那一个节点)→ session.sendText(encodedMessage)

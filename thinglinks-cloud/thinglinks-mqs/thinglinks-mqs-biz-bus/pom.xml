@@ -33,14 +33,10 @@
             <version>${revision}</version>
         </dependency>
 
-        <!-- 基础工具 (Hutool / 上下文 / 缓存 / RocketMQ / Kafka / 动态线程池) -->
+        <!-- 基础工具 (Hutool / 上下文 / 缓存 / Kafka / 动态线程池) -->
         <dependency>
             <groupId>com.mqttsnet.basic</groupId>
             <artifactId>thinglinks-cache-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.mqttsnet.basic</groupId>
-            <artifactId>thinglinks-rocketmq-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.basic</groupId>
@@ -76,17 +72,4 @@
         </dependency>
     </dependencies>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.4</version>
-                <configuration>
-                    <skip>false</skip>
-                    <skipTests>false</skipTests>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

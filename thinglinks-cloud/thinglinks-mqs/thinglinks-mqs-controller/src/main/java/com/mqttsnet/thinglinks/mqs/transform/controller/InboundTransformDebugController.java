@@ -4,6 +4,7 @@ import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.mqs.transform.InboundTransformDebugService;
 import com.mqttsnet.thinglinks.mqs.transform.dto.TransformDebugParam;
 import com.mqttsnet.thinglinks.mqs.transform.dto.TransformDebugResultVO;
+import com.mqttsnet.thinglinks.oauth.support.OperationsAccess;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "前置转换-在线调试", description = "选真实设备 + 原始报文,试跑设备上行前置转换脚本")
 @Slf4j
 public class InboundTransformDebugController {
+    private final OperationsAccess operationsAccess;
 
     private final InboundTransformDebugService inboundTransformDebugService;
 
@@ -35,6 +37,7 @@ public class InboundTransformDebugController {
         description = "传 deviceIdentification + originTopic + originBody + scriptContent,返回执行结果与实际注入的绑定变量")
     @PostMapping("/debug")
     public R<TransformDebugResultVO> debug(@RequestBody TransformDebugParam param) {
+        operationsAccess.requireScriptDebug();
         return R.success(inboundTransformDebugService.debug(param));
     }
 }

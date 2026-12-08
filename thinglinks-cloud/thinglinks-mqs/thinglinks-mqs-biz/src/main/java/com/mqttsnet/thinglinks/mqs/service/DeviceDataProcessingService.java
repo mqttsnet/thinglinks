@@ -24,7 +24,8 @@ public interface DeviceDataProcessingService {
      *
      * @param dataReportParam 设备数据上报参数，包含设备列表和服务数据
      * @throws IllegalArgumentException 当输入参数无效时抛出
-     * @throws RuntimeException         当数据处理过程中发生不可恢复错误时抛出
+     * @throws IllegalStateException    当 TDS 未明确返回写入成功或其他基础设施处理失败时抛出
      */
     void processDeviceDataReport(TopoDeviceDataReportParam dataReportParam);
+
 }

@@ -64,8 +64,14 @@ public class EventCommandService {
         DeviceCommandSaveVO saveVO = new DeviceCommandSaveVO();
         saveVO.setDeviceIdentification(deviceCacheVO.getDeviceIdentification());
         saveVO.setCommandType(DeviceCommandTypeEnum.COMMAND_RESPONSE.getValue());
-        // 收到响应即落库;命令成败(errCode)、serviceCode/cmd 由前端从 remark(deviceRsp)解析展示,后端不再解析
-        saveVO.setStatus(DeviceCommandStatusEnum.SUCCESS.getValue());
+        JSONObject response = JSON.parseObject(dataBody);
+        String commandIdentification = response.getString("commandIdentification");
+        if (commandIdentification != null && !commandIdentification.isBlank()) {
+            saveVO.setCommandIdentification(commandIdentification);
+        }
+        Integer errCode = response.getInteger("errCode");
+        saveVO.setStatus(errCode != null && errCode == 0
+            ? DeviceCommandStatusEnum.SUCCESS.getValue() : DeviceCommandStatusEnum.FAILURE.getValue());
         JSONObject raw = new JSONObject();
         raw.put("topic", topic);
         raw.put("payload", body);

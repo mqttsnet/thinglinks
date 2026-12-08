@@ -1,9 +1,12 @@
 package com.mqttsnet.thinglinks.mqs.transform;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import cn.hutool.core.codec.Base64;
 import cn.hutool.core.collection.CollUtil;
@@ -43,7 +46,12 @@ import org.springframework.stereotype.Service;
  * 任何异常一律降级为原样透传,绝不阻断上行主链路。
  *
  * <p>缓存:{@code HGETALL(产品+版本桶)} 一次取回该产品该版本全部 {@code topic 模式 → 脚本内容},
- * 内存逐条匹配;无绑定时桶为空,零额外开销(不发 Feign)。
+ * 内存逐条匹配;无绑定时桶为空,不发 HTTP Interface。
+ *
+ * <p><b>空结果本地缓存</b>:绝大多数产品没配转换脚本,但每条上行都会去 Redis 取一次空桶 ──
+ * 压测中这是每条消息一次纯浪费的往返。这里用短 TTL 的本地缓存记住"该产品该版本没有脚本",
+ * 把这类空查从"每条一次"降到"每 TTL 一次"。TTL 取 30 秒:脚本发布后最多 30 秒生效,
+ * 与产品版本发布本身的传播延迟同量级,不影响可用性。
  *
  * <p>脚本 I/O 契约:
  * <ul>
@@ -61,6 +69,15 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @RequiredArgsConstructor
 public class InboundScriptTransformer {
+
+    /**
+     * 空脚本桶本地缓存:key = 完整 Redis 桶 key(包含租户),命中表示该组合近期确认没有转换脚本。
+     * 仅缓存"空"结果 ── 有脚本的情况仍每次走 Redis,保证脚本更新即时生效。
+     */
+    private final Cache<String, Boolean> emptyScriptBucketCache = Caffeine.newBuilder()
+        .maximumSize(10_000)
+        .expireAfterWrite(Duration.ofSeconds(30))
+        .build();
 
     private static final String CTX_TOPIC = CommonIotConstants.TOPIC;
     private static final String CTX_PAYLOAD = CommonIotConstants.PAYLOAD;
@@ -114,9 +131,16 @@ public class InboundScriptTransformer {
             return null;
         }
         CacheKey bucketKey = GroovyScriptCacheKeyBuilder.transformHashKey(channel, product, version);
-        Map<String, CacheResult<String>> bucket =
-            cachePlusOps.hGetAll(bucketKey, k -> Collections.<String, String>emptyMap(), false);
+        // 使用包含租户段的完整 Redis key，避免不同租户复用相同产品标识时互相污染。
+        String bucketCacheKey = bucketKey.getKey();
+        // 近期确认过"没有脚本"就直接短路,不再打 Redis
+        if (emptyScriptBucketCache.getIfPresent(bucketCacheKey) != null) {
+            return null;
+        }
+        // 空桶由本地短 TTL 缓存负责，避免使用无意义 loader 触发首次空查的二次 Redis 读取。
+        Map<String, CacheResult<String>> bucket = cachePlusOps.hGetAll(bucketKey);
         if (CollUtil.isEmpty(bucket)) {
+            emptyScriptBucketCache.put(bucketCacheKey, Boolean.TRUE);
             return null;
         }
         MatchedScript matched = matchScript(bucket, topic);
@@ -174,7 +198,7 @@ public class InboundScriptTransformer {
     }
 
     /**
-     * Feign 调 rule 按脚本内容执行,解析 context → {改写 topic, 标准报文 payload}。
+     * HTTP Interface 调 rule 按脚本内容执行,解析 context → {改写 topic, 标准报文 payload}。
      * 注入 {@code device}(独立 DTO,不含 password)+ {@code product}(独立 DTO)+ {@code config}(脚本 extend_params),
      * 脚本可 {@code device.signKey} / {@code device.encryptMethod} / {@code product.protocolType} / {@code config.xxx} 动态取值。
      */
@@ -216,10 +240,10 @@ public class InboundScriptTransformer {
         String payload;
         if (ctx != null && ctx.containsKey(CTX_PAYLOAD)) {
             Object payloadVal = ctx.get(CTX_PAYLOAD);
-            payload = payloadVal instanceof String ? (String) payloadVal : JSON.toJSONString(payloadVal);
+            payload = payloadVal instanceof String s ? s : JSON.toJSONString(payloadVal);
         } else {
             // 非约定结构:整体当作平台标准报文
-            payload = context instanceof String ? (String) context : JSON.toJSONString(context);
+            payload = context instanceof String s ? s : JSON.toJSONString(context);
         }
         if (StrUtil.isBlank(payload)) {
             return null;
@@ -229,15 +253,13 @@ public class InboundScriptTransformer {
 
     private static JSONObject toJsonObject(Object context) {
         try {
-            if (context instanceof JSONObject) {
-                return (JSONObject) context;
-            }
-            if (context instanceof Map) {
-                return JSON.parseObject(JSON.toJSONString(context));
-            }
-            if (context instanceof String) {
-                return JSON.parseObject((String) context);
-            }
+            return switch (context) {
+                case JSONObject json -> json;
+                case Map<?, ?> map -> JSON.parseObject(JSON.toJSONString(map));
+                case String str -> JSON.parseObject(str);
+                // null 与其它类型一律按无法解析处理，与改造前的落空分支等价
+                case null, default -> null;
+            };
         } catch (Exception ignore) {
             // 解析失败按 null 处理,交由调用方兜底当作整体 payload
         }

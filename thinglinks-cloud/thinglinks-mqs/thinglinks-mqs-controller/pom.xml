@@ -17,6 +17,11 @@
     <dependencies>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-oauth-api</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-mqs-biz</artifactId>
             <version>${revision}</version>
         </dependency>
@@ -30,16 +35,6 @@
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-login-user-resolver</artifactId>
             <version>${revision}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-undertow</artifactId>
-            <exclusions>
-                <exclusion>
-                    <artifactId>jboss-annotations-api_1.3_spec</artifactId>
-                    <groupId>org.jboss.spec.jakarta.annotation</groupId>
-                </exclusion>
-            </exclusions>
         </dependency>
     </dependencies>
 </project>

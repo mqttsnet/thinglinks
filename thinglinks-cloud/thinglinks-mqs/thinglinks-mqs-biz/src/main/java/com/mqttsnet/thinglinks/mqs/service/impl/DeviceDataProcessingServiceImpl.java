@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import cn.hutool.core.collection.CollUtil;
@@ -25,7 +26,6 @@ import com.mqttsnet.basic.utils.DateUtils;
 import com.mqttsnet.basic.utils.StringUtils;
 import com.mqttsnet.thinglinks.cache.helper.LinkCacheDataHelper;
 import com.mqttsnet.thinglinks.cache.vo.device.DeviceCacheVO;
-import com.mqttsnet.thinglinks.cache.vo.product.ProductCacheVO;
 import com.mqttsnet.thinglinks.cache.vo.product.ProductModelCacheVO;
 import com.mqttsnet.thinglinks.device.manager.DeviceManager;
 import com.mqttsnet.thinglinks.mqs.event.report.DeviceDataReportContext;
@@ -33,13 +33,13 @@ import com.mqttsnet.thinglinks.mqs.event.report.DeviceDataReportPostProcessor;
 import com.mqttsnet.thinglinks.mqs.service.DeviceDataProcessingService;
 import com.mqttsnet.thinglinks.product.enumeration.ProductTypeEnum;
 import com.mqttsnet.thinglinks.product.vo.result.ProductResultVO;
+import com.mqttsnet.thinglinks.productproperty.vo.param.ProductPropertyParamVO;
 import com.mqttsnet.thinglinks.productproperty.vo.result.ProductPropertyResultVO;
 import com.mqttsnet.thinglinks.productservice.vo.param.ProductServiceParamVO;
 import com.mqttsnet.thinglinks.productservice.vo.result.ProductServiceResultVO;
 import com.mqttsnet.thinglinks.productversion.util.ProductTdsNamer;
 import com.mqttsnet.thinglinks.protocol.vo.param.TopoDeviceDataReportParam;
 import com.mqttsnet.thinglinks.tds.facade.TdsFacade;
-import com.mqttsnet.thinglinks.tds.vo.result.SuperTableDescribeVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -68,214 +68,379 @@ public class DeviceDataProcessingServiceImpl implements DeviceDataProcessingServ
     private final DeviceManager deviceManager;
 
     /**
-     * 数据上报后置处理器链(SPI)── 物模型匹配落库后触发,默认实现把结构化数据桥接出站;
+     * 数据上报后置处理器链(SPI)── 物模型匹配落库后触发，默认实现发布结构化设备事件；
      * 二开可再注册 {@code @Component} 实现自定义输出。无实现时为空列表,零开销。
      */
     private final List<DeviceDataReportPostProcessor> dataReportPostProcessors;
 
 
+    /**
+     * 处理一次设备数据上报。
+     *
+     * <p>方法按设备绑定版本解析物模型，生成一批携带 {@code USING/TAGS} 的 TDS
+     * 写入计划，由时序库在一次批量写入中落到对应子表（缺失时按引擎能力自动创建）
+     * 子表。最终写入成功后才触发可选后置处理器。任一设备或服务数据无效时仅跳过
+     * 对应数据，不影响同批次中的其他有效数据。</p>
+     *
+     * @param dataReportParam 标准化后的设备数据上报参数
+     */
     @Override
     public void processDeviceDataReport(TopoDeviceDataReportParam dataReportParam) {
-        if (Objects.isNull(dataReportParam)) {
-            log.warn("processDeviceDataReport dataReportParam is null");
+        if (Objects.isNull(dataReportParam) || CollUtil.isEmpty(dataReportParam.getDevices())) {
             return;
         }
-        log.info("processDeviceDataReport....dataReportParam:{}", JSON.toJSONString(dataReportParam));
-        dataReportParam.getDevices().forEach(device -> {
-            String deviceId = device.getDeviceId();
-            Optional<DeviceCacheVO> deviceCacheVOOptional = linkCacheDataHelper.getDeviceCacheVO(deviceId);
-            if (deviceCacheVOOptional.isEmpty()) {
-                log.warn("processingDeviceDataTopic Device not found:{}", deviceId);
-                return;
+
+        ReportWritePlan writePlan = new ReportWritePlan(hasEnabledPostProcessor());
+
+        // 此处必须保持顺序 Stream：设备处理依赖租户上下文，且写入计划和后置结果需要保持原始上报顺序。
+        dataReportParam.getDevices().stream()
+            .filter(this::hasReportedServices)
+            .map(this::resolveDeviceWriteContext)
+            .flatMap(Optional::stream)
+            .forEach(context -> prepareDeviceWrites(context, writePlan));
+
+        if (writePlan.isEmpty()) {
+            return;
+        }
+
+        R insertedResult = tdsApi.batchInsertTableData(writePlan.tableWrites());
+        if (insertedResult == null || !insertedResult.getIsSuccess()) {
+            // 必须上抛:静默 return 会让这条 record 被判定为成功并 ACK,设备数据无声无息地丢掉。
+            // 抛出后由上游 consumer 隔离进 DLT,可查可重投。
+            String failureMsg = insertedResult == null ? "tds response is null" : insertedResult.getMsg();
+            log.error("batch insert table data failed, tableCount={} insertedResult={}", writePlan.tableWrites().size(), JSON.toJSONString(insertedResult));
+            throw new IllegalStateException("batch insert table data failed: " + failureMsg);
+        }
+
+        // 后置处理器仅消费已成功落库的数据，避免桥接链路收到主存储失败的“幽灵事件”。
+        writePlan.pendingPostProcesses().forEach(this::publishPendingPostProcess);
+    }
+
+
+    /**
+     * 是否有处理器当前处于启用状态。
+     *
+     * <p>只要全部处理器都未启用,本次上报就跳过物模型结构化结果的组装 ── 那些 Bean 转换
+     * 最终只会被丢弃。开关可在运行期改(Nacos 刷新),因此每条上报都要重新判定,
+     * 不能在构造期缓存;处理器数量是个位数,普通循环的开销可以忽略。
+     *
+     * @return 存在启用的处理器时返回 {@code true}
+     */
+    private boolean hasEnabledPostProcessor() {
+        for (DeviceDataReportPostProcessor processor : dataReportPostProcessors) {
+            if (processor.enabled()) {
+                return true;
             }
-            DeviceCacheVO deviceCacheVO = deviceCacheVOOptional.get();
-            // 路由:优先取设备绑定的版本号;
-            //       boundProductVersionNo 为空时回退到产品基础元数据缓存的 activeVersionNo
-            //       (向后兼容未走 REGISTER 路径的存量设备 ── 产品元数据走 getProductCacheVO,
-            //        productCacheVO 不再内嵌在 deviceCacheVO 上)。
-            String boundProductVersionNo = deviceCacheVO.getBoundProductVersionNo();
-            boolean rebuiltFromFallback = false;
-            if (StrUtil.isBlank(boundProductVersionNo)) {
-                // 灰度态(previousFullVersionNo 非空)回退到稳定版而非 activeVersionNo(灰度版):未入灰度组的
-                // 存量空版本设备不应把遥测写到灰度超表,与新设备绑稳定版口径一致(见 DeviceServiceImpl#resolveBindVersionForNewDevice)。
-                boundProductVersionNo = linkCacheDataHelper
-                    .getProductCacheVO(deviceCacheVO.getProductIdentification())
-                    .map(p -> StrUtil.blankToDefault(p.getPreviousFullVersionNo(), p.getActiveVersionNo()))
-                    .orElse(null);
-                rebuiltFromFallback = StrUtil.isNotBlank(boundProductVersionNo);
-            }
-            if (StrUtil.isBlank(boundProductVersionNo)) {
-                log.warn("processingDeviceDataTopic boundProductVersionNo cannot be resolved (device + product activeVersionNo both blank), deviceId:{} productIdentification:{}",
-                    deviceId, deviceCacheVO.getProductIdentification());
-                return;
-            }
-            // FALLBACK 时机:此次上报兑底拿到了版本号,异步回写 device 表 + 失效设备缓存,后续上报走 REGISTER 路径。
-            if (rebuiltFromFallback) {
-                asyncBackfillBoundProductVersion(deviceCacheVO.getDeviceIdentification(), boundProductVersionNo);
-            }
+        }
+        return false;
+    }
 
-            // Optional 风格 ── helper 已自带 read-through DB 回源 (product_version 表反序列化),
-            // 此处仅处理 DB 也查不到的极端场景。
-            // 灰度路由的关键:按"设备绑定的版本号"解析物模型,灰度场景设备绑了旧版,影子也读旧版。
-            // 影子发布(SHADOW)说明:影子是"预建表 + 外部切流"模型 ── 这里只按设备 boundProductVersionNo 路由、
-            // 写其绑定版本的表;设备被外部(手动 / 其他业务系统)改绑到影子版本后,本热路径自然把它的数据写进
-            // 预建好的影子表。发布时不会、也不需要旁路双写影子超表,影子表在设备切过来之前是空表属预期。
-            Optional<ProductModelCacheVO> productModelCacheVOOptional =
-                linkCacheDataHelper.resolveProductModelByVersionNo(deviceCacheVO.getProductIdentification(), boundProductVersionNo);
-            if (productModelCacheVOOptional.isEmpty()) {
-                log.warn("processingDeviceDataTopic Product Model not found (cache + DB miss)...productIdentification:{} versionNo:{} tenantId={} deviceId={}",
-                    deviceCacheVO.getProductIdentification(), boundProductVersionNo,
-                    deviceCacheVO.getTenantId(), deviceId);
-                return;
-            }
-            ProductModelCacheVO productModelCacheVO = productModelCacheVOOptional.get();
-            // productType 直接取自 ProductModelCacheVO 快照(版本一致,无须再查 ProductCacheVO)
-            Integer productType = productModelCacheVO.getProductType();
-            if (productType == null) {
-                log.warn("processingDeviceDataTopic productType is null on snapshot, deviceId:{} productIdentification:{} versionNo:{}", deviceId, deviceCacheVO.getProductIdentification(), boundProductVersionNo);
-                return;
-            }
-            String productTypeDesc = ProductTypeEnum.valueOf(productType).getDesc();
+    /**
+     * 判断设备上报是否具备继续处理所需的最小数据。
+     *
+     * @param device 设备上报数据
+     * @return 设备、设备标识和服务列表均有效时返回 {@code true}
+     */
+    private boolean hasReportedServices(TopoDeviceDataReportParam.DeviceS device) {
+        return device != null && StrUtil.isNotBlank(device.getDeviceId()) && CollUtil.isNotEmpty(device.getServices());
+    }
 
-            Map<String, Map<String, Object>> dataMap = new HashMap<>();
+    /**
+     * 解析单个设备生成写入所需的完整上下文。
+     *
+     * @param device 设备上报数据
+     * @return 缓存、绑定版本和物模型均可解析时返回写入上下文，否则返回空
+     */
+    private Optional<DeviceWriteContext> resolveDeviceWriteContext(TopoDeviceDataReportParam.DeviceS device) {
+        return resolveDeviceCache(device).flatMap(deviceCache -> resolveDeviceWriteContext(device, deviceCache));
+    }
 
-            final String boundProductVersionNoForRouting = boundProductVersionNo;
-            device.getServices().forEach(service -> {
-                String superTableName = ProductTdsNamer.superTableName(
-                    productTypeDesc,
-                    deviceCacheVO.getProductIdentification(),
-                    boundProductVersionNoForRouting,
-                    service.getServiceCode());
+    /**
+     * 根据设备标识读取设备缓存。
+     *
+     * @param device 设备上报数据
+     * @return 命中的设备缓存；设备不存在时返回空并记录告警
+     */
+    private Optional<DeviceCacheVO> resolveDeviceCache(TopoDeviceDataReportParam.DeviceS device) {
+        Optional<DeviceCacheVO> deviceCache = linkCacheDataHelper.getDeviceCacheVO(device.getDeviceId());
+        if (deviceCache.isEmpty()) {
+            log.debug("processingDeviceDataTopic Device not found:{}", device.getDeviceId());
+        }
+        return deviceCache;
+    }
 
-                String subTableName = TdsUtils.subTableName(superTableName, deviceCacheVO.getDeviceIdentification());
+    /**
+     * 基于设备缓存继续解析设备绑定版本和对应版本的产品物模型。
+     *
+     * @param device      设备上报数据
+     * @param deviceCache 设备缓存
+     * @return 可用于生成 TDS 写入的设备上下文，解析失败时返回空
+     */
+    private Optional<DeviceWriteContext> resolveDeviceWriteContext(TopoDeviceDataReportParam.DeviceS device, DeviceCacheVO deviceCache) {
+        Optional<String> boundProductVersionNo = resolveBoundProductVersion(deviceCache);
+        if (boundProductVersionNo.isEmpty()) {
+            log.error("processingDeviceDataTopic boundProductVersionNo cannot be resolved, deviceId:{} productIdentification:{}", device.getDeviceId(), deviceCache.getProductIdentification());
+            return Optional.empty();
+        }
 
-                // 超表结构缓存按 (pi, versionNo, serviceCode, deviceIdentification) 维度切分,
-                // 必须带 boundProductVersionNoForRouting(灰度场景设备绑旧版,TD 子表也是旧版结构)
-                List<SuperTableDescribeVO> productModelSuperTableCacheVO = linkCacheDataHelper.getProductModelSuperTableCacheVO(
-                    deviceCacheVO.getProductIdentification(),
-                    boundProductVersionNoForRouting,
-                    service.getServiceCode(),
-                    deviceCacheVO.getDeviceIdentification());
+        return boundProductVersionNo.flatMap(versionNo ->
+            resolveProductModel(device, deviceCache, versionNo).flatMap(productModel -> buildDeviceWriteContext(device, deviceCache, versionNo, productModel)));
+    }
 
-                // 如果为空，需要做设备的初始化动作，并缓存模型表结构
-                if (CollUtil.isEmpty(productModelSuperTableCacheVO)) {
-                    R<List<SuperTableDescribeVO>> superTableDescribeVOListR = tdsApi.describeSuperOrSubTable(subTableName);
-                    List<SuperTableDescribeVO> existingFields = Optional.ofNullable(superTableDescribeVOListR.getData()).orElse(Collections.emptyList());
-                    if (CollUtil.isNotEmpty(existingFields)) {
-                        productModelSuperTableCacheVO = existingFields;
-                    } else {
-                        log.info("设备子表初始化，设备标识：{}，服务标识：{}", deviceCacheVO.getDeviceIdentification(), service.getServiceCode());
-                        TableDTO tableDTO = new TableDTO();
-                        tableDTO.setSuperTableName(superTableName);
-                        tableDTO.setTableName(subTableName);
-                        List<Fields> tagsFieldValues = new ArrayList<>();
-                        Fields fields = new Fields();
-                        fields.setFieldName(TdsConstants.DEVICE_IDENTIFICATION);
-                        fields.setFieldValue(deviceCacheVO.getDeviceIdentification());
-                        fields.setDataType(TdDataTypeEnum.BINARY);
-                        tagsFieldValues.add(fields);
-                        tableDTO.setTagsFieldValues(tagsFieldValues);
-                        R subTable = tdsApi.createSubTable(tableDTO);
-                        if (Boolean.FALSE.equals(subTable.getIsSuccess())) {
-                            log.error("设备子表初始化 ，设备标识：{}，服务标识：{}，初始化失败", deviceCacheVO.getDeviceIdentification(), service.getServiceCode());
-                            return;
-                        }
-                        log.info("设备子表初始化，设备标识：{}，服务标识：{}，初始化成功", deviceCacheVO.getDeviceIdentification(), service.getServiceCode());
-                        // 查询新的表结构信息存redis，并更新本地变量
-                        productModelSuperTableCacheVO = Optional.ofNullable(tdsApi.describeSuperOrSubTable(superTableName).getData()).orElse(Collections.emptyList());
-                    }
+    /**
+     * 按产品标识和设备绑定版本读取不可变的产品物模型快照。
+     *
+     * @param device      设备上报数据，用于补充诊断日志
+     * @param deviceCache 设备缓存
+     * @param versionNo   设备绑定的产品版本序号
+     * @return 对应版本的产品物模型；缓存和数据库均未命中时返回空
+     */
+    private Optional<ProductModelCacheVO> resolveProductModel(TopoDeviceDataReportParam.DeviceS device, DeviceCacheVO deviceCache, String versionNo) {
 
-                    linkCacheDataHelper.setProductModelSuperTableCacheVO(deviceCacheVO.getProductIdentification(),
-                        boundProductVersionNoForRouting,
-                        service.getServiceCode(),
-                        deviceCacheVO.getDeviceIdentification(),
-                        productModelSuperTableCacheVO);
-                }
+        Optional<ProductModelCacheVO> productModel = linkCacheDataHelper.resolveProductModelByVersionNo(deviceCache.getProductIdentification(), versionNo);
+        if (productModel.isEmpty()) {
+            log.warn("processingDeviceDataTopic Product Model not found (cache + DB miss), productIdentification:{} versionNo:{} tenantId={} deviceId={}", deviceCache.getProductIdentification(), versionNo, deviceCache.getTenantId(), device.getDeviceId());
+            return Optional.empty();
+        }
+        return productModel;
+    }
 
-                // 数据上报时间(纳秒时间戳)
-                Long eventTime = Optional.ofNullable(service.getEventTime())
-                    .map(DateUtils::convertOrGenerateNanoseconds)
-                    .orElse(DateUtils.nanosecondStampL());
+    /**
+     * 校验产品物模型并构建设备级写入上下文。
+     *
+     * @param device                设备上报数据
+     * @param deviceCache           设备缓存
+     * @param boundProductVersionNo 设备绑定的产品版本序号
+     * @param productModel          对应版本的产品物模型
+     * @return 产品类型和服务索引有效时返回设备写入上下文，否则返回空
+     */
+    private Optional<DeviceWriteContext> buildDeviceWriteContext(TopoDeviceDataReportParam.DeviceS device, DeviceCacheVO deviceCache, String boundProductVersionNo, ProductModelCacheVO productModel) {
+        if (productModel.getProductType() == null) {
+            log.warn("processingDeviceDataTopic productType is null on snapshot, deviceId:{} productIdentification:{} versionNo:{}", device.getDeviceId(), deviceCache.getProductIdentification(), boundProductVersionNo);
+            return Optional.empty();
+        }
+        Map<String, ProductServiceParamVO> modelServices = indexModelServices(productModel);
+        if (modelServices.isEmpty()) {
+            return Optional.empty();
+        }
+        String productTypeDesc = ProductTypeEnum.valueOf(productModel.getProductType()).getDesc();
+        return Optional.of(new DeviceWriteContext(device, deviceCache, boundProductVersionNo, productModel, productTypeDesc, modelServices));
+    }
 
+    /**
+     * 将一个设备上报中的有效服务转换为 TDS 写入项和可选后置处理结果。
+     *
+     * <p>服务列表只顺序扫描一次，TDS 字段与后置事件结果在同一轮完成，避免重复遍历。</p>
+     *
+     * @param context   设备写入上下文
+     * @param writePlan 当前批次的写入计划
+     */
+    private void prepareDeviceWrites(DeviceWriteContext context, ReportWritePlan writePlan) {
+        List<ProductServiceResultVO> serviceResults = writePlan.postProcessingRequired() ? new ArrayList<>(context.device().getServices().size()) : Collections.emptyList();
 
-                List<Fields> schemaFieldsList = new ArrayList<>();
-                List<Fields> tagsFieldsList = new ArrayList<>();
-
-                Map<String, Object> data = StringUtils.jsonToMap(service.getData().toString());
-                dataMap.put(service.getServiceCode(), data);
-
-                productModelSuperTableCacheVO.forEach(superTableDescribeVO -> {
-                    Fields fields = new Fields();
-                    fields.setFieldName(superTableDescribeVO.getField());
-                    TdDataTypeEnum tdDataTypeEnum = TdDataTypeEnum.valueOfByDataType(superTableDescribeVO.getType());
-                    fields.setDataType(tdDataTypeEnum);
-                    fields.setSize(superTableDescribeVO.getLength());
-
-                    // 按字段名(即属性编码原值)从上报数据取值 ── 编码已在录入时统一规范,系统不做大小写转换
-                    String field = superTableDescribeVO.getField();
-                    if (field != null && data.containsKey(field)) {
-                        fields.setFieldValue(data.get(field));
-                    } else if (TdsConstants.EVENT_TIME.equals(superTableDescribeVO.getField())) {
-                        // 需要校验下是否为 event_time 时间戳
-                        fields.setFieldValue(eventTime);
-                    } else if (TdsConstants.TS.equals(superTableDescribeVO.getField())) {
-                        // 需要校验下是否为 ts 纳秒时间戳
-                        fields.setFieldValue(DateUtils.nanosecondStampL());
-                    }
-
-                    if (TdsConstants.TAG.equals(superTableDescribeVO.getNote())) {
-                        if (!StringUtils.isEmpty(superTableDescribeVO.getField()) && TdsConstants.DEVICE_IDENTIFICATION.equals(superTableDescribeVO.getField())) {
-                            fields.setFieldValue(deviceCacheVO.getDeviceIdentification());
-                        }
-                        tagsFieldsList.add(fields);
-                    } else {
-                        schemaFieldsList.add(fields);
-                    }
-                });
-
-
-                //字段信息对象集合通过stream流过滤掉没有字段值的字段对象
-                List<Fields> schemaFieldsStream = schemaFieldsList.stream().filter(fields -> fields.getFieldValue() != null).collect(Collectors.toList());
-                //字段信息对象集合通过stream流过滤掉没有字段值的字段对象
-                List<Fields> tagsFieldsStream = tagsFieldsList.stream().filter(fields -> fields.getFieldValue() != null).collect(Collectors.toList());
-                //如果字段值只有第一个字段的时间戳，说明上报的数据没有符合该服务的属性，不做保存操作，跳过该循环，进入下个循环
-                if (CollUtil.isEmpty(schemaFieldsStream)) {
-                    return;
-                }
-                //设置插入所需参数
-                TableDTO tableDTO = new TableDTO();
-                tableDTO.setSuperTableName(superTableName);
-                tableDTO.setTableName(subTableName);
-                tableDTO.setSchemaFieldValues(schemaFieldsStream);
-                tableDTO.setTagsFieldValues(tagsFieldsStream);
-
-                R insertedResult = tdsApi.insertTableData(tableDTO);
-                if (Boolean.TRUE.equals(insertedResult.getIsSuccess())) {
-                    log.info("insert  table data success, tableName:{}", subTableName);
-                } else {
-                    log.error("insert  table data failed, tableName:{}..errorMsg:{}", subTableName, insertedResult.getErrorMsg());
-                }
-
+        // 单次顺序遍历同时生成 TDS 写入和可选后置结果，避免为设备事件再次扫描全部服务。
+        context.device().getServices().stream()
+            .map(reportedService -> prepareServiceWrite(reportedService, context, writePlan.postProcessingRequired()))
+            .flatMap(Optional::stream)
+            .forEach(preparedWrite -> {
+                writePlan.add(preparedWrite);
+                preparedWrite.serviceResult().ifPresent(serviceResults::add);
             });
 
-            ProductResultVO productResultVO = Optional.of(productModelCacheVO)
-                .map(item -> {
-                    // 直接构建服务结果，如果productModelCacheVO为空，则会返回一个空列表
-                    List<ProductServiceResultVO> serviceResultVOs = buildServiceResults(dataMap, productModelCacheVO);
-                    // 复制属性并设置服务结果
-                    ProductResultVO result = BeanPlusUtil.toBeanIgnoreError(productModelCacheVO, ProductResultVO.class);
-                    result.setServices(serviceResultVOs);
-                    return result;
-                })
-                .orElseGet(() -> {
-                    // 只有当deviceCacheVO为null或者没有找到ProductModelCacheVO时，才会返回一个新的ProductResultVO实例
-                    ProductResultVO emptyResult = new ProductResultVO();
-                    emptyResult.setServices(Collections.emptyList());
-                    return emptyResult;
-                });
+        writePlan.addPostProcess(context, serviceResults);
+    }
 
-            fireDataReportPostProcessors(deviceCacheVO, productResultVO, boundProductVersionNo);
-        });
+    /**
+     * 解析设备本次上报应使用的产品版本。
+     *
+     * <p>始终优先使用设备已绑定的 {@code boundProductVersionNo}。只有设备绑定版本为空时，
+     * 才惰性执行兼容性兜底解析，已有绑定版本不会被产品当前版本覆盖。</p>
+     *
+     * @param deviceCache 设备缓存
+     * @return 设备绑定版本，或为存量空版本设备解析出的兜底版本
+     */
+    private Optional<String> resolveBoundProductVersion(DeviceCacheVO deviceCache) {
+        return Optional.ofNullable(deviceCache.getBoundProductVersionNo())
+            .filter(StrUtil::isNotBlank)
+            .or(() -> resolveAndBackfillMissingBoundVersion(deviceCache));
+    }
+
+    /**
+     * 为缺少绑定版本的存量设备解析兼容版本并安排异步回写。
+     *
+     * <p>灰度期间优先选择 {@code previousFullVersionNo} 对应的稳定版本；非灰度期间使用
+     * {@code activeVersionNo}。该方法只由设备绑定版本为空的兜底分支调用。</p>
+     *
+     * @param deviceCache 缺少绑定版本的设备缓存
+     * @return 可用的兼容版本；产品不存在或没有可用版本时返回空
+     */
+    private Optional<String> resolveAndBackfillMissingBoundVersion(DeviceCacheVO deviceCache) {
+        // 灰度期优先稳定版，避免未绑定版本的存量设备误把数据写入 active 灰度表。
+        return linkCacheDataHelper
+            .getProductCacheVO(deviceCache.getProductIdentification())
+            .map(product -> StrUtil.blankToDefault(product.getPreviousFullVersionNo(), product.getActiveVersionNo()))
+            .filter(StrUtil::isNotBlank)
+            .map(version -> scheduleBoundProductVersionBackfill(deviceCache, version));
+    }
+
+    /**
+     * 异步安排设备绑定版本回写，并原样返回已解析版本以便继续当前上报。
+     *
+     * @param deviceCache           设备缓存
+     * @param boundProductVersionNo 兜底解析出的产品版本序号
+     * @return 传入的产品版本序号
+     */
+    private String scheduleBoundProductVersionBackfill(DeviceCacheVO deviceCache, String boundProductVersionNo) {
+        asyncBackfillBoundProductVersion(deviceCache.getDeviceIdentification(), boundProductVersionNo);
+        return boundProductVersionNo;
+    }
+
+    /**
+     * 将产品物模型服务按服务编码建立索引。
+     *
+     * <p>索引让上报服务与模型服务从嵌套扫描降为按编码直接查找；重复编码保持后出现的定义。</p>
+     *
+     * @param productModel 产品物模型
+     * @return 服务编码到模型服务的映射，无有效服务时返回空映射
+     */
+    private Map<String, ProductServiceParamVO> indexModelServices(ProductModelCacheVO productModel) {
+        return Optional.ofNullable(productModel.getServices())
+            .orElseGet(Collections::emptyList)
+            .stream()
+            .filter(Objects::nonNull)
+            .filter(service -> StrUtil.isNotBlank(service.getServiceCode()))
+            .collect(Collectors.toMap(ProductServiceParamVO::getServiceCode, Function.identity(), (existing, replacement) -> replacement, HashMap::new));
+    }
+
+    /**
+     * 将单个上报服务转换为一条可执行的 TDS 写入。
+     *
+     * @param reportedService        设备上报的服务数据
+     * @param context                设备写入上下文
+     * @param postProcessingRequired 是否需要同时构造后置处理结果
+     * @return 服务和属性均命中物模型时返回准备好的写入，否则返回空
+     */
+    private Optional<PreparedServiceWrite> prepareServiceWrite(TopoDeviceDataReportParam.DeviceS.Services reportedService, DeviceWriteContext context, boolean postProcessingRequired) {
+        if (reportedService == null || StrUtil.isBlank(reportedService.getServiceCode()) || reportedService.getData() == null) {
+            return Optional.empty();
+        }
+        ProductServiceParamVO modelService = context.modelServices().get(reportedService.getServiceCode());
+        if (modelService == null || CollUtil.isEmpty(modelService.getProperties())) {
+            log.debug("reported service is not present in product model, device={} service={}", context.deviceCache().getDeviceIdentification(), reportedService.getServiceCode());
+            return Optional.empty();
+        }
+
+        return resolveServiceData(reportedService.getData())
+            .map(data -> mapReportedProperties(modelService, data, postProcessingRequired))
+            .filter(PropertyMapping::hasBusinessFields)
+            .map(propertyMapping -> buildPreparedServiceWrite(reportedService, modelService, propertyMapping, context));
+    }
+
+    /**
+     * 按物模型属性过滤和映射本次服务上报的有效字段。
+     *
+     * <p>属性列表只扫描一次；未启用后置处理时仅构造 TDS 字段，不构造桥接属性对象。</p>
+     *
+     * @param modelService           命中的模型服务
+     * @param reportedData           上报属性编码到值的映射
+     * @param postProcessingRequired 是否需要构造后置处理属性
+     * @return 本次服务的属性映射结果
+     */
+    private PropertyMapping mapReportedProperties(ProductServiceParamVO modelService, Map<String, Object> reportedData, boolean postProcessingRequired) {
+
+        PropertyMapping mapping = new PropertyMapping(modelService.getProperties().size(), postProcessingRequired);
+        modelService.getProperties().stream()
+            .filter(Objects::nonNull)
+            .filter(property -> StrUtil.isNotBlank(property.getPropertyCode()))
+            .forEach(property -> mapping.add(property, reportedData.get(property.getPropertyCode())));
+        return mapping;
+    }
+
+    /**
+     * 根据服务属性映射构造 TDS 表名、字段值和可选后置处理结果。
+     *
+     * @param reportedService 设备上报的服务数据
+     * @param modelService    命中的模型服务
+     * @param propertyMapping 已匹配的有效属性
+     * @param context         设备写入上下文
+     * @return 可加入批量写入计划的服务写入项
+     */
+    private PreparedServiceWrite buildPreparedServiceWrite(TopoDeviceDataReportParam.DeviceS.Services reportedService, ProductServiceParamVO modelService, PropertyMapping propertyMapping, DeviceWriteContext context) {
+        DeviceCacheVO deviceCache = context.deviceCache();
+        long rowTimestamp = DateUtils.nanosecondStampL();
+        long eventTime = Optional.ofNullable(reportedService.getEventTime()).map(DateUtils::convertOrGenerateNanoseconds).orElse(rowTimestamp);
+        List<Fields> schemaFields = new ArrayList<>(propertyMapping.businessFields().size() + 2);
+        schemaFields.add(new Fields(TdsConstants.TS, rowTimestamp, TdDataTypeEnum.TIMESTAMP, null));
+        schemaFields.add(new Fields(TdsConstants.EVENT_TIME, eventTime, TdDataTypeEnum.TIMESTAMP, null));
+        schemaFields.addAll(propertyMapping.businessFields());
+
+        String superTableName = ProductTdsNamer.superTableName(context.productTypeDesc(), deviceCache.getProductIdentification(), context.boundProductVersionNo(), reportedService.getServiceCode());
+        String subTableName = TdsUtils.subTableName(superTableName, deviceCache.getDeviceIdentification());
+        TableDTO tableDTO = new TableDTO();
+        tableDTO.setSuperTableName(superTableName);
+        tableDTO.setTableName(subTableName);
+        tableDTO.setSchemaFieldValues(schemaFields);
+        // USING/TAGS 对已有子表直接写、对子表缺失自动创建，确保整个批次只提交一次。
+        tableDTO.setTagsFieldValues(Collections.singletonList(
+            new Fields(
+                TdsConstants.DEVICE_IDENTIFICATION,
+                deviceCache.getDeviceIdentification(),
+                TdDataTypeEnum.BINARY,
+                64)));
+        return new PreparedServiceWrite(
+            tableDTO,
+            buildServiceResult(modelService, propertyMapping));
+    }
+
+    /**
+     * 在后置处理已启用时构造结构化服务结果。
+     *
+     * @param modelService    命中的模型服务
+     * @param propertyMapping 已匹配的有效属性
+     * @return 后置处理启用时返回服务结果，否则返回空且不构造结果对象
+     */
+    private Optional<ProductServiceResultVO> buildServiceResult(
+        ProductServiceParamVO modelService,
+        PropertyMapping propertyMapping) {
+
+        if (!propertyMapping.postProcessingRequired()) {
+            return Optional.empty();
+        }
+        ProductServiceResultVO serviceResult =
+            BeanPlusUtil.toBeanIgnoreError(modelService, ProductServiceResultVO.class);
+        serviceResult.setProperties(propertyMapping.propertyResults());
+        return Optional.of(serviceResult);
+    }
+
+    /**
+     * 将服务原始数据统一解析为属性映射。
+     *
+     * <p>原始数据已经是 {@link Map} 时直接复用，字符串或其他对象才进行 JSON 转换。</p>
+     *
+     * @param rawData 服务原始数据
+     * @return 非空的属性映射，解析结果为空时返回空
+     */
+    @SuppressWarnings("unchecked")
+    private Optional<Map<String, Object>> resolveServiceData(Object rawData) {
+        Map<String, Object> reportedData;
+        if (rawData instanceof Map<?, ?> dataMap) {
+            reportedData = (Map<String, Object>) dataMap;
+        } else {
+            String jsonData = rawData instanceof CharSequence ? rawData.toString() : JSON.toJSONString(rawData);
+            reportedData = StringUtils.jsonToMap(jsonData);
+        }
+        return Optional.ofNullable(reportedData).filter(data -> !data.isEmpty());
+    }
+
+    /**
+     * 将已成功落库的设备结构化结果发布给后置处理器。
+     *
+     * @param pending 待发布的设备后置处理数据
+     */
+    private void publishPendingPostProcess(PendingPostProcess pending) {
+        ProductResultVO productResultVO = BeanPlusUtil.toBeanIgnoreError(pending.productModel(), ProductResultVO.class);
+        productResultVO.setServices(pending.serviceResults());
+        fireDataReportPostProcessors(pending.deviceCache(), productResultVO, pending.boundProductVersionNo());
     }
 
     /**
@@ -288,8 +453,7 @@ public class DeviceDataProcessingServiceImpl implements DeviceDataProcessingServ
      */
     private void fireDataReportPostProcessors(DeviceCacheVO deviceCacheVO, ProductResultVO productResultVO, String boundProductVersionNo) {
         // 无后置处理器 / 物模型未命中任何服务(结构化数据为空)时跳过,避免桥接近空的 THING_MODEL 事件造成下游噪声
-        if (CollUtil.isEmpty(dataReportPostProcessors) || productResultVO == null
-            || CollUtil.isEmpty(productResultVO.getServices())) {
+        if (CollUtil.isEmpty(dataReportPostProcessors) || productResultVO == null || CollUtil.isEmpty(productResultVO.getServices())) {
             return;
         }
         DeviceDataReportContext ctx = DeviceDataReportContext.builder()
@@ -300,48 +464,36 @@ public class DeviceDataProcessingServiceImpl implements DeviceDataProcessingServ
             .ts(System.currentTimeMillis())
             .normalized(productResultVO)
             .build();
-        dataReportPostProcessors.forEach(p -> {
-            try {
-                if (p.supports(ctx)) {
-                    p.onReported(ctx);
-                }
-            } catch (Exception ex) {
-                log.warn("[DataReportPostProcessor] {} failed (non-blocking) device={} err={}",
-                    p.getClass().getSimpleName(), deviceCacheVO.getDeviceIdentification(), ex.getMessage());
-            }
-        });
+        dataReportPostProcessors.forEach(processor -> fireDataReportPostProcessor(processor, ctx, deviceCacheVO.getDeviceIdentification()));
     }
-
-    private List<ProductServiceResultVO> buildServiceResults(Map<String, Map<String, Object>> dataMap, ProductModelCacheVO productModelCacheVO) {
-        // Check if the productModelCacheVO is null or if getServices() returns null to avoid NullPointerException.
-        if (productModelCacheVO == null || productModelCacheVO.getServices() == null) {
-            return Collections.emptyList();
-        }
-
-        // If dataMap is null, replace it with an empty map to avoid NullPointerException when calling get().
-        Map<String, Map<String, Object>> safeDataMap = (dataMap != null) ? dataMap : Collections.emptyMap();
-
-        return productModelCacheVO.getServices().stream()
-            .map(productServiceParamVO -> {
-                // Use the safeDataMap for getting the service data, handle potential null value from the map.
-                Map<String, Object> serviceData = safeDataMap.getOrDefault(productServiceParamVO.getServiceCode(), Collections.emptyMap());
-
-                // Build the property results, which also handles nulls inside the method.
-                List<ProductPropertyResultVO> propertyResultVOs = buildPropertyResults(productServiceParamVO, serviceData);
-
-                // Convert the service parameter object into a result object and set the properties.
-                ProductServiceResultVO serviceResultVO = BeanPlusUtil.toBeanIgnoreError(productServiceParamVO, ProductServiceResultVO.class);
-                serviceResultVO.setProperties(propertyResultVOs); // This will include the property results, even if empty.
-
-                return serviceResultVO;
-            })
-            .collect(Collectors.toList());
-    }
-
 
     /**
-     * 兜底版本号异步回写:设备 boundProductVersionNo 为空、本次靠 activeVersionNo 兜底解析出版本号时,
-     * 把它写回 device.bound_product_version_no 让后续上报稳定走该版本。
+     * 安全执行单个设备数据后置处理器。
+     *
+     * <p>处理器自行判断是否支持当前上下文；任何处理器异常都被隔离，不能阻断设备数据主链路。</p>
+     *
+     * @param processor            后置处理器
+     * @param context              设备数据上报上下文
+     * @param deviceIdentification 设备标识，用于异常日志
+     */
+    private void fireDataReportPostProcessor(
+        DeviceDataReportPostProcessor processor,
+        DeviceDataReportContext context,
+        String deviceIdentification) {
+
+        try {
+            if (processor.supports(context)) {
+                processor.onReported(context);
+            }
+        } catch (Exception ex) {
+            log.warn("[DataReportPostProcessor] {} failed (non-blocking) device={} err={}",
+                processor.getClass().getSimpleName(), deviceIdentification, ex.getMessage());
+        }
+    }
+
+    /**
+     * 兜底版本号异步回写：设备 {@code boundProductVersionNo} 为空、本次从产品稳定版本或当前激活版本
+     * 解析出兼容版本时，把它写回 {@code device.bound_product_version_no}，让后续上报稳定使用设备绑定版本。
      * 主线程 ContextUtil 快照传子线程保证 @DS 切库正确;{@link DeviceManager#fillBoundProductVersionIfBlank} 做 CAS
      * (仅 DB 当前值仍为 NULL 时写);写成功后 {@link LinkCacheDataHelper#deleteDeviceCacheVO} 失效缓存,
      * 下次 read-through 拉到新值;失败仅 warn 不抛,数据上报主路径不受影响。
@@ -360,15 +512,12 @@ public class DeviceDataProcessingServiceImpl implements DeviceDataProcessingServ
                 int affected = deviceManager.fillBoundProductVersionIfBlank(deviceIdentification, version);
                 if (affected > 0) {
                     linkCacheDataHelper.deleteDeviceCacheVO(deviceIdentification);
-                    log.info("[boundProductVersionNo-backfill] ok device={} version={} affected={}",
-                        deviceIdentification, version, affected);
+                    log.info("[boundProductVersionNo-backfill] ok device={} version={} affected={}", deviceIdentification, version, affected);
                 } else {
-                    log.debug("[boundProductVersionNo-backfill] skipped(已有版本或设备不存在) device={} version={}",
-                        deviceIdentification, version);
+                    log.debug("[boundProductVersionNo-backfill] skipped(已有版本或设备不存在) device={} version={}", deviceIdentification, version);
                 }
             } catch (Exception ex) {
-                log.warn("[boundProductVersionNo-backfill] failed device={} version={} cause={}",
-                    deviceIdentification, version, ex.getMessage());
+                log.warn("[boundProductVersionNo-backfill] failed device={} version={} cause={}", deviceIdentification, version, ex.getMessage());
             } finally {
                 // common pool 线程复用,用完清租户上下文防泄漏
                 ContextUtil.remove();
@@ -376,29 +525,223 @@ public class DeviceDataProcessingServiceImpl implements DeviceDataProcessingServ
         });
     }
 
-    private List<ProductPropertyResultVO> buildPropertyResults(ProductServiceParamVO productServiceParamVO, Map<String, Object> dataList) {
-        // Check if the provided dataList is null and return an empty list if so
-        if (dataList == null) {
-            return Collections.emptyList();
+    /**
+     * 单个设备生成服务写入时复用的只读上下文。
+     *
+     * @param device                设备上报数据
+     * @param deviceCache           设备缓存
+     * @param boundProductVersionNo 设备绑定版本
+     * @param productModel          对应版本的产品物模型
+     * @param productTypeDesc       产品类型描述，用于生成 TDS 表名
+     * @param modelServices         按服务编码建立的物模型服务索引
+     */
+    private record DeviceWriteContext(
+        TopoDeviceDataReportParam.DeviceS device,
+        DeviceCacheVO deviceCache,
+        String boundProductVersionNo,
+        ProductModelCacheVO productModel,
+        String productTypeDesc,
+        Map<String, ProductServiceParamVO> modelServices) {
+    }
+
+
+    /**
+     * 单个有效服务生成的 TDS 写入和关联状态。
+     *
+     * @param tableWrite    TDS 表写入参数
+     * @param serviceResult 可选的结构化后置处理结果
+     */
+    private record PreparedServiceWrite(
+        TableDTO tableWrite,
+        Optional<ProductServiceResultVO> serviceResult) {
+    }
+
+    /**
+     * 单个服务的属性映射累加器。
+     *
+     * <p>在同一次属性扫描中同时收集 TDS 字段和可选桥接属性，避免两套结果分别遍历。</p>
+     */
+    private static final class PropertyMapping {
+
+        private final List<Fields> businessFields;
+
+        private final boolean postProcessingRequired;
+
+        private final List<ProductPropertyResultVO> propertyResults;
+
+        /**
+         * 创建属性映射累加器。
+         *
+         * @param expectedSize           预期属性数量，用于预分配集合容量
+         * @param postProcessingRequired 是否需要收集后置处理属性
+         */
+        private PropertyMapping(int expectedSize, boolean postProcessingRequired) {
+            this.businessFields = new ArrayList<>(expectedSize);
+            this.postProcessingRequired = postProcessingRequired;
+            // 未启用后置处理时使用不可变空集合，主链路不会构造任何属性桥接对象。
+            this.propertyResults =
+                postProcessingRequired
+                    ? new ArrayList<>(expectedSize)
+                    : Collections.emptyList();
         }
 
-        // Now proceed as before, since we're sure dataList is not null
-        return productServiceParamVO.getProperties().stream()
-            .map(productPropertyParamVO -> {
-                String propertyCode = productPropertyParamVO.getPropertyCode();
-                // Directly check if dataList contains the property code
-                if (dataList.containsKey(propertyCode)) {
-                    ProductPropertyResultVO propertyResultVO = BeanPlusUtil.toBeanIgnoreError(productPropertyParamVO, ProductPropertyResultVO.class);
-                    propertyResultVO.setPropertyValue(dataList.get(propertyCode));
-                    return propertyResultVO;
-                } else {
-                    // If a property is not present, you might choose to skip it or return a default instance
-                    // For example, you can return an instance with null for the property value, or you can simply return null to filter it out later
-                    // This example will skip the missing properties
-                    return null;
-                }
-            })
-            .filter(Objects::nonNull)
-            .collect(Collectors.toList());
+        /**
+         * 将非空上报值加入 TDS 字段，并按需生成后置处理属性。
+         *
+         * @param modelProperty 物模型属性定义
+         * @param reportedValue 设备上报值，空值会被忽略
+         */
+        private void add(ProductPropertyParamVO modelProperty, Object reportedValue) {
+            if (reportedValue == null) {
+                return;
+            }
+            businessFields.add(new Fields(
+                modelProperty.getPropertyCode(),
+                reportedValue,
+                TdDataTypeEnum.valueOfByDataType(modelProperty.getDatatype()),
+                null));
+            if (postProcessingRequired) {
+                ProductPropertyResultVO propertyResult =
+                    BeanPlusUtil.toBeanIgnoreError(
+                        modelProperty, ProductPropertyResultVO.class);
+                propertyResult.setPropertyValue(reportedValue);
+                propertyResults.add(propertyResult);
+            }
+        }
+
+        /**
+         * 判断本次服务是否至少命中一个可写业务字段。
+         *
+         * @return 存在业务字段时返回 {@code true}
+         */
+        private boolean hasBusinessFields() {
+            return !businessFields.isEmpty();
+        }
+
+        /**
+         * 获取已匹配的 TDS 业务字段。
+         *
+         * @return TDS 业务字段列表
+         */
+        private List<Fields> businessFields() {
+            return businessFields;
+        }
+
+        /**
+         * 判断是否需要生成后置处理结果。
+         *
+         * @return 后置处理链已启用时返回 {@code true}
+         */
+        private boolean postProcessingRequired() {
+            return postProcessingRequired;
+        }
+
+        /**
+         * 获取已匹配的后置处理属性。
+         *
+         * @return 后置处理属性列表；未启用后置处理时为空列表
+         */
+        private List<ProductPropertyResultVO> propertyResults() {
+            return propertyResults;
+        }
+    }
+
+    /**
+     * 一次设备数据上报对应的批量写入计划。
+     *
+     * <p>每条写入均携带自动建表标签；后置处理数据只在对应开关启用时收集。</p>
+     */
+    private static final class ReportWritePlan {
+
+        private final boolean postProcessingRequired;
+
+        private final List<TableDTO> tableWrites = new ArrayList<>();
+
+        private final List<PendingPostProcess> pendingPostProcesses;
+
+        /**
+         * 创建批量写入计划。
+         *
+         * @param postProcessingRequired 是否需要收集后置处理结果
+         */
+        private ReportWritePlan(boolean postProcessingRequired) {
+            this.postProcessingRequired = postProcessingRequired;
+            this.pendingPostProcesses = postProcessingRequired ? new ArrayList<>() : Collections.emptyList();
+        }
+
+        /**
+         * 加入 TDS 写入及其延迟自动建表信息。
+         *
+         * @param preparedWrite 单个服务准备完成的写入项
+         */
+        private void add(PreparedServiceWrite preparedWrite) {
+            tableWrites.add(preparedWrite.tableWrite());
+        }
+
+        /**
+         * 在后置处理启用且设备存在有效服务结果时加入待发布数据。
+         *
+         * @param context        设备写入上下文
+         * @param serviceResults 本次设备上报命中的服务结果
+         */
+        private void addPostProcess(
+            DeviceWriteContext context,
+            List<ProductServiceResultVO> serviceResults) {
+
+            if (postProcessingRequired && CollUtil.isNotEmpty(serviceResults)) {
+                pendingPostProcesses.add(new PendingPostProcess(context.deviceCache(), context.boundProductVersionNo(), context.productModel(), serviceResults));
+            }
+        }
+
+        /**
+         * 判断当前批次是否没有可写数据。
+         *
+         * @return 没有 TDS 写入项时返回 {@code true}
+         */
+        private boolean isEmpty() {
+            return tableWrites.isEmpty();
+        }
+
+        /**
+         * 判断是否需要收集后置处理结果。
+         *
+         * @return 后置处理链已启用时返回 {@code true}
+         */
+        private boolean postProcessingRequired() {
+            return postProcessingRequired;
+        }
+
+        /**
+         * 获取当前批次的 TDS 写入列表。
+         *
+         * @return TDS 写入列表
+         */
+        private List<TableDTO> tableWrites() {
+            return tableWrites;
+        }
+
+        /**
+         * 获取 TDS 成功后需要触发的后置处理数据。
+         *
+         * @return 待发布的后置处理列表
+         */
+        private List<PendingPostProcess> pendingPostProcesses() {
+            return pendingPostProcesses;
+        }
+    }
+
+    /**
+     * 单个设备在 TDS 成功后待发布的结构化数据。
+     *
+     * @param deviceCache           设备缓存
+     * @param boundProductVersionNo 设备绑定版本
+     * @param productModel          对应版本的产品物模型
+     * @param serviceResults        本次上报命中的服务结果
+     */
+    private record PendingPostProcess(
+        DeviceCacheVO deviceCache,
+        String boundProductVersionNo,
+        ProductModelCacheVO productModel,
+        List<ProductServiceResultVO> serviceResults) {
     }
 }

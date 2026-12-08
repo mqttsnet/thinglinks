@@ -27,7 +27,6 @@ import com.mqttsnet.thinglinks.enumeration.bus.PipelineStatusEnum;
 import com.mqttsnet.thinglinks.enumeration.bus.StagePhaseEnum;
 import com.mqttsnet.thinglinks.mqs.bus.core.route.TopicRouteResolver;
 import com.mqttsnet.thinglinks.mqs.bus.core.stage.DeviceEventStageRegistry;
-import com.mqttsnet.thinglinks.mqs.bus.stats.BusStatsService;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,7 @@ import org.springframework.stereotype.Component;
 /**
  * 设备事件调度器 ── 协议总线主入口,跑 PRE → CORE → POST 三相管道。
  *
- * <p>失败语义:PRE/CORE 失败终止主链路,POST 仍 best-effort 触发避免故障半径放大。
+ * <p>失败语义:PRE/CORE 失败终止主链路且不触发 POST，避免容器重试时重复产生业务副作用。
  *
  * @author mqttsnet
  * @since 2026-05-10
@@ -48,7 +47,6 @@ import org.springframework.stereotype.Component;
 public class BusPipelineDispatcher {
 
     private static final String FALLBACK = "_";
-    private static final String UNKNOWN = "UNKNOWN";
     private static final String INTERNAL = "INTERNAL";
 
     /**
@@ -65,7 +63,6 @@ public class BusPipelineDispatcher {
     private final List<DeviceEventEnricher> enrichers;
     private final List<DeviceEventCallback> callbacks;
     private final MeterRegistry meterRegistry;
-    private final BusStatsService statsService;
 
     private static String orFallback(String value, String fallback) {
         return StrUtil.nullToDefault(value, fallback);
@@ -131,7 +128,7 @@ public class BusPipelineDispatcher {
     }
 
     /**
-     * 跑 PRE → (按需) CORE → POST,失败时仍触发 POST 旁路避免故障半径放大。
+     * 跑 PRE → (按需) CORE → POST；只有 PRE/CORE 全部成功后才触发 POST。
      */
     private DeviceEventOutcome runPipeline(DeviceProtocolEvent event, StageContext context,
                                            DispatchGroupEnum group, long startNanos) {
@@ -139,11 +136,9 @@ public class BusPipelineDispatcher {
         AtomicInteger seq = new AtomicInteger(0);
 
         if (!runPhase(StagePhaseEnum.PRE, event, context, records, seq)) {
-            fireFailureSafePost(event, context);
             return finish(event, records, startNanos, group, PipelineStatusEnum.FAILED, "PRE phase failed");
         }
         if (CORE_GROUPS.contains(group) && !runPhase(StagePhaseEnum.CORE, event, context, records, seq)) {
-            fireFailureSafePost(event, context);
             return finish(event, records, startNanos, group, PipelineStatusEnum.FAILED, "CORE phase failed");
         }
         firePost(event, context);
@@ -165,18 +160,6 @@ public class BusPipelineDispatcher {
 
     private void firePost(DeviceProtocolEvent event, StageContext context) {
         asyncStageRunner.fireAndForget(stageRegistry.byPhase(StagePhaseEnum.POST), event, context);
-    }
-
-    /**
-     * PRE/CORE 失败时仍触发 POST(桥接 / 告警 / 指标),失败 swallow。
-     */
-    private void fireFailureSafePost(DeviceProtocolEvent event, StageContext context) {
-        try {
-            firePost(event, context);
-        } catch (Exception swallow) {
-            log.warn("[bus.dispatch] failure-safe POST fire failed traceId={}",
-                event.getTraceId(), swallow);
-        }
     }
 
     /**
@@ -236,7 +219,7 @@ public class BusPipelineDispatcher {
         String protocol = orFallback(event.getProtocolType(), INTERNAL);
         String action = orFallback(event.getEventType(), FALLBACK);
 
-        log.info("{} done traceId={} clientId={} action={} status={} stages={} latency={}ms group={}{}",
+        log.debug("{} done traceId={} clientId={} action={} status={} stages={} latency={}ms group={}{}",
             BusConstants.Log.DISPATCH, event.getTraceId(),
             orFallback(event.getClientId(), FALLBACK), action,
             status.getValue(), outcome.effectiveStageCount(), ms, group.getValue(),
@@ -258,7 +241,6 @@ public class BusPipelineDispatcher {
         meterRegistry.counter(BusConstants.Metric.DISPATCH_TOTAL, tags).increment();
         meterRegistry.timer(BusConstants.Metric.DISPATCH_LATENCY,
             "protocol", protocol, "group", group.name()).record(ms, TimeUnit.MILLISECONDS);
-        statsService.incrementDispatch(protocol, action, group.name(), status.getValue());
     }
 
     private void invokeCallbacks(DeviceProtocolEvent event, DeviceEventOutcome outcome) {
@@ -279,8 +261,6 @@ public class BusPipelineDispatcher {
         log.warn("{} topic={}", BusConstants.Log.NO_ROUTE, sourceTopic);
         meterRegistry.counter(BusConstants.Metric.NO_ROUTE,
             "topic", orFallback(sourceTopic, FALLBACK)).increment();
-        statsService.incrementNoRoute(sourceTopic);
-        statsService.incrementDispatch(UNKNOWN, FALLBACK, FALLBACK, PipelineStatusEnum.NO_ROUTE.getValue());
         return DeviceEventOutcome.builder()
             .status(PipelineStatusEnum.NO_ROUTE)
             .stages(List.of())
@@ -298,9 +278,6 @@ public class BusPipelineDispatcher {
         meterRegistry.counter(BusConstants.Metric.CANONICALIZE_FAIL,
             "protocol", protocol,
             "topic", orFallback(sourceTopic, FALLBACK)).increment();
-        statsService.incrementCanonicalizeFail(protocol, sourceTopic);
-        statsService.incrementDispatch(protocol, FALLBACK, route.getGroup().name(),
-            PipelineStatusEnum.FAILED.getValue());
         return DeviceEventOutcome.builder()
             .status(PipelineStatusEnum.FAILED)
             .stages(List.of())
@@ -315,7 +292,6 @@ public class BusPipelineDispatcher {
 
     private DeviceEventOutcome outcomeDropped(DeviceEventDropException drop, long startNanos) {
         log.info("{} reason={}", BusConstants.Log.DROP, drop.getReason());
-        statsService.incrementDispatch(UNKNOWN, FALLBACK, FALLBACK, PipelineStatusEnum.DROPPED.getValue());
         return DeviceEventOutcome.builder()
             .status(PipelineStatusEnum.DROPPED)
             .stages(List.of())
@@ -325,10 +301,10 @@ public class BusPipelineDispatcher {
     }
 
     /**
-     * dispatcher 入口日志(关键位置,1 行 INFO 含 traceId / protocol / action / topic / clientId / group)。
+     * dispatcher 入口调试日志。高吞吐路径默认不逐消息写 INFO。
      */
     private void logStart(DeviceProtocolEvent event, DispatchGroupEnum group) {
-        log.info("{} start traceId={} protocol={} action={} topic={} clientId={} group={}",
+        log.debug("{} start traceId={} protocol={} action={} topic={} clientId={} group={}",
             BusConstants.Log.DISPATCH, event.getTraceId(),
             orFallback(event.getProtocolType(), INTERNAL),
             orFallback(event.getEventType(), FALLBACK),

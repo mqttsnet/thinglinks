@@ -9,7 +9,7 @@ import java.util.Map;
 import com.alibaba.fastjson2.JSON;
 import com.mqttsnet.thinglinks.common.constant.CommonIotConstants;
 import com.mqttsnet.thinglinks.common.enums.DeviceActionTypeEnum;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
 import com.mqttsnet.thinglinks.constants.bus.BusKafkaJsonField;
 import com.mqttsnet.thinglinks.entity.protocol.DeviceProtocolEvent;
 import com.mqttsnet.thinglinks.product.enumeration.ProtocolTypeEnum;
@@ -31,7 +31,7 @@ class ProtocolKafkaPayloadParserTest {
         json.put("messageId", "mid-1");
 
         DeviceProtocolEvent event = ProtocolKafkaPayloadParser.parse(JSON.toJSONString(json),
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_CLIENT_CONNECTED_TOPIC,
+            KafkaTopicConstant.MQTT_CLIENT_CONNECTED,
             ProtocolTypeEnum.MQTT);
 
         assertThat(event.getProtocolType()).isEqualTo(ProtocolTypeEnum.MQTT.getValue());
@@ -51,7 +51,7 @@ class ProtocolKafkaPayloadParserTest {
     @DisplayName("验证缺少 eventType 时可根据生命周期 topic 推断动作")
     void parseInfersLifecycleActionFromSourceTopicWhenEventTypeMissing() {
         DeviceProtocolEvent event = ProtocolKafkaPayloadParser.parse(JSON.toJSONString(basePayload()),
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_CLIENT_CONNECTED_TOPIC,
+            KafkaTopicConstant.MQTT_CLIENT_CONNECTED,
             ProtocolTypeEnum.MQTT);
 
         assertThat(event.getEventType()).isEqualTo(DeviceActionTypeEnum.CONNECT.getValue());

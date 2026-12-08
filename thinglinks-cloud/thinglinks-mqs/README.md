@@ -11,8 +11,8 @@
 | 维度 | 说明 |
 |---|---|
 | 服务职责 | 多协议设备消息接入 + 协议归一 + 传输流水线 + 领域处理(落库 / 状态 / 物模型 / 时序) + 桥接出入站 |
-| **上游** | ① BifroMQ broker plugin → Kafka;② mqs 自带 WS broker → Kafka;③ mqs 自带 TCP broker → Kafka;④ RocketMQ 桥接入站(rule 端回流) |
-| **下游** | DB `device_action` / `device.connect_status`;时序库;RocketMQ 桥接出站(→ rule)/ 告警(→ rule alarm);Feign link(设备元数据)/ product(物模型) |
+| **上游** | ① BifroMQ broker plugin → Kafka;② mqs 自带 WS broker → Kafka;③ mqs 自带 TCP broker → Kafka;④ Kafka 桥接入站(rule 端回流) |
+| **下游** | DB `device_action` / `device.connect_status`;时序库;Kafka 设备事件(→ rule 桥接/实时规则)/ 告警;HTTP Interface 调 link(设备元数据)/ product(物模型) |
 | 启动入口 | [thinglinks-mqs-server](thinglinks-mqs-server/) |
 | 装配入口 | [DeviceBusAutoConfiguration](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/config/DeviceBusAutoConfiguration.java) |
 
@@ -20,21 +20,18 @@
 
 | 子模块 | 职责 | 顶层包 |
 |---|---|---|
-| **thinglinks-mqs-entity** | DTO / 枚举 / SPI 接口 / 协议归一载体 | `bus.{adapter,stage,hook,route}`(SPI)、`enumeration.bus`、`entity.protocol`、`entity.device` |
-| **thinglinks-mqs-facade** | Feign 接口(供其他服务调 mqs) | `facade.mqs` |
-| **thinglinks-mqs-biz-bus** ⭐ | **传输层**:Kafka/RocketMQ 入站、协议归一、PRE/CORE/POST 流水线、传输 stage、bus↔biz 唯一桥 | `mqs.bus.*` |
-| **thinglinks-mqs-biz** ⭐ | **领域层**:设备事件编排、动作处理、状态同步、解码、共享服务、桥接 producer | `mqs.{event,mqtt,session,service,bridge}` |
-| **thinglinks-mqs-controller** | REST 控制器 + WS/TCP broker 接入端点 + 运维 endpoint | `mqs.{ws,bus}.controller` |
-| **thinglinks-mqs-server** | Spring Boot 启动 + Nacos 配置 + dynamictp 线程池 | 启动 main |
+| **[thinglinks-mqs-entity](thinglinks-mqs-entity/README.md)** ⭐ | DTO / 枚举 / SPI 接口 / 协议归一载体;**接入契约的权威文档在它的 README** | `bus.{adapter,stage,hook,route}`(SPI)、`enumeration.bus`、`entity.protocol`、`entity.device` |
+| **thinglinks-mqs-facade** | 三段式占位(api / boot-impl / cloud-impl),当前**没有任何对外接口** —— mqs 只消费 Kafka,不被别的服务调 | — |
+| **thinglinks-mqs-biz-bus** ⭐ | **传输层**:Kafka 入站、协议归一、PRE/CORE/POST 流水线、传输 stage、bus↔biz 唯一桥 | `mqs.bus.*` |
+| **thinglinks-mqs-biz** ⭐ | **领域层**:设备事件编排、动作处理、状态同步、topic 解码、前置转换、桥接出站 producer | `mqs.{event,uplink,transform,bridge,session,service}` |
+| **thinglinks-mqs-controller** | 只有三个运维/调试端点(见 第 9 节),**不持有任何设备连接** | `mqs.bus.controller` · `mqs.kafka.controller` · `mqs.transform.controller` |
+| **[thinglinks-mqs-server](thinglinks-mqs-server/README.md)** | Spring Boot 启动 + Nacos 配置 + dynamictp 线程池 | 启动 main |
 
 **依赖**:`server → controller → biz-bus → biz → entity`;`biz-bus` 依赖 `biz`(经唯一桥调领域逻辑)。
 
 ### 1.2 消息中间件
 
-| MQ | 用途 |
-|---|---|
-| **Kafka** | 设备消息接入(MQTT/WS/TCP 三协议高吞吐数据流) |
-| **RocketMQ** | 跨服务总线:桥接出站(→rule)/ 桥接入站(rule→mqs)/ 告警 / 死信 |
+平台内部消息统一使用 **Kafka**：设备消息接入、设备事件、桥接回灌、告警以及重试/DLT 均共享同一套客户端配置；Topic 由 `KafkaTopicConstant` 管理，Consumer Group 由 `KafkaConsumerGroupConstant` 管理。
 
 ---
 
@@ -52,7 +49,7 @@
 │   PRE  : DeviceCacheEnricher        查 DeviceCacheVO,富化 appId/deviceId/  │
 │                                     productId/tenantId 进 event + ctx,切库 │
 │   CORE : DeviceBizDispatchStage ◀── 唯一桥:assemble → 委派 biz             │
-│   POST : BridgeRelay / AlarmRelay / Metric / Distribution(旁路,best-effort)│
+│   POST : DeviceEventRelayStage / DistributionResultStage(旁路,best-effort) │
 └────────────────────────────────────┬───────────────────────────────────────┘
                                      ▼ (同线程直调,ctx 由 bus 管)
 ┌─────────────────────────── biz 领域层 (mqs.event) ──────────────────────────┐
@@ -66,18 +63,23 @@
 │   ④ hooks(after): 预留                                                      │
 └──────────────────────────────────────────────────────────────────────────┘
         ▼                    ▼                  ▼              ▼
-   device_action      device.connect_status   时序库      RocketMQ(POST 桥接/告警)
+   device_action      device.connect_status   时序库      Kafka(POST 设备事件/告警)
 
-桥接入站(独立链路):RocketMQ thinglinks-bridge-ingress
-  → bus inbound/rocketmq/BridgeIngressRocketmqConsumer 按 tag 分流
+桥接入站(独立链路):Kafka thinglinks-bridge-ingress
+  → bus bridge/BridgeIngressKafkaConsumer 按 envelope.targetHandler 分流
     MQTT_FORWARD → DevicePublishProcessor.process(只解码持久化,不计上行、不出站)
-    RAW_INSERT   → Feign 直写 device_action
-    RULE_TRIGGER → rule Feign triggerRulePolicy
+    RAW_INSERT   → link-api 直写 device_action
+    RULE_TRIGGER → rule-api triggerRulePolicy
 ```
 
+**桥接总开关**:`thinglinks.mqs.bridge.enabled`([MqsBridgeProperties](thinglinks-mqs-entity/src/main/java/com/mqttsnet/thinglinks/constants/bus/MqsBridgeProperties.java),`@RefreshScope` 可热调)。
+关闭时在 Stage 与 PostProcessor 的 `supports()`、Listener 入口直接短路 —— 不提交线程池任务、不建上下文快照、不打日志。
+桥接是旁路,任何问题都不得影响设备数据上报主链路与 offset 提交。
+
 **失败语义**:
-- **PRE/CORE 抛异常** → 流水线 FAILED,**POST 仍 best-effort 触发**(桥接/告警/指标不丢)。
-- **消费层**:dispatch 抛异常 → `BatchListenerFailedException` → 单 record 重试 + DLT(kafka-starter 统一兜底);CORE 业务 FAILED 但未抛 → ERROR 告警 + ack 不重试。
+- **PRE/CORE 抛异常** → 流水线 FAILED，**不触发 POST**；消息交 Kafka 容器重试，避免每轮重试重复桥接、告警或累计成功指标。
+- **消费层**:同批 record 由协议池并行执行(MQTT=`mqsMqttExecutor`、WS=`mqsWebSocketExecutor`、TCP 暂用 `mqsBusDefaultExecutor`);全部任务结束且成功后才由 Listener 线程 ACK。
+- **失败重试**:Pipeline 返回 `FAILED` 时 Listener 不 ACK，并按最靠前失败 record 抛 `BatchListenerFailedException`；Spring Kafka 重放该记录及批次后缀，重试耗尽后投递 DLT。DLT 投递统一走 [BusInboundDltPublisher](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/BusInboundDltPublisher.java) —— **确认写入 `<source-topic>.DLT` 之后**消费端才允许提交源位点,DLT 不可用就返回失败让容器继续重试源记录,不静默丢。因此同分区执行可能乱序、后缀可能重复，CORE 写入必须保证幂等。
 - **biz 内部分级**:钩子(状态)与落库**失败隔离吞**(状态靠后续事件自愈、落库为旁路审计);**processor(解码/续命)异常上抛** → CORE FAILED → DLT(数据不丢)。
 
 ---
@@ -89,8 +91,8 @@ mqs **不直接持有设备连接**,只消费 Kafka 事件。三协议接入端�
 | 协议 | 接入端(谁持有 session) | 事件 → Kafka |
 |---|---|---|
 | MQTT | 外部 **BifroMQ** + `bifromq-event-collector-plugin` | `mqtt.*` topic |
-| WebSocket | **broker** [WebSocketDeviceOpenAccessProtocolEndpoint](../thinglinks-broker/thinglinks-broker-controller/src/main/java/com/mqttsnet/thinglinks/broker/ws/endpoint/WebSocketDeviceOpenAccessProtocolEndpoint.java)(`@OnOpen/@OnMessage/@OnClose`)| `websocket.*` topic |
-| TCP | broker tcp 端点(同模式) | `tcp.*` topic |
+| WebSocket | **broker** [DeviceOpenAccessProtocolWebSocketHandler](../thinglinks-broker/thinglinks-broker-controller/src/main/java/com/mqttsnet/thinglinks/broker/ws/endpoint/DeviceOpenAccessProtocolWebSocketHandler.java)(Spring `WebSocketHandler`)| `websocket.*` topic |
+| TCP | **接入端尚未在本仓落地** —— mqs 侧的消费与归一链路(`TcpKafkaInboundConsumer` + `tcp/*EdgeAdapter`)已就绪,只要接入端按同一契约投 `tcp.*` topic 即可接上 | `tcp.*` topic |
 
 > **三协议归一**:WS/TCP 接入端与 BifroMQ 插件设计对齐 —— 落同名 `*.client.connected.topic`(CONNECT)/ `*.ping.req.topic`(PING)/ `*.distribution.completed.topic`(PUBLISH)/ `*.distribution.error.topic`(DISPATCH_ERROR)等;且统一带 `eventHlc/eventUtc` 时钟。下游 bus **协议中立**,不感知差异。WS 接入全链路(注册 / 鉴权 / 会话上下文 / 心跳)见 [broker README 第 4 节](../thinglinks-broker/README.md)。
 
@@ -102,23 +104,25 @@ mqs **不直接持有设备连接**,只消费 Kafka 事件。三协议接入端�
 
 ```
 mqs/bus/
-├── inbound/
-│   ├── kafka/   AbstractProtocolKafkaInboundConsumer · Mqtt/Tcp/Ws · audit/*
-│   └── rocketmq/ BridgeIngressRocketmqConsumer ── 桥接入站(tag 分流,第 6 节)
-├── protocol/    ProtocolKafkaPayloadParser · *EdgeAdapter(mqtt/tcp/ws × 4 类)── 原始报文→DeviceProtocolEvent
-├── core/        adapter/Registry · route/TopicRouteResolver · stage/DeviceEventStageRegistry
-├── dispatcher/  BusPipelineDispatcher · Sync/AsyncStageRunner · SourceTopicHolder
-├── stats/ · support/ · config/
+├── inbound/kafka/  AbstractProtocolKafkaInboundConsumer · Mqtt/Tcp/WsKafkaInboundConsumer
+│                   BusInboundDltPublisher ── 确认写 DLT 后才允许提交源位点
+│                   audit/   MqttSessionStart / MqttSessionStop / NotAuthorizedClient
+│                            ── 纯审计,只打日志不进业务流程,批量消费整批提交一次 offset
+├── bridge/         BridgeIngressKafkaConsumer(入站回灌)· DeviceEventRelayStage(POST 出站)
+├── protocol/       ProtocolKafkaPayloadParser · *EdgeAdapter(mqtt / tcp / ws × 4 类)── 原始报文→DeviceProtocolEvent
+├── core/           adapter/ProtocolEdgeAdapterRegistry · route/TopicRouteResolver · stage/DeviceEventStageRegistry
+├── dispatcher/     BusPipelineDispatcher · Sync/AsyncStageRunner · SourceTopicHolder
+├── support/ · config/
 └── stage/
     ├── enrich/DeviceCacheEnricher           PRE  富化 deviceCache→event/ctx + 切库
     ├── bizbridge/DeviceBizDispatchStage     CORE 唯一桥:assemble→委派 biz;PUBLISH 计上行
-    ├── relay/BridgeRelayStage               POST 桥接出站
-    ├── relay/AlarmRealtimeRelayStage        POST 实时告警旁路
-    ├── distribution/DistributionResultStage POST 分发失败计数
-    └── metric/MetricStage                   POST 指标收口
+    └── distribution/DistributionResultStage POST DISPATCH_ERROR 分发失败计数
 ```
 
-**三相语义**:PRE/CORE 由 [SyncStageRunner](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/dispatcher/SyncStageRunner.java) 跑、失败终止;POST 由 [AsyncStageRunner](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/dispatcher/AsyncStageRunner.java) fire-and-forget、始终触发。CORE 仅业务分组(`DEVICE_DATA` / `DEVICE_LIFECYCLE` 等)进入。
+> `DeviceCacheEnricher` 故意**只读缓存、不做 DB 回源**:PRE 要极低延迟,且 bus 不应反向依赖 link-biz。
+> 缓存由 link 端 CRUD 主动写入并管理生命周期,mqs 只读消费;cache miss 只 warn 不阻塞,后续 stage 自行 null check。
+
+**三相语义**:PRE/CORE 由 [SyncStageRunner](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/dispatcher/SyncStageRunner.java) 跑、失败终止；仅当前两相成功后，POST 才由 [AsyncStageRunner](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/dispatcher/AsyncStageRunner.java) fire-and-forget。CORE 仅业务分组(`DEVICE_DATA` / `DEVICE_LIFECYCLE` 等)进入。
 
 > **重构要点**:旧的 4 个 CORE 业务 stage(decode/lifecycle/heartbeat/persist)已删除,业务全部下沉到 biz 领域层;bus CORE 只剩 `DeviceBizDispatchStage` 一个桥,是 bus↔biz 唯一接缝,biz 演进对 bus 无感。
 
@@ -126,23 +130,27 @@ mqs/bus/
 
 ```
 mqs/
-├── event/                              ① 设备事件编排(领域入口)
-│   ├── DeviceEventDispatcher           钩子→统一落库→processor→钩子(bus 直调)
+├── event/                                    ① 设备事件编排(领域入口)
+│   ├── dispatcher/DeviceEventDispatcher      钩子→统一落库→processor→钩子(bus 同线程直调)
 │   ├── assembler/CommonDeviceEventAssembler  DeviceProtocolEvent→CommonDeviceEvent(直映射,零回查)
 │   ├── processor/
-│   │   ├── DeviceEventProcessor (SPI)  supports(actionType) / process(event)
-│   │   ├── DevicePublishProcessor      PUBLISH:topic 路由 handler 解码+物模型+时序入库
-│   │   └── DevicePingProcessor         PING:续命 + 60s 节流 CAS reconcile ONLINE
+│   │   ├── DeviceEventProcessor (SPI)        supports(actionType) / process(event)
+│   │   ├── DevicePublishProcessor            PUBLISH:前置转换 → topic 路由 handler → 物模型 + 时序入库
+│   │   └── DevicePingProcessor               PING:续命 + 60s 节流 CAS reconcile ONLINE
 │   ├── hook/
 │   │   ├── DeviceEventHook (SPI) · DeviceEventContext · DeviceEventHookOrder
-│   │   └── impl/DeviceConnectStatusSyncHook   连接状态 HLC CAS 唯一出口(第 5 节)
-│   └── counter/LinkDataReportCounter   上行计数(由 bus DeviceBizDispatchStage 调)
-├── mqtt/
-│   ├── handler/   MqttTopicHandlerFactory + AbstractMessageHandler + 13 TopicHandler(topic 解码)
-│   └── service/   OTA / 命令业务(被 handler 调)
-├── session/  DeviceConnectStatusSyncer   设备连接状态写入器(HLC 单调写,被 hook/ping 调)
-├── service/  DeviceEventActionService(落库) · DeviceDataProcessingService · ProtocolGroovyScriptService
-└── bridge/   MqsBridgeEventProducer       桥接出站 producer(被 bus BridgeRelayStage 调)
+│   │   └── impl/DeviceConnectStatusSyncHook  连接状态 HLC CAS 唯一出口(第 5 节)
+│   ├── counter/LinkDataReportCounter         上行计数(由 bus DeviceBizDispatchStage 调)
+│   └── report/DeviceDataReportPostProcessor  上报后置处理器 SPI(只消费已成功落库的数据)
+├── uplink/
+│   ├── handler/          TopicHandler(SPI)+ 15 个内置实现(datas / 命令回执 / OTA / 子设备 / 时间同步 …)
+│   │                     factory/TopicHandlerFactory + AbstractMessageHandler
+│   └── service/          OTA / 命令业务(被 handler 调)
+├── transform/            InboundScriptTransformer 前置转换(Groovy)+ 在线调试 controller
+├── bridge/               DeviceEventKafkaPublisher · BridgeOutboundPublisher
+│   └── outbound/         DataReportDeviceEventPostProcessor(物模型结构化结果出站)
+├── session/              DeviceConnectStatusSyncer 连接状态写入器(HLC 单调写,被 hook / ping 调)
+└── service/              DeviceEventActionService(落库)· DeviceDataProcessingService(物模型解析 + 批量写时序)
 ```
 
 ---
@@ -172,15 +180,16 @@ A→C→B 乱序到达:无 HLC 最终错成 OFFLINE;有 HLC 时 B 的 CAS 检查
 
 | 维度 | 出站 | 入站 |
 |---|---|---|
-| topic | `thinglinks-bridge-device-event` | `thinglinks-bridge-ingress` |
-| producer | bus [BridgeRelayStage](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/stage/relay/BridgeRelayStage.java)(POST) | rule 端 |
-| consumer | rule | **bus** [BridgeIngressRocketmqConsumer](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/rocketmq/BridgeIngressRocketmqConsumer.java) |
+| topic | `thinglinks-device-event` | `thinglinks-bridge-ingress` |
+| producer | bus [DeviceEventRelayStage](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/bridge/DeviceEventRelayStage.java)(POST) + [DataReportDeviceEventPostProcessor](thinglinks-mqs-biz/src/main/java/com/mqttsnet/thinglinks/mqs/bridge/outbound/DataReportDeviceEventPostProcessor.java) | rule 端订阅源 |
+| consumer | rule(桥接与实时规则使用不同 Group) | **bus** [BridgeIngressKafkaConsumer](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/bridge/BridgeIngressKafkaConsumer.java) |
 
-**出站**:`DeviceProtocolEvent` → `BridgeMessageEnvelope`(traceId/tenantId/protocolType/actionType/clientId/topic/rawMessage/ts/eventHlc/eventUtc)→ RocketMQ,`actionType` 作 tag,rule 端 `selectorExpression="*"` 全收。
+**出站**:`DeviceProtocolEvent` / 物模型结构化数据 → `BridgeMessageEnvelope` → Kafka。设备标识作为 key 保证单设备分区内有序；Rule 的桥接和实时规则消费者使用不同业务 Group，各收全量事件。
+Stage 本身不做序列化,只把信封构建器交给 [BridgeOutboundPublisher](thinglinks-mqs-biz/src/main/java/com/mqttsnet/thinglinks/mqs/bridge/BridgeOutboundPublisher.java) —— 桥接的任何积压都停在出站池,不会回传到上报主链路。
 
-**入站按 tag 分流**:`MQTT_FORWARD`→`DevicePublishProcessor.process`(复用解码持久化)/ `RAW_INSERT`→Feign 直写 / `RULE_TRIGGER`→rule。
+**入站按 `targetHandler` 分流**:`MQTT_FORWARD`→`DevicePublishProcessor.process`(复用解码持久化)/ `RAW_INSERT`→link-api 直写 / `RULE_TRIGGER`→rule。
 
-> ⚠️ **解耦边界**:桥接入站只复用"解码持久化",**不触发出站桥接、不计设备上行**(直调 `DevicePublishProcessor` 而非走 dispatcher,无连接生命周期)。出站桥接只由设备真实上报(主流程 POST `BridgeRelayStage`)触发。两条流互不绑定。
+> ⚠️ **解耦边界**:桥接入站只复用"解码持久化",**不触发设备事件出站、不计设备上行**(直调 `DevicePublishProcessor` 而非走 dispatcher,无连接生命周期)。设备事件只由真实设备上报链路触发。两条流互不绑定。
 
 ---
 
@@ -224,22 +233,29 @@ A→C→B 乱序到达:无 HLC 最终错成 OFFLINE;有 HLC 时 B 的 CAS 检查
 
 ## 9. 监控 / 排查
 
-**指标(Micrometer)**:`bus_dispatch_total{protocol,action,group,status}` · `bus_stage_executions{stage,phase,status}` · `bus_no_route{topic}` · Redis `bus:stats:*`([BusStatsService](thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/stats/BusStatsService.java))。
+**指标(Micrometer)**:名字集中定义在 [BusConstants.Metric](thinglinks-mqs-entity/src/main/java/com/mqttsnet/thinglinks/constants/bus/BusConstants.java) —— `bus.kafka.consume` · `bus.dispatch.total` / `bus.dispatch.latency` · `bus.stage.executions` / `bus.stage.latency` · `bus.route.miss` · `bus.adapter.fail` · `bus.relay.send`。
 
-**日志关键词**:`[bus.kafka.receive]` · `[bus.dispatch]` · `[bus.stage.fail]` · `[bus.route.resolver]` · `[bus.enricher.device-cache]`(cache miss=设备未注册或后端下行)· `[StatusSyncer]`(HLC CAS)· `[DevicePublish]`(解码持久化)· `[BridgeIngressConsumer]`(桥接入站)。
+**日志关键词**(同一个类的 `BusConstants.Log`,grep 友好):`[bus.kafka]` · `[bus.dispatch]` · `[bus.route.miss]` · `[bus.stage.fail]` · `[bus.stage.skip]` · `[bus.post.submit]` · `[bus.drop]` · `[bus.trace]`;
+领域侧还有 `[StatusSyncer]`(HLC CAS)· `[DevicePublish]`(解码持久化)· `[audit.session.start]` / `[audit.session.stop]` / `[audit.unauthorized]`(BifroMQ 审计事件)。
+
+**线程池**:`BusConstants.Pool` 与 [dynamictp.yml](../docs/config/nacos/DEFAULT_GROUP/dynamictp.yml) 同名 —— `mqsBusDefaultExecutor`(POST 兜底 + 审计)· `mqsBusBridgeRelayExecutor` · `mqsBusAlarmRelayExecutor` · `mqsBusAnalyticsRelayExecutor` · `mqsBusAuditExecutor` · `mqsBusMetricExecutor` · `mqsBusTraceExecutor`。
 
 **常见排查**:
 
 | 现象 | 第一手段 |
 |---|---|
-| 某 topic 没处理 | `[bus.route.resolver] indexed N routes` 确认注册;运行时 `NO_ROUTE` |
+| 某 topic 没处理 | 启动日志 `[bus.route.resolver] indexed N exact + M pattern routes` 确认路由已注册;运行时看 `[bus.route.miss] topic=...` 与 `bus.route.miss` 指标 |
 | PUBLISH 没落库/解码 | bus group 是否 `DEVICE_DATA`;plugin body `eventType=PUBLISH`;`[bus.enricher.device-cache] cache miss`(后端下行正常 / 设备未预热) |
 | 状态没切换 | hook `supports` 是否命中(`affectsConnectionStatus`);cache 缺失会影响 |
 | 快插拔状态错乱 | `[StatusSyncer] CAS rejected` 有=HLC 拒绝迟到(正常);无但仍错=plugin 没发 eventHlc |
-| 桥接消息丢 | POST swallow,`[bus.stage.fail] stage=BridgeRelayStage`;outcome 仍 SUCCESS,看指标 |
+| 设备事件消息丢 | POST 旁路失败不阻断主流程；查看 `DeviceEventRelayStage`、`device-event.kafka` 日志及 Kafka producer 指标 |
 | 桥接入站没持久化 | `[DevicePublish] dispatch handler=...` 是否出现;无则 topic 未匹配 handler |
 
-**运维接口**:`POST /mqs/bus/test/dispatch`([DeviceBusTestController](thinglinks-mqs-controller/src/main/java/com/mqttsnet/thinglinks/mqs/bus/controller/DeviceBusTestController.java))· `GET /mqs/bus/stats/today/dispatch`。
+**运维 / 调试端点**(controller 层只有这一个;手工投 Kafka、手工灌总线报文的测试端点已删除,它们能伪造任意企业的设备事件):
+
+| 端点 | 类 | 用途 |
+|---|---|---|
+| `/mqs/transform/**` | [InboundTransformDebugController](thinglinks-mqs-controller/src/main/java/com/mqttsnet/thinglinks/mqs/transform/controller/InboundTransformDebugController.java) | 前置转换脚本在线调试(给控制台的脚本编辑器用) |
 
 ---
 
@@ -332,7 +348,7 @@ public class VendorReportHandlerExample implements TopicHandler {
 |---|---|
 | `DeviceActionTypeEnum` 增删改 | ① bifromq-plugin `EventTypeEnum`(如来自 plugin)② DBA 字典 SQL ③ rule 规则 JSON ④ 本 README 第 7 节 |
 | Kafka topic 新增 | EdgeAdapter `@TopicRoute` + `KafkaInboundConsumer` + 本 README 第 4 节 |
-| `BridgeMessageEnvelope` 字段 | `BridgeRelayStage.toEnvelope` + rule 端解析 + 本 README 第 6 节 |
+| `BridgeMessageEnvelope` 字段 | `DeviceEventRelayStage.toEnvelope` / `DataReportDeviceEventPostProcessor` + rule 端解析 + 本 README 第 6 节 |
 | HLC 流程 | 本 README 第 5 节 + link `DeviceServiceImpl#updateDeviceConnectionStatusByEvent` |
 
 字典:`LINK_DEVICE_ACTION_TYPE`(13 项 ↔ enum)/ `RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE`(12 项:11 个 MQS 动作 + OFFLINE 业务分组,规则 UI)── 在运营后台维护,改 enum 同步通知 DBA。
@@ -341,4 +357,4 @@ public class VendorReportHandlerExample implements TopicHandler {
 
 ---
 
-外部相关:[bifromq-plugin](../bifromq-plugin/)(上游 Kafka producer)· [thinglinks-rule](../thinglinks-rule/)(桥接消费 / 告警 / 规则)。
+外部相关:`bifromq-plugin`(独立仓库,BifroMQ 侧的上游 Kafka producer)· [thinglinks-rule](../thinglinks-rule/README.md)(桥接消费 / 告警 / 规则)。

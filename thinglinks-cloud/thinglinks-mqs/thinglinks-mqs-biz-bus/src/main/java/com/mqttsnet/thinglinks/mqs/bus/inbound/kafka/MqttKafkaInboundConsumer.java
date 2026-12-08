@@ -1,12 +1,15 @@
 package com.mqttsnet.thinglinks.mqs.bus.inbound.kafka;
 
 import java.util.List;
+import java.util.concurrent.ThreadPoolExecutor;
 
-import com.mqttsnet.thinglinks.common.mq.ConsumerGroupConstant;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaConsumerGroupConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
+import com.mqttsnet.thinglinks.context.ContextAwareExecutor;
 import com.mqttsnet.thinglinks.mqs.bus.dispatcher.BusPipelineDispatcher;
-import com.mqttsnet.thinglinks.mqs.bus.stats.BusStatsService;
+import com.mqttsnet.thinglinks.product.enumeration.ProtocolTypeEnum;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
@@ -20,31 +23,33 @@ import org.springframework.stereotype.Component;
 @Component
 public class MqttKafkaInboundConsumer extends AbstractProtocolKafkaInboundConsumer {
 
-    private static final String CONSUMER_GROUP = ConsumerGroupConstant.THINGLINKS_CONSUMER_GROUP_PREFIX + "BUS_MQTT";
-    private static final String PROTOCOL_NAME = "MQTT";
+    public MqttKafkaInboundConsumer(
+        BusPipelineDispatcher dispatcher,
+        ContextAwareExecutor contextAwareExecutor,
+        @Qualifier("mqsMqttExecutor") ThreadPoolExecutor recordExecutor,
+        BusInboundDltPublisher dltPublisher) {
 
-    public MqttKafkaInboundConsumer(BusPipelineDispatcher dispatcher, BusStatsService statsService) {
-        super(dispatcher, statsService);
+        super(dispatcher, contextAwareExecutor, recordExecutor, dltPublisher);
     }
 
     @Override
     protected String protocolName() {
-        return PROTOCOL_NAME;
+        return ProtocolTypeEnum.MQTT.getValue();
     }
 
     @KafkaListener(
         topics = {
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_CLIENT_CONNECTED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_CLIENT_DISCONNECTED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_SERVER_CONNECTED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_DEVICE_KICKED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_SUBSCRIPTION_ACKED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_UNSUBSCRIPTION_ACKED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_DISTRIBUTION_ERROR_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_DISTRIBUTION_COMPLETED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsMqtt.THINGLINKS_MQTT_PING_REQ_TOPIC
+            KafkaTopicConstant.MQTT_CLIENT_CONNECTED,
+            KafkaTopicConstant.MQTT_CLIENT_DISCONNECTED,
+            KafkaTopicConstant.MQTT_SERVER_DISCONNECTED,
+            KafkaTopicConstant.MQTT_DEVICE_KICKED,
+            KafkaTopicConstant.MQTT_SUBSCRIPTION_ACKED,
+            KafkaTopicConstant.MQTT_UNSUBSCRIPTION_ACKED,
+            KafkaTopicConstant.MQTT_DISTRIBUTION_ERROR,
+            KafkaTopicConstant.MQTT_DISTRIBUTION_COMPLETED,
+            KafkaTopicConstant.MQTT_PING_REQUEST
         },
-        groupId = CONSUMER_GROUP,
+        groupId = KafkaConsumerGroupConstant.BUS_MQTT,
         containerFactory = "kafkaListenerContainerFactory"
     )
     public void onBatch(List<ConsumerRecord<String, String>> records, Acknowledgment ack) {

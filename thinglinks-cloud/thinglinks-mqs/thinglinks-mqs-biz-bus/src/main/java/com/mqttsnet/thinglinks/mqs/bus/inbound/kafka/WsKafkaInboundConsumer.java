@@ -1,12 +1,15 @@
 package com.mqttsnet.thinglinks.mqs.bus.inbound.kafka;
 
 import java.util.List;
+import java.util.concurrent.ThreadPoolExecutor;
 
-import com.mqttsnet.thinglinks.common.mq.ConsumerGroupConstant;
-import com.mqttsnet.thinglinks.common.mq.KafkaConsumerTopicConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaConsumerGroupConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
+import com.mqttsnet.thinglinks.context.ContextAwareExecutor;
 import com.mqttsnet.thinglinks.mqs.bus.dispatcher.BusPipelineDispatcher;
-import com.mqttsnet.thinglinks.mqs.bus.stats.BusStatsService;
+import com.mqttsnet.thinglinks.product.enumeration.ProtocolTypeEnum;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
@@ -20,29 +23,31 @@ import org.springframework.stereotype.Component;
 @Component
 public class WsKafkaInboundConsumer extends AbstractProtocolKafkaInboundConsumer {
 
-    private static final String CONSUMER_GROUP = ConsumerGroupConstant.THINGLINKS_CONSUMER_GROUP_PREFIX + "BUS_WEBSOCKET";
-    private static final String PROTOCOL_NAME = "WEBSOCKET";
+    public WsKafkaInboundConsumer(
+        BusPipelineDispatcher dispatcher,
+        ContextAwareExecutor contextAwareExecutor,
+        @Qualifier("mqsWebSocketExecutor") ThreadPoolExecutor recordExecutor,
+        BusInboundDltPublisher dltPublisher) {
 
-    public WsKafkaInboundConsumer(BusPipelineDispatcher dispatcher, BusStatsService statsService) {
-        super(dispatcher, statsService);
+        super(dispatcher, contextAwareExecutor, recordExecutor, dltPublisher);
     }
 
     @Override
     protected String protocolName() {
-        return PROTOCOL_NAME;
+        return ProtocolTypeEnum.WEBSOCKET.getValue();
     }
 
     @KafkaListener(
         topics = {
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_CLIENT_CONNECTED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_CLIENT_DISCONNECTED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_SERVER_DISCONNECTED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_DEVICE_KICKED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_DISTRIBUTION_ERROR_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_DISTRIBUTION_COMPLETED_TOPIC,
-            KafkaConsumerTopicConstant.Mqs.MqsWebSocket.THINGLINKS_WEBSOCKET_PING_REQ_TOPIC
+            KafkaTopicConstant.WEBSOCKET_CLIENT_CONNECTED,
+            KafkaTopicConstant.WEBSOCKET_CLIENT_DISCONNECTED,
+            KafkaTopicConstant.WEBSOCKET_SERVER_DISCONNECTED,
+            KafkaTopicConstant.WEBSOCKET_DEVICE_KICKED,
+            KafkaTopicConstant.WEBSOCKET_DISTRIBUTION_ERROR,
+            KafkaTopicConstant.WEBSOCKET_DISTRIBUTION_COMPLETED,
+            KafkaTopicConstant.WEBSOCKET_PING_REQUEST
         },
-        groupId = CONSUMER_GROUP,
+        groupId = KafkaConsumerGroupConstant.BUS_WS,
         containerFactory = "kafkaListenerContainerFactory"
     )
     public void onBatch(List<ConsumerRecord<String, String>> records, Acknowledgment ack) {
