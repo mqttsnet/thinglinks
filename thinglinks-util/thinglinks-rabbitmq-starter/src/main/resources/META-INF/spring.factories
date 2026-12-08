@@ -1,0 +1,9 @@
+# AutoConfigurationImportFilter 在 Spring Boot 3.x 仍走 spring.factories(不是新的 AutoConfiguration.imports)。
+# 默认屏蔽 Spring Boot 自带的 RabbitAutoConfiguration,实现 opt-in 装配 ──
+# 仅当主类标 @EnableRabbitmqStarter 时,由 RabbitmqGatedConfiguration 通过 @Import 重新激活。
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
+  com.mqttsnet.basic.rabbitmq.autoconfigure.RabbitAutoConfigurationExcludeFilter
+
+# 启用开关但缺连接地址时,把 fail-fast 异常渲染为可读的启动错误。
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+  com.mqttsnet.basic.rabbitmq.diagnostics.RabbitmqMisconfiguredFailureAnalyzer

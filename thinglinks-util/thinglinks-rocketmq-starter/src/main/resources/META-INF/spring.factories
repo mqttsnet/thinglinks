@@ -1,0 +1,14 @@
+# 默认屏蔽官方 rocketmq-spring 的 RocketMQAutoConfiguration ── 实现 opt-in 装配。
+# AutoConfigurationImportFilter 在 Spring Boot 3.x 仍走 spring.factories(不是 AutoConfiguration.imports)。
+# 仅当主类标 @EnableRocketmqStarter 时,由 RocketmqGatedConfiguration 通过 @Import 重新激活。
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
+  com.mqttsnet.basic.rocketmq.autoconfigure.RocketmqAutoConfigurationExcludeFilter
+
+# rocketmq.enabled=false 时把 rocketmq.name-server 屏蔽为 "false",
+# 让存量 @ConditionalOnProperty(name-server) 组件同步失效(业务代码零改动)。
+org.springframework.boot.env.EnvironmentPostProcessor=\
+  com.mqttsnet.basic.rocketmq.env.RocketmqEnvironmentPostProcessor
+
+# 启用开关但缺连接地址时,把 fail-fast 异常渲染为可读的启动错误。
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+  com.mqttsnet.basic.rocketmq.diagnostics.RocketmqMisconfiguredFailureAnalyzer

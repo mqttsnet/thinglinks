@@ -1,0 +1,4 @@
+com.mqttsnet.basic.cloud.config.HttpClientPoolAutoConfiguration
+com.mqttsnet.basic.cloud.config.RestTemplateConfiguration
+com.mqttsnet.basic.cloud.config.HttpServiceAutoConfiguration
+com.mqttsnet.basic.cloud.config.GrayscaleConfig
