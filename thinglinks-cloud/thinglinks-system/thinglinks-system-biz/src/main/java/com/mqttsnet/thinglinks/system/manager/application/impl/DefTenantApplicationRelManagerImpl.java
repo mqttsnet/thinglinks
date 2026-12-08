@@ -3,12 +3,11 @@ package com.mqttsnet.thinglinks.system.manager.application.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import com.mqttsnet.basic.base.manager.impl.SuperManagerImpl;
-import com.mqttsnet.basic.cache.redis2.CacheResult;
 import com.mqttsnet.basic.cache.repository.CacheOps;
 import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
-import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.thinglinks.common.cache.tenant.tenant.TenantApplicationCacheKeyBuilder;
+import com.mqttsnet.thinglinks.common.utils.ResourcePermissions;
 import com.mqttsnet.thinglinks.system.entity.application.DefApplication;
 import com.mqttsnet.thinglinks.system.entity.application.DefResource;
 import com.mqttsnet.thinglinks.system.entity.application.DefTenantApplicationRel;
@@ -66,7 +65,9 @@ public class DefTenantApplicationRelManagerImpl extends SuperManagerImpl<DefTena
         }).toList();
         saveBatch(tarList);
 
-        List<DefResource> resourceList = defResourceManager.findByApplicationId(applicationIds);
+        List<DefResource> resourceList = defResourceManager.findByApplicationId(applicationIds).stream()
+                .filter(resource -> !ResourcePermissions.requiresExplicitEnterpriseGrant(resource.getCode()))
+                .toList();
         if (CollUtil.isEmpty(resourceList)) {
             return;
         }
@@ -86,14 +87,10 @@ public class DefTenantApplicationRelManagerImpl extends SuperManagerImpl<DefTena
         DefUserTenantRel employee = defUserTenantRelManager.getByIdCache(employeeId);
         ArgumentAssert.notNull(employee, "用户不存在");
         Long tenantId = employee.getTenantId();
-        CacheKey key = TenantApplicationCacheKeyBuilder.builder(tenantId);
-        CacheResult<List<Long>> applicationIds = cacheOps.get(key, k -> listObjs(
-                Wraps.<DefTenantApplicationRel>lbQ().select(DefTenantApplicationRel::getApplicationId)
-                        .eq(DefTenantApplicationRel::getTenantId, tenantId)
-                        .and(w ->
-                                w.gt(DefTenantApplicationRel::getExpirationTime, LocalDateTime.now()).or().isNull(DefTenantApplicationRel::getExpirationTime)
-                        ), Convert::toLong));
-        return applicationIds.asList();
+        return listObjs(Wraps.<DefTenantApplicationRel>lbQ().select(DefTenantApplicationRel::getApplicationId)
+                .eq(DefTenantApplicationRel::getTenantId, tenantId)
+                .and(grant -> grant.isNull(DefTenantApplicationRel::getExpirationTime)
+                        .or().gt(DefTenantApplicationRel::getExpirationTime, LocalDateTime.now())), Convert::toLong);
     }
 
     @Override

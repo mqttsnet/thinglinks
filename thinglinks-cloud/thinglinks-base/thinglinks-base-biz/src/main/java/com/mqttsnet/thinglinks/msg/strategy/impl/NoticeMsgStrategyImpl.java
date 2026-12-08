@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.msg.strategy.impl;
 
+import com.mqttsnet.basic.context.ContextUtil;
 import cn.hutool.core.bean.BeanUtil;
 import com.mqttsnet.thinglinks.msg.entity.ExtendMsg;
 import com.mqttsnet.thinglinks.msg.entity.ExtendMsgRecipient;
@@ -10,7 +11,7 @@ import com.mqttsnet.thinglinks.msg.manager.ExtendNoticeManager;
 import com.mqttsnet.thinglinks.msg.strategy.MsgStrategy;
 import com.mqttsnet.thinglinks.msg.strategy.domain.MsgParam;
 import com.mqttsnet.thinglinks.msg.strategy.domain.MsgResult;
-import com.mqttsnet.thinglinks.msg.ws.WebSocketSubject;
+import com.mqttsnet.thinglinks.msg.ws.WebSocketSubjectHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NoticeMsgStrategyImpl implements MsgStrategy {
     private final ExtendNoticeManager extendNoticeManager;
+    private final WebSocketSubjectHolder webSocketSubjectHolder;
 
 
     @Override
@@ -57,9 +59,8 @@ public class NoticeMsgStrategyImpl implements MsgStrategy {
             notice.setMsgId(extendMsg.getId());
             list.add(notice);
 
-            WebSocketSubject subject = WebSocketSubject.Holder.getSubject(Long.valueOf(extendMsgRecipient.getRecipient()));
             // 通知客户端 接收消息
-            subject.notify("1", null);
+            webSocketSubjectHolder.notify(ContextUtil.getTenantIdStr(), extendMsgRecipient.getRecipient(), "1", null);
         }
         extendNoticeManager.saveBatch(list);
         return msgResult.setResult(true);

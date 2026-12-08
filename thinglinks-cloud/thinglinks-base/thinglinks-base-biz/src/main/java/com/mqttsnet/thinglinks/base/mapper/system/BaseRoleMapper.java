@@ -5,6 +5,7 @@ import com.mqttsnet.thinglinks.base.entity.system.BaseRole;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -29,6 +30,8 @@ public interface BaseRoleMapper extends SuperMapper<BaseRole> {
      * @create [2021/12/28 12:22 上午 ] [mqttsnet] [初始创建]
      */
     List<Long> listEmployeeIdByRoleId(@Param("roleIds") List<Long> roleIds);
+
+    List<Long> listActiveRoleIdsByResourceIds(@Param("resourceIds") Collection<Long> resourceIds);
 
     /**
      * 根据机构id查询对应的角色

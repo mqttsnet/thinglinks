@@ -1,8 +1,12 @@
 package com.mqttsnet.thinglinks.system.service.tenant.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.basic.base.service.impl.SuperCacheServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
@@ -23,6 +27,7 @@ import com.mqttsnet.thinglinks.system.manager.application.DefTenantResourceRelMa
 import com.mqttsnet.thinglinks.system.manager.tenant.DefTenantDatasourceConfigRelManager;
 import com.mqttsnet.thinglinks.system.manager.tenant.DefTenantManager;
 import com.mqttsnet.thinglinks.system.service.tenant.DefTenantService;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantMcpResultVO;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserService;
 import com.mqttsnet.thinglinks.system.strategy.InitSystemContext;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantResultVO;
@@ -35,6 +40,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * <p>
@@ -51,6 +58,11 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager, Long, DefTenant> implements DefTenantService {
+    private static final Set<String> APPLICATION_FIELDS = Set.of("name", "abbreviation", "creditCode",
+            "contactPerson", "contactPhone", "contactEmail", "provinceId", "provinceName", "cityId",
+            "cityName", "districtId", "districtName", "address", "describe");
+    private static final Set<String> EDITABLE = Set.of(DefTenantStatusEnum.WAITING.getCode(),
+            DefTenantStatusEnum.WITHDRAW.getCode(), DefTenantStatusEnum.REFUSE.getCode());
     private final InitSystemContext initSystemContext;
     private final DefUserService defUserService;
     private final AppendixService appendixService;
@@ -68,19 +80,92 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
     @Transactional(rollbackFor = Exception.class)
     public DefTenant register(DefTenantSaveVO defTenantSaveVO) {
         // 1， 保存租户 (默认库)
-        DefTenant tenant = BeanPlusUtil.toBean(defTenantSaveVO, DefTenant.class);
+        Long userId = applicantId();
+        DefTenant tenant = applicationFields(defTenantSaveVO);
+        tenant.setCreatedBy(userId);
+        tenant.setState(true);
         tenant.setStatus(DefTenantStatusEnum.WAITING.getCode());
         tenant.setRegisterType(DefTenantRegisterTypeEnum.REGISTER);
         tenant.setCode(RandomUtil.randomNumbers(8));
         tenant.setReadonly(false);
-        DefUser result = defUserService.getByIdCache(ContextUtil.getUserId());
+        DefUser result = defUserService.getByIdCache(userId);
         if (result != null) {
             tenant.setCreatedName(result.getNickName());
         }
 
-        superManager.save(tenant);
+        ArgumentAssert.isTrue(superManager.save(tenant), "企业申请保存失败");
         appendixService.save(AppendixSaveVO.build(tenant.getId(), AppendixType.System.DEF__TENANT__LOGO, defTenantSaveVO.getLogo()));
         return tenant;
+    }
+
+    private Long applicantId() {
+        Long userId = StpUtil.getLoginIdAsLong();
+        ArgumentAssert.isTrue(userId > 0 && userId.equals(ContextUtil.getUserId()), "请重新登录后操作");
+        return userId;
+    }
+
+    private DefTenant applicationFields(Object source) {
+        DefTenant tenant = new DefTenant();
+        BeanUtil.copyProperties(source, tenant, CopyOptions.create()
+                .setPropertiesFilter((field, value) -> APPLICATION_FIELDS.contains(field.getName())));
+        return tenant;
+    }
+
+    @Override
+    public QueryWrap<DefTenant> ownedApplications(QueryWrap<DefTenant> query) {
+        query.lambda().eq(DefTenant::getCreatedBy, applicantId())
+                .eq(DefTenant::getRegisterType, DefTenantRegisterTypeEnum.REGISTER);
+        return query;
+    }
+
+    private String lockApplication(Long id) {
+        String status = superManager.lockApplicationStatus(id, applicantId());
+        ArgumentAssert.notNull(status, "企业申请不存在或无权操作");
+        ArgumentAssert.isTrue(EDITABLE.contains(status), "企业申请已进入审核后的流程");
+        return status;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public DefTenant updateApplication(DefTenantUpdateVO application) {
+        Long id = application.getId();
+        lockApplication(id);
+        DefTenant patch = applicationFields(application);
+        patch.setId(id);
+        ArgumentAssert.isTrue(superManager.updateById(patch), "企业申请修改失败");
+        appendixService.save(AppendixSaveVO.build(id, AppendixType.System.DEF__TENANT__LOGO, application.getLogo()));
+        superManager.delCache(id);
+        return superManager.getById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteApplications(List<Long> ids) {
+        ArgumentAssert.notEmpty(ids, "请选择待删除的申请");
+        ArgumentAssert.isTrue(ids.stream().allMatch(id -> id != null && id > 0), "企业申请编号无效");
+        List<Long> selected = List.copyOf(new TreeSet<>(ids));
+        selected.forEach(this::lockApplication);
+        ArgumentAssert.isTrue(removeByIds(selected), "企业申请删除失败");
+        appendixService.removeByBizId(selected, AppendixType.System.DEF__TENANT__LOGO);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean changeApplicationStatus(Long id, String status) {
+        boolean withdraw = DefTenantStatusEnum.WITHDRAW.eq(status);
+        ArgumentAssert.isTrue(withdraw || DefTenantStatusEnum.WAITING.eq(status), "申请人只能撤回或重新发起审核");
+        String previous = lockApplication(id);
+        if (status.equals(previous)) {
+            return true;
+        }
+        ArgumentAssert.isTrue(!withdraw || DefTenantStatusEnum.WAITING.eq(previous), "仅待审核的申请可以撤回");
+        boolean changed = superManager.update(Wraps.<DefTenant>lbU().eq(DefTenant::getId, id)
+                .eq(DefTenant::getStatus, previous).set(DefTenant::getStatus, status)
+                .set(DefTenant::getReviewComments, null));
+        ArgumentAssert.isTrue(changed, "申请状态已变更，请刷新");
+        superManager.delCache(id);
+        return true;
     }
 
     @Override
@@ -116,16 +201,20 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean initData(DefTenantInitVO tenantConnect) {
-        return initSystemContext.initData(tenantConnect) && updateTenantStatus(tenantConnect);
+        boolean changed = superManager.update(Wraps.<DefTenant>lbU().eq(DefTenant::getId, tenantConnect.getId())
+                .eq(DefTenant::getStatus, DefTenantStatusEnum.WAIT_INIT_SCHEMA.getCode())
+                .set(DefTenant::getStatus, DefTenantStatusEnum.WAIT_INIT_DATASOURCE.getCode())
+                .set(DefTenant::getConnectType, tenantConnect.getConnectType()));
+        ArgumentAssert.isTrue(changed, "企业状态已变更，请刷新后再初始化");
+        initialize(tenantConnect);
+        return true;
     }
 
-    private Boolean updateTenantStatus(DefTenantInitVO initVO) {
-        Boolean flag = superManager.update(Wraps.<DefTenant>lbU().set(DefTenant::getStatus, DefTenantStatusEnum.WAIT_INIT_DATASOURCE.getCode())
-                .set(DefTenant::getConnectType, initVO.getConnectType())
-                .eq(DefTenant::getId, initVO.getId()));
-        superManager.delCache(initVO.getId());
-        defTenantApplicationRelManager.grantGeneralApplication(initVO.getId());
-        return flag;
+    private void initialize(DefTenantInitVO config) {
+        ArgumentAssert.isTrue(initSystemContext.initData(config), "企业初始化失败");
+        defTenantApplicationRelManager.grantGeneralApplication(config.getId());
+        superManager.delCache(config.getId());
+        superManager.delNormalCache();
     }
 
     @Override
@@ -135,7 +224,9 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
         defTenantDatasourceConfigRelManager.remove(Wraps.<DefTenantDatasourceConfigRel>lbQ().in(DefTenantDatasourceConfigRel::getTenantId, ids));
         defTenantApplicationRelManager.deleteByTenantId(ids);
         defTenantResourceRelManager.deleteByTenantId(ids);
-        return removeByIds(ids);
+        boolean removed = removeByIds(ids);
+        superManager.delNormalCache();
+        return removed;
     }
 
     @Override
@@ -143,6 +234,7 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
     public Boolean deleteAll(List<Long> ids) {
         appendixService.removeByBizId(ids, AppendixType.System.DEF__TENANT__LOGO);
         removeByIds(ids);
+        superManager.delNormalCache();
         defTenantDatasourceConfigRelManager.remove(Wraps.<DefTenantDatasourceConfigRel>lbQ().in(DefTenantDatasourceConfigRel::getTenantId, ids));
         defTenantApplicationRelManager.deleteByTenantId(ids);
         defTenantResourceRelManager.deleteByTenantId(ids);
@@ -151,7 +243,7 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
 
     @Override
     public List<DefTenant> findNormalTenant() {
-        return list(Wraps.<DefTenant>lbQ().eq(DefTenant::getStatus, DefTenantStatusEnum.NORMAL));
+        return superManager.listNormal();
     }
 
     @Override
@@ -160,21 +252,27 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
         ArgumentAssert.notNull(id, "请传递正确的企业ID");
         ArgumentAssert.notNull(status, "请传递正确的状态值");
 
-        if (DefTenantStatusEnum.AGREED.eq(status)) {
-            DefTenantInitVO tenantConnect = new DefTenantInitVO();
-            tenantConnect.setConnectType(TenantConnectTypeEnum.SYSTEM);
-            tenantConnect.setId(id);
-            initSystemContext.initData(tenantConnect);
-
-            defTenantApplicationRelManager.grantGeneralApplication(id);
-            status = DefTenantStatusEnum.WAIT_INIT_DATASOURCE.getCode();
+        boolean agree = DefTenantStatusEnum.AGREED.eq(status);
+        boolean activate = DefTenantStatusEnum.NORMAL.eq(status);
+        ArgumentAssert.isTrue(agree || activate || DefTenantStatusEnum.REFUSE.eq(status), "不支持的审核状态");
+        List<String> from = activate
+                ? List.of(DefTenantStatusEnum.WAIT_INIT_DATASOURCE.getCode(), DefTenantStatusEnum.AGREED.getCode())
+                : List.of(DefTenantStatusEnum.WAITING.getCode());
+        String next = agree ? DefTenantStatusEnum.WAIT_INIT_DATASOURCE.getCode() : status;
+        boolean changed = superManager.update(Wraps.<DefTenant>lbU().eq(DefTenant::getId, id)
+                .in(DefTenant::getStatus, from).set(DefTenant::getStatus, next)
+                .set(!activate, DefTenant::getReviewComments, reviewComments));
+        ArgumentAssert.isTrue(changed, "企业状态已变更，请刷新后重试");
+        if (agree) {
+            DefTenantInitVO config = new DefTenantInitVO();
+            config.setConnectType(TenantConnectTypeEnum.SYSTEM);
+            config.setId(id);
+            initialize(config);
+        } else {
+            superManager.delCache(id);
+            superManager.delNormalCache();
         }
-
-        boolean update = superManager.update(Wraps.<DefTenant>lbU().set(DefTenant::getStatus, status)
-                .set(DefTenant::getReviewComments, reviewComments)
-                .eq(DefTenant::getId, id));
-        superManager.delCache(id);
-        return update;
+        return true;
     }
 
     @Override
@@ -193,4 +291,5 @@ public class DefTenantServiceImpl extends SuperCacheServiceImpl<DefTenantManager
     public List<DefTenantResultVO> listTenantByUserId(Long userId) {
         return superManager.listTenantByUserId(userId);
     }
+
 }

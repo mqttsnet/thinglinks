@@ -23,6 +23,7 @@ import com.mqttsnet.thinglinks.file.service.AppendixService;
 import com.mqttsnet.thinglinks.model.enumeration.system.ResourceTypeEnum;
 import com.mqttsnet.thinglinks.model.vo.save.AppendixSaveVO;
 import com.mqttsnet.thinglinks.system.entity.application.DefApplication;
+import com.mqttsnet.thinglinks.system.entity.application.DefTenantApplicationRel;
 import com.mqttsnet.thinglinks.system.entity.application.DefResource;
 import com.mqttsnet.thinglinks.system.entity.application.DefUserApplication;
 import com.mqttsnet.thinglinks.system.manager.application.DefApplicationManager;
@@ -32,6 +33,7 @@ import com.mqttsnet.thinglinks.system.manager.application.DefUserApplicationMana
 import com.mqttsnet.thinglinks.system.service.application.DefApplicationService;
 import com.mqttsnet.thinglinks.system.vo.result.application.ApplicationResourceResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.application.DefApplicationResultVO;
+import com.mqttsnet.thinglinks.system.vo.result.application.DefApplicationMcpResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.application.DefResourceResultVO;
 import com.mqttsnet.thinglinks.system.vo.save.application.DefApplicationSaveVO;
 import com.mqttsnet.thinglinks.system.vo.update.application.DefApplicationUpdateVO;
@@ -72,6 +74,15 @@ public class DefApplicationServiceImpl extends SuperCacheServiceImpl<DefApplicat
     @Override
     public List<Long> findApplicationByEmployeeId(Long employeeId) {
         return defTenantApplicationRelManager.findApplicationByEmployeeId(employeeId);
+    }
+
+    @Override
+    public boolean hasActiveGrant(Long tenantId, Long applicationId) {
+        return defTenantApplicationRelManager.count(Wraps.<DefTenantApplicationRel>lbQ()
+                .eq(DefTenantApplicationRel::getTenantId, tenantId)
+                .eq(DefTenantApplicationRel::getApplicationId, applicationId)
+                .and(grant -> grant.isNull(DefTenantApplicationRel::getExpirationTime)
+                        .or().gt(DefTenantApplicationRel::getExpirationTime, LocalDateTime.now()))) > 0;
     }
 
     @Override
@@ -228,4 +239,5 @@ public class DefApplicationServiceImpl extends SuperCacheServiceImpl<DefApplicat
         }
         return superManager.getByIdCache(one.getApplicationId());
     }
+
 }

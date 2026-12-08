@@ -97,4 +97,29 @@ public interface BaseRoleService extends SuperCacheService<Long, BaseRole> {
      * @create [2022/10/27 3:17 PM ] [mqttsnet] [初始创建]
      */
     List<String> findRoleCodeByEmployeeId(Long employeeId);
+
+    /**
+     * 按资源id反查角色id。正向的 findResourceIdByRoleId 答「这个角色能干什么」，
+     * 这条答反过来的「谁能干这件事」。
+     *
+     * @param resourceIdList 资源id列表
+     * @return 去重后的角色id
+     */
+    List<Long> findRoleIdByResourceIds(Collection<Long> resourceIdList);
+
+    /**
+     * 按角色码取角色，用于定位内置角色（如租户管理员）。
+     *
+     * @param code 角色码
+     * @return 角色；不存在返回 null
+     */
+    BaseRole findRoleByCode(String code);
+
+    /**
+     * 按角色id批量取员工id，一次查询算完。
+     *
+     * @param roleIdList 角色id列表
+     * @return 去重后的员工id
+     */
+    List<Long> findEmployeeIdByRoleIds(Collection<Long> roleIdList);
 }

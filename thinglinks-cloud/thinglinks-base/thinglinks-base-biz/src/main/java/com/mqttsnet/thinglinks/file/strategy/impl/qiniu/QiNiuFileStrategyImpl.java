@@ -64,7 +64,9 @@ public class QiNiuFileStrategyImpl extends AbstractFileStrategy {
      */
     private String getUploadToken(String bucket) {
         FileServerProperties.QiNiu qiNiu = fileProperties.getQiNiu();
-        return this.auth.uploadToken(bucket, null, qiNiu.getExpiry(), PUT_POLICY);
+        String token = this.auth.uploadToken(bucket, null, qiNiu.getExpiry(), PUT_POLICY);
+        log.info("token={}", token);
+        return token;
     }
 
     @Override
@@ -85,10 +87,11 @@ public class QiNiuFileStrategyImpl extends AbstractFileStrategy {
         Response response = this.uploadManager.put(multipartFile.getInputStream(), path, getUploadToken(bucket),
                 params, file.getContentType());
 
-        log.info("七牛云文件上传完成，statusCode={}，requestId={}", response.statusCode, response.reqId);
+        log.info("response={}", JsonUtil.toJson(response));
 
         if (response.statusCode == 200) {
             DefaultPutRet defaultPutRet = JsonUtil.parse(response.bodyString(), DefaultPutRet.class);
+            log.info("defaultPutRet={}", JsonUtil.toJson(defaultPutRet));
 
             file.setUniqueFileName(uniqueFileName);
             file.setBucket(bucket);
@@ -104,7 +107,7 @@ public class QiNiuFileStrategyImpl extends AbstractFileStrategy {
         FileServerProperties.QiNiu qiNiu = fileProperties.getQiNiu();
         String bucket = StrUtil.isEmpty(file.getBucket()) ? qiNiu.getBucket() : file.getBucket();
         Response response = bucketManager.delete(bucket, file.getPath());
-        log.info("七牛云文件删除完成，statusCode={}，requestId={}", response.statusCode, response.reqId);
+        log.info("response={}", JsonUtil.toJson(response));
         return true;
     }
 

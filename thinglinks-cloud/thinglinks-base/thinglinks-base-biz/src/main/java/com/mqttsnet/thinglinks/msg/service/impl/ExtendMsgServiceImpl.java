@@ -4,10 +4,12 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.context.ContextConstants;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
+import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.jackson.JsonUtil;
 import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.basic.utils.SpringUtils;
@@ -32,7 +34,7 @@ import com.mqttsnet.thinglinks.msg.service.ExtendMsgService;
 import com.mqttsnet.thinglinks.msg.vo.result.ExtendMsgResultVO;
 import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgPublishVO;
 import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgSendVO;
-import com.mqttsnet.thinglinks.msg.ws.WebSocketSubject;
+import com.mqttsnet.thinglinks.msg.ws.WebSocketSubjectHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +66,8 @@ public class ExtendMsgServiceImpl extends SuperServiceImpl<ExtendMsgManager, Lon
     private ExtendNoticeManager extendNoticeManager;
     @Autowired
     private JobFacade jobFacde;
+    @Autowired
+    private WebSocketSubjectHolder webSocketSubjectHolder;
 
     @Override
     public ExtendMsgResultVO getResultById(Long id) {
@@ -121,13 +125,8 @@ public class ExtendMsgServiceImpl extends SuperServiceImpl<ExtendMsgManager, Lon
             }).toList();
             extendNoticeManager.saveBatch(noticeList);
 
-            data.getRecipientList().forEach(employeeId -> {
-                WebSocketSubject subject = WebSocketSubject.Holder.getSubject(employeeId);
-                // 通知客户端 接收消息
-                if (subject != null) {
-                    subject.notify("1", null);
-                }
-            });
+            // 通知客户端 接收消息
+            data.getRecipientList().forEach(employeeId -> webSocketSubjectHolder.notify(ContextUtil.getTenantIdStr(), employeeId, "1", null));
 
             extendMsg.setStatus(TaskStatus.SUCCESS);
             superManager.updateById(extendMsg);
@@ -137,7 +136,13 @@ public class ExtendMsgServiceImpl extends SuperServiceImpl<ExtendMsgManager, Lon
 
             XxlJobInfoVO xxlJobInfoVO = XxlJobInfoVO.create(JobConstant.DEF_BASE_JOB_GROUP_NAME,
                     "【发送消息】" + extendMsg.getTitle(), extendMsg.getSendTime(), JobConstant.PUBLISH_MSG_JOB_HANDLER, JsonUtil.toJson(param));
-            jobFacde.addTimingTask(xxlJobInfoVO);
+            R<String> taskResult = jobFacde.addTimingTask(xxlJobInfoVO);
+            if (!Boolean.TRUE.equals(taskResult.getIsSuccess())) {
+                // 定时任务没建起来意味着这条消息到点不会发出，必须回滚，不能对调用方报成功
+                log.error("[ExtendMsg] register timing task failed msgId={} sendTime={} msg={}",
+                        extendMsg.getId(), extendMsg.getSendTime(), taskResult.getMsg());
+                throw BizException.wrap("Failed to register the timing task for the delayed message");
+            }
         }
         return true;
     }
@@ -165,13 +170,8 @@ public class ExtendMsgServiceImpl extends SuperServiceImpl<ExtendMsgManager, Lon
         }).toList();
         extendNoticeManager.saveBatch(noticeList);
 
-        recipientList.forEach(employeeId -> {
-            WebSocketSubject subject = WebSocketSubject.Holder.getSubject(employeeId);
-            // 通知客户端 接收消息
-            if (subject != null) {
-                subject.notify("1", null);
-            }
-        });
+        // 通知客户端 接收消息
+        recipientList.forEach(recipient -> webSocketSubjectHolder.notify(ContextUtil.getTenantIdStr(), recipient.getRecipient(), "1", null));
 
         extendMsg.setStatus(TaskStatus.SUCCESS);
         superManager.updateById(extendMsg);
@@ -224,7 +224,13 @@ public class ExtendMsgServiceImpl extends SuperServiceImpl<ExtendMsgManager, Lon
 
             XxlJobInfoVO xxlJobInfoVO = XxlJobInfoVO.create(JobConstant.DEF_BASE_JOB_GROUP_NAME,
                     "【发送消息】" + extendMsg.getTitle(), extendMsg.getSendTime(), JobConstant.SMS_SEND_JOB_HANDLER, JsonUtil.toJson(param));
-            jobFacde.addTimingTask(xxlJobInfoVO);
+            R<String> taskResult = jobFacde.addTimingTask(xxlJobInfoVO);
+            if (!Boolean.TRUE.equals(taskResult.getIsSuccess())) {
+                // 定时任务没建起来意味着这条消息到点不会发出，必须回滚，不能对调用方报成功
+                log.error("[ExtendMsg] register timing task failed msgId={} sendTime={} msg={}",
+                        extendMsg.getId(), extendMsg.getSendTime(), taskResult.getMsg());
+                throw BizException.wrap("Failed to register the timing task for the delayed message");
+            }
         }
         return true;
     }

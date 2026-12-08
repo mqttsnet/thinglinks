@@ -29,6 +29,7 @@
         </where>
     </select>
 
+    <!-- 数据角色(category=30)只决定数据范围；授权界面会连带勾上数据权限的上级菜单，不能因此授出菜单和接口权限 -->
     <select id="selectResourceIdByEmployeeId" parameterType="map" resultType="java.lang.Long">
         select
         DISTINCT r.resource_id
@@ -40,7 +41,8 @@
             and r.application_id = #{applicationId}
         </if>
         and role.state = 1
-        union all
+        and role.category != '30'
+        union
         select
         DISTINCT r.resource_id
         from base_role_resource_rel r
@@ -53,6 +55,7 @@
             and r.application_id = #{applicationId}
         </if>
         and role.state = 1
+        and role.category != '30'
         and o.state= 1
     </select>
 

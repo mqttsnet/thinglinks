@@ -1,15 +1,11 @@
 package com.mqttsnet.thinglinks.system.api;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
-import com.mqttsnet.thinglinks.model.entity.system.SysUser;
-import com.mqttsnet.thinglinks.model.vo.result.UserQuery;
-import com.mqttsnet.thinglinks.system.api.hystrix.DefUserApiFallback;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserDetailsResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserResultVO;
 import jakarta.validation.constraints.NotEmpty;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PostExchange;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -24,7 +20,7 @@ import java.util.Set;
  * @author zuihou
  * @date 2019/07/02
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.tenant-server:thinglinks-system-server}", fallback = DefUserApiFallback.class)
+@HttpExchange
 public interface DefUserApi {
     /**
      * 查询所有的用户id
@@ -32,7 +28,7 @@ public interface DefUserApi {
      * @return 用户id
      */
 
-    @PostMapping(value = "/defUser/findAllUserId")
+    @PostExchange(value = "/defUser/findAllUserId")
     R<List<Long>> findAllUserId();
 
 
@@ -42,22 +38,13 @@ public interface DefUserApi {
      * @param ids 唯一键（可能不是主键ID)
      * @return
      */
-    @PostMapping("/echo/user/findByIds")
-    Map<Serializable, Object> findByIds(@RequestParam(value = "ids") Set<Serializable> ids);
+    @PostExchange("/echo/user/findByIds")
+    Map<Serializable, Object> findByIds(@RequestParam(value = "ids") Set<String> ids);
 
-    @PostMapping(value = "/queryIds")
+    @PostExchange(value = "/defUser/queryIds")
     R<List<DefUserResultVO>> queryIds(@RequestBody @NotEmpty(message = "ID集合不能为空") List<?> ids);
 
-    /**
-     * 根据id 查询用户详情
-     *
-     * @param userQuery 查询条件
-     * @return 系统用户
-     */
-    @PostMapping(value = "/anyone/getSysUserById")
-    R<SysUser> getById(@RequestBody UserQuery userQuery);
 
-
-    @PostMapping(value = "/defUser/getDefUserByIds")
+    @PostExchange(value = "/defUser/getDefUserByIds")
     R<List<DefUserDetailsResultVO>> getDefUserByIds(@RequestBody @NotEmpty(message = "ID集合不能为空") List<Long> ids);
 }

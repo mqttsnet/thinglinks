@@ -3,11 +3,24 @@
 <mapper namespace="com.mqttsnet.thinglinks.base.mapper.system.BaseRoleMapper">
 
     <select id="listEmployeeIdByRoleId" parameterType="map" resultType="java.lang.Long">
-        SELECT DISTINCT employee_id
-        FROM base_employee_role_rel where role_id in
-        <foreach collection="roleIds" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
+        SELECT DISTINCT membership.employee_id
+        FROM (
+            SELECT er.employee_id, er.role_id FROM base_employee_role_rel er
+            UNION ALL
+            SELECT eo.employee_id, org_role.role_id FROM base_employee_org_rel eo
+            JOIN base_org org ON org.id = eo.org_id AND org.state = 1
+            JOIN base_org_role_rel org_role ON org_role.org_id = org.id
+        ) membership
+        JOIN base_role r ON r.id = membership.role_id AND r.state = 1
+        WHERE r.id IN
+        <foreach collection="roleIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="listActiveRoleIdsByResourceIds" resultType="java.lang.Long">
+        SELECT DISTINCT r.id FROM base_role_resource_rel rr
+        JOIN base_role r ON r.id = rr.role_id AND r.state = 1
+        WHERE rr.resource_id IN
+        <foreach collection="resourceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
 

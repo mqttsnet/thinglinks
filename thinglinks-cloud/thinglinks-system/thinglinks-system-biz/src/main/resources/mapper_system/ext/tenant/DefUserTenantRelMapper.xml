@@ -22,7 +22,7 @@
         <include refid="Uar_Column_List"/>, t.state tenant_state, t.code tenant_code FROM def_user_tenant_rel utr LEFT
         JOIN def_tenant t on
         utr.tenant_id = t.id
-        where utr.user_id = ${userId}
+        where utr.user_id = #{userId}
         order by utr.state desc, t.state desc, utr.is_default desc, t.created_time asc
     </select>
 </mapper>

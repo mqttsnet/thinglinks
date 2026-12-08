@@ -1,9 +1,10 @@
 package com.mqttsnet.thinglinks.system.controller.tenant;
 
+import com.mqttsnet.thinglinks.oauth.support.OperationsAccess;
+import cn.dev33.satoken.dao.SaTokenDao;
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.session.SaTerminalInfo;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -16,6 +17,7 @@ import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.basic.utils.DateUtils;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefUser;
+import com.mqttsnet.thinglinks.system.service.tenant.UserSessionService;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserService;
 import com.mqttsnet.thinglinks.system.vo.query.system.OnlineUsersPageQuery;
 import com.mqttsnet.thinglinks.system.vo.query.tenant.DefUserPageQuery;
@@ -67,6 +69,8 @@ import java.util.stream.Collectors;
 public class DefUserController extends SuperExcelController<DefUserService, Long, DefUser, DefUserSaveVO, DefUserUpdateVO, DefUserPageQuery, DefUserResultVO> {
 
     private final EchoService echoService;
+    private final UserSessionService userSessions;
+    private final OperationsAccess operationsAccess;
 
     public static <T> IPage<T> buildPager(long pageSize, long pageIndex, List<T> list) {
         //使用list 中的sublist方法分页
@@ -175,7 +179,7 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
     @Operation(summary = "查询所有的用户id", description = "查询所有的用户id")
     @PostMapping(value = "/findAllUserId")
     @WebLog("查询所有的用户id")
-    public R<List<Long>> findAllUserId(@RequestParam Long tenantId) {
+    public R<List<Long>> findAllUserId() {
         return R.success(superService.findUserIdList(null));
     }
 
@@ -204,26 +208,28 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
 
     @PostMapping("/onlineUsers/logout")
     @Operation(summary = "强制注销")
-    @WebLog("强制注销")
+    @WebLog(value = "强制注销", request = false)
     public R<Boolean> logout(@RequestParam(required = false) Long userId, @RequestParam(required = false) String token) {
+        operationsAccess.require("tenant:system:online:logout");
         if (userId != null) {
-            StpUtil.logout(userId);
+            userSessions.revokeUser(userId, false);
         }
         if (StrUtil.isNotEmpty(token)) {
-            StpUtil.logoutByTokenValue(token);
+            userSessions.revokeDevice(token, false);
         }
         return R.success(true);
     }
 
     @PostMapping("/onlineUsers/kickout")
     @Operation(summary = "踢人下线")
-    @WebLog("踢人下线")
+    @WebLog(value = "踢人下线", request = false)
     public R<Boolean> kickout(@RequestParam(required = false) Long userId, @RequestParam(required = false) String token) {
+        operationsAccess.require("tenant:system:online:kickout");
         if (userId != null) {
-            StpUtil.kickout(userId);
+            userSessions.revokeUser(userId, true);
         }
         if (StrUtil.isNotEmpty(token)) {
-            StpUtil.kickoutByTokenValue(token);
+            userSessions.revokeDevice(token, true);
         }
         return R.success(true);
     }
@@ -232,6 +238,7 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
     @Operation(summary = "获取在线人员")
     @WebLog("获取在线人员")
     public R<IPage<OnlineUsersResultVO>> onlineUsersPage(@RequestBody @Validated PageParams<OnlineUsersPageQuery> params) {
+        operationsAccess.require("tenant:system:online");
         OnlineUsersPageQuery model = params.getModel();
 
         List<String> sessionIdList = StpUtil.searchSessionId(StringPool.EMPTY, 0, -1, false);
@@ -239,11 +246,13 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
         LocalDateTime currentTime = LocalDateTime.now();
         for (String sessionId : sessionIdList) {
             // 根据会话id，查询对应的 SaSession 对象，此处一个 SaSession 对象即代表一个登录的账号
-            SaSession session = StpUtil.getSessionBySessionId(sessionId);
-
-            DefUser defUser = superService.getByIdCache(Convert.toLong(session.getLoginId()));
-
-            OnlineUsersResultVO bean = BeanUtil.toBean(session, OnlineUsersResultVO.class);
+            SaSession session = userSessions.findOnlineAccount(sessionId);
+            if (session == null) {
+                continue;
+            }
+            Long userId = Convert.toLong(session.getLoginId());
+            DefUser defUser = superService.getByIdCache(userId);
+            OnlineUsersResultVO bean = new OnlineUsersResultVO();
             if (defUser != null) {
                 if (StrUtil.isNotEmpty(model.getUsername()) && !StrUtil.containsIgnoreCase(defUser.getUsername(), model.getUsername())) {
                     continue;
@@ -254,13 +263,22 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
                 bean.setNickName(defUser.getNickName());
                 bean.setUsername(defUser.getUsername());
             }
+            bean.setLoginId(userId);
+            bean.setId(UserSessionService.accountHandle(userId));
+            bean.setCreateTime(session.getCreateTime());
+            bean.setTerminalList(session.terminalListCopy().stream().map(terminal -> onlineDevice(userId, terminal)).toList());
             bean.setSessionTime(DateUtils.getDateTimeOfTimestamp(bean.getCreateTime()));
-            bean.setExpireTime(DateUtils.getDateTimeOfTimestamp(System.currentTimeMillis() + bean.timeout() * 1000));
-            Duration duration = Duration.between(bean.getSessionTime(), currentTime);
-            bean.setSessionStr(DateUtils.tranDurationToShow(duration));
-
-            Duration expireDuration = Duration.between(bean.getExpireTime(), currentTime);
-            bean.setExpireStr(DateUtils.tranDurationToShow(expireDuration));
+            bean.setSessionStr(DateUtils.tranDurationToShow(Duration.between(bean.getSessionTime(), currentTime)));
+            long timeout = session.timeout();
+            if (timeout == SaTokenDao.NOT_VALUE_EXPIRE) {
+                continue;
+            }
+            if (timeout >= 0) {
+                bean.setExpireTime(currentTime.plusSeconds(timeout));
+                bean.setExpireStr(DateUtils.tranDurationToShow(Duration.between(bean.getExpireTime(), currentTime)));
+            } else {
+                bean.setExpireStr("长期有效");
+            }
 
             loginUserList.add(bean);
         }
@@ -272,35 +290,42 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
     @Operation(summary = "获取此 Session 绑定的 Token 签名列表 ")
     @WebLog("获取 Token 签名列表 ")
     public R<IPage<OnlineTokenResultVO>> getTokenSignList(@RequestBody @Validated PageParams<OnlineUsersPageQuery> params) {
-        SaSession session = StpUtil.getSessionBySessionId(params.getModel().getSessionId());
+        operationsAccess.require("tenant:system:online");
+        SaSession session = userSessions.findOnlineAccount(params.getModel().getSessionId());
         if (session == null) {
             return R.success(new Page<>());
         }
-        List<SaTerminalInfo> tokenSignList = session.getTerminalList();
+        Long userId = Convert.toLong(session.getLoginId());
+        List<SaTerminalInfo> tokenSignList = session.terminalListCopy();
 
         List<OnlineTokenResultVO> loginUserList = new ArrayList<>(tokenSignList.size());
         LocalDateTime currentTime = LocalDateTime.now();
         for (SaTerminalInfo tokenSign : tokenSignList) {
-            OnlineTokenResultVO bean = BeanUtil.toBean(tokenSign, OnlineTokenResultVO.class);
-            try {
-                SaSession tokenSession = StpUtil.getTokenSessionByToken(tokenSign.getTokenValue());
-
-                bean.setSessionTime(DateUtils.getDateTimeOfTimestamp(tokenSession.getCreateTime()));
-                bean.setExpireTime(DateUtils.getDateTimeOfTimestamp(System.currentTimeMillis() + tokenSession.timeout() * 1000));
-
-                Duration duration = Duration.between(bean.getSessionTime(), currentTime);
-                bean.setSessionStr(DateUtils.tranDurationToShow(duration));
-
-                Duration expireDuration = Duration.between(bean.getExpireTime(), currentTime);
-                bean.setExpireStr(DateUtils.tranDurationToShow(expireDuration));
-            } catch (Exception e) {
-                log.error(e.getMessage(), e);
+            OnlineTokenResultVO bean = onlineDevice(userId, tokenSign);
+            long timeout = StpUtil.getStpLogic().getTokenTimeout(tokenSign.getTokenValue());
+            if (timeout == SaTokenDao.NOT_VALUE_EXPIRE) {
+                continue;
+            }
+            bean.setSessionTime(DateUtils.getDateTimeOfTimestamp(tokenSign.getCreateTime()));
+            bean.setSessionStr(DateUtils.tranDurationToShow(Duration.between(bean.getSessionTime(), currentTime)));
+            if (timeout >= 0) {
+                bean.setExpireTime(currentTime.plusSeconds(timeout));
+                bean.setExpireStr(DateUtils.tranDurationToShow(Duration.between(bean.getExpireTime(), currentTime)));
+            } else {
+                bean.setExpireStr("长期有效");
             }
             loginUserList.add(bean);
         }
-        IPage<OnlineTokenResultVO> page = new Page<>(params.getCurrent(), params.getSize(), loginUserList.size());
-        page.setRecords(loginUserList);
-        return R.success(page);
+        return R.success(buildPager(params.getSize(), params.getCurrent(), loginUserList));
+    }
+
+    private OnlineTokenResultVO onlineDevice(Long userId, SaTerminalInfo terminal) {
+        OnlineTokenResultVO result = new OnlineTokenResultVO();
+        result.setIndex(terminal.getIndex());
+        result.setDeviceType(terminal.getDeviceType());
+        result.setCreateTime(terminal.getCreateTime());
+        result.setTokenValue(UserSessionService.deviceHandle(userId, terminal.getTokenValue()));
+        return result;
     }
 
     @PostMapping(value = "/getDefUserByIds")

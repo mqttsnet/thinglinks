@@ -3,6 +3,7 @@ package com.mqttsnet.thinglinks.base.manager.system;
 import com.mqttsnet.basic.base.manager.SuperCacheManager;
 import com.mqttsnet.thinglinks.base.entity.system.BaseRole;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -81,4 +82,14 @@ public interface BaseRoleManager extends SuperCacheManager<BaseRole> {
      */
     boolean checkRole(Long employeeId, String... codes);
 
+    /**
+     * 按资源id反查绑定了这些资源的角色id。
+     *
+     * <p>正向的 {@code selectResourceIdByRoleId} 回答「这个角色能干什么」，
+     * 这条回答反过来的「谁能干这件事」——权限治理的日常问法是后者。
+     *
+     * @param resourceIdList 资源id列表
+     * @return 去重后的角色id
+     */
+    List<Long> listRoleIdByResourceIds(Collection<Long> resourceIdList);
 }

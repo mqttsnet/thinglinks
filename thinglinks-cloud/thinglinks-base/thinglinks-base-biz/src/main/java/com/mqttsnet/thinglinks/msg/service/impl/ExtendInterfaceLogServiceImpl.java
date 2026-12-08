@@ -34,7 +34,13 @@ import java.util.Collection;
 public class ExtendInterfaceLogServiceImpl extends SuperServiceImpl<ExtendInterfaceLogManager, Long, ExtendInterfaceLog> implements ExtendInterfaceLogService {
     private final ExtendInterfaceLoggingManager extendInterfaceLoggingManager;
 
+    /**
+     * 覆写父类 removeByIds,必须自己带上 @Transactional：
+     * 类上是 @Transactional(readOnly = true),Spring 按 "当前方法 → 当前类 → 父类方法" 找事务属性,
+     * 覆写方法自身没有注解就会命中类上的只读事务。这里先删明细再删主表,缺了回滚会留下孤儿明细。
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean removeByIds(Collection<Long> idList) {
         extendInterfaceLoggingManager.remove(Wraps.<ExtendInterfaceLogging>lbQ().in(
                 ExtendInterfaceLogging::getLogId, idList

@@ -111,11 +111,8 @@ public class DefLoginLogSaveVO implements Serializable {
     private String location;
 
     /**
-     * '登录状态;[01-登录成功 02-验证码错误 03-密码错误 04-账号锁定 05-切换租户 06-短信验证码错误]
-     *
-     * @Echo(api = EchoApi.DICTIONARY_ITEM_FEIGN_CLASS, dictType = EchoDictType.System.LOGIN_STATUS)
+     * 登录状态；[01-登录成功 02-验证码错误 03-密码错误 04-账号锁定 05-切换租户 06-短信验证码错误]
      */
-
     private String status;
 
 }

@@ -62,7 +62,7 @@ public class File extends Entity<Long> implements EchoVO {
 
     /**
      * 存储类型
-     * LOCAL FAST_DFS MIN_IO ALI
+     * LOCAL MIN_IO ALI_OSS QINIU_OSS HUAWEI_OSS
      */
     @TableField(value = "storage_type", condition = LIKE)
     @Echo(api = EchoApi.DICTIONARY_ITEM_FEIGN_CLASS, dictType = EchoDictType.Base.FileStorageType)

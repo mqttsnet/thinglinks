@@ -4,6 +4,7 @@ import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.interfaces.echo.LoadService;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserDetailsResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserResultVO;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserMcpResultVO;
 
 import java.io.Serializable;
 import java.util.List;
@@ -24,6 +25,11 @@ public interface DefUserFacade extends LoadService {
      */
 
     R<List<Long>> findAllUserId();
+
+    /**
+     * 查询账号自身信息，已按白名单裁剪并对手机号与邮箱脱敏
+     */
+    R<DefUserMcpResultVO> findSelf(Long userId);
 
     R<List<DefUserResultVO>> queryIds(List<Long> ids);
 

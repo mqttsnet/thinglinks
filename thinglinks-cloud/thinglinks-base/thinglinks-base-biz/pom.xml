@@ -15,6 +15,52 @@
     <description>基础服务-业务模块</description>
 
     <dependencies>
+        <!--
+          以下为本模块源码直接 import 的依赖，逐条显式声明，不依赖其它模块的传递。
+          传递关系随上游重构随时会变，届时报错的是本模块，且现场与改动点相隔很远。
+        -->
+        <dependency>
+            <groupId>com.mqttsnet.basic</groupId>
+            <artifactId>thinglinks-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.basic</groupId>
+            <artifactId>thinglinks-annotation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-common</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-model</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-system-entity</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>commons-codec</groupId>
+            <artifactId>commons-codec</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+        </dependency>
+
+        <!-- 站内信集群推送（节点注册表 + Stream 投递） -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-base-entity</artifactId>
@@ -48,6 +94,11 @@
             <artifactId>thinglinks-echo-starter</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-data-scope-sdk</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
             <groupId>com.mqttsnet.basic</groupId>
             <artifactId>thinglinks-mvc</artifactId>
         </dependency>
@@ -65,12 +116,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
@@ -78,9 +123,10 @@
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
         </dependency>
 
+        <!-- WebSocketSubject 持有 Spring 的 WebSocketSession 以按连接隔离身份 -->
         <dependency>
-            <groupId>jakarta.websocket</groupId>
-            <artifactId>jakarta.websocket-client-api</artifactId>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-websocket</artifactId>
         </dependency>
 
         <!-- @RefreshScope 需要使用 -->
@@ -135,13 +181,6 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!-- 第三方文件存储： FastDFS -->
-        <!-- FastDFS文件 -->
-        <dependency>
-            <groupId>com.mqttsnet.basic</groupId>
-            <artifactId>thinglinks-fastdfs-client</artifactId>
-            <version>${thinglinks-util.version}</version>
-        </dependency>
         <!-- 第三方文件存储：minio  -->
         <dependency>
             <groupId>io.minio</groupId>
@@ -173,7 +212,7 @@
         <!-- 第三方短信：腾讯云 -->
         <dependency>
             <groupId>com.tencentcloudapi</groupId>
-            <artifactId>tencentcloud-sdk-java</artifactId>
+            <artifactId>tencentcloud-sdk-java-sms</artifactId>
             <exclusions>
                 <exclusion>
                     <artifactId>okhttp</artifactId>
@@ -243,24 +282,5 @@
                 </exclusion>
             </exclusions>
         </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <skip>false</skip>
-                    <skipTests>false</skipTests>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

@@ -6,6 +6,7 @@ import com.mqttsnet.thinglinks.system.entity.application.DefResource;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -20,6 +21,11 @@ import java.util.List;
 @Repository
 @InterceptorIgnore(tenantLine = "true", dynamicTableName = "true")
 public interface DefResourceMapper extends SuperMapper<DefResource> {
+    /** 实时评估授权期限。应用到期或授权撤销后，下一次权限查询即生效。 */
+    List<Long> findActiveResourceIds(@Param("tenantId") Long tenantId,
+                                     @Param("applications") List<Long> applications,
+                                     @Param("now") LocalDateTime now);
+
     /**
      * 删除 角色-资源关系表
      *

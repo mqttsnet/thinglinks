@@ -3,7 +3,7 @@ package com.mqttsnet.thinglinks.file.mapper;
 import com.mqttsnet.basic.base.mapper.SuperMapper;
 import com.mqttsnet.thinglinks.file.entity.File;
 import com.mqttsnet.thinglinks.file.vo.result.FileResultVO;
-import io.lettuce.core.dynamic.annotation.Param;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.springframework.stereotype.Repository;
 

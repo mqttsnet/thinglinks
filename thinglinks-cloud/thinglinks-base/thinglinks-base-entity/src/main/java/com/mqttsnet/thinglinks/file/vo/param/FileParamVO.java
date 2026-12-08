@@ -47,7 +47,7 @@ public class FileParamVO implements Serializable {
     private FileType fileType;
     /**
      * 存储类型
-     * LOCAL FAST_DFS MIN_IO ALI
+     * LOCAL MIN_IO ALI_OSS QINIU_OSS HUAWEI_OSS
      */
     @Schema(description = "存储类型")
     private FileStorageType storageType;

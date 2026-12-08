@@ -25,11 +25,8 @@ public class XxlJobInfoVO implements Serializable {
     private Integer id;
 
     /**
-     * 执行器主键ID
-     */
-    private Integer jobGroup;
-    /**
-     * 执行器 名
+     * 执行器名（AppName 或 Title）。调度中心的开放接口只认这个字段，不接受执行器主键，
+     * 因为调用方通常只知道自己注册用的名字。响应侧的执行器主键见 {@link JobInfoDetailDTO#getJobGroup()}。
      */
     private String jobGroupName;
     private String jobDesc;
@@ -93,7 +90,7 @@ public class XxlJobInfoVO implements Serializable {
     /**
      * GLUE更新时间
      */
-    private Date glueupdatedTime;
+    private Date glueUpdatetime;
     /**
      * 子任务ID，多个逗号分隔
      */
@@ -170,6 +167,10 @@ public class XxlJobInfoVO implements Serializable {
 
     /**
      * Updates an existing instance of XxlJobInfoVO with the given parameters.
+     *
+     * <p>注意 {@code existingJobInfo} 不能用 {@code loadById} 的返回值构造——那是
+     * {@link JobInfoDetailDTO}，里面没有 {@code jobGroupName}，而调度中心的 update 接口必须要它。
+     * 请用调用方自己已知的执行器名重新构造，例如 {@code JobConstant.DEF_IOT_JOB_GROUP_NAME}。
      *
      * @param existingJobInfo The existing job info object.
      * @param jobDesc         Description of the job.

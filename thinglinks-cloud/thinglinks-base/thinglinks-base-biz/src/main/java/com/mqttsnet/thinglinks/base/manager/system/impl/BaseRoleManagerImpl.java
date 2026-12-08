@@ -2,29 +2,19 @@ package com.mqttsnet.thinglinks.base.manager.system.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.mqttsnet.basic.base.manager.impl.SuperCacheManagerImpl;
-import com.mqttsnet.basic.cache.redis2.CacheResult;
 import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
-import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.basic.model.cache.CacheKeyBuilder;
 import com.mqttsnet.basic.utils.ArgumentAssert;
-import com.mqttsnet.basic.utils.CollHelper;
 import com.mqttsnet.thinglinks.base.entity.system.BaseRole;
 import com.mqttsnet.thinglinks.base.manager.system.BaseRoleManager;
-import com.mqttsnet.thinglinks.base.manager.user.BaseEmployeeOrgRelManager;
 import com.mqttsnet.thinglinks.base.mapper.system.BaseRoleMapper;
 import com.mqttsnet.thinglinks.base.mapper.system.BaseRoleResourceRelMapper;
 import com.mqttsnet.thinglinks.common.cache.base.system.RoleCacheKeyBuilder;
-import com.mqttsnet.thinglinks.common.cache.base.system.RoleResourceCacheKeyBuilder;
-import com.mqttsnet.thinglinks.common.cache.base.user.EmployeeRoleCacheKeyBuilder;
-import com.mqttsnet.thinglinks.common.cache.base.user.OrgRoleCacheKeyBuilder;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
-import java.util.Set;
-import java.util.function.Function;
 
 /**
  * <p>
@@ -36,17 +26,10 @@ import java.util.function.Function;
  * @date 2021-10-18
  * @create [2021-10-18] [mqttsnet]
  */
-/**
- * <b>Manager 编排同域兄弟 Manager(by design)</b>:角色 Manager 联动员工-组织关系表 Manager
- * (查角色下员工的组织归属),都在 base 域 ── 改 Service 编排反而绕路.
- * 详见 system 域 {@code DefTenantApplicationRelManagerImpl} 的设计说明.
- */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BaseRoleManagerImpl extends SuperCacheManagerImpl<BaseRoleMapper, BaseRole> implements BaseRoleManager {
     private final BaseRoleResourceRelMapper baseRoleResourceRelMapper;
-    private final BaseEmployeeOrgRelManager baseEmployeeOrgRelManager;
 
     @Override
     protected CacheKeyBuilder cacheKeyBuilder() {
@@ -77,32 +60,12 @@ public class BaseRoleManagerImpl extends SuperCacheManagerImpl<BaseRoleMapper, B
      */
     @Override
     public List<Long> findResourceIdByEmployeeId(Long applicationId, Long employeeId) {
-
-        List<BaseRole> roleList = findRoleByEmployeeId(employeeId);
-        List<Long> roleIdList = roleList.stream().map(BaseRole::getId).toList();
-        log.debug("roleIdList={}", roleIdList.size());
-
-        if (CollUtil.isEmpty(roleIdList)) {
-            return roleIdList;
-        }
-
-        // 查询角色拥有的资源
-        // 新方法
-        Function<Long, CacheKey> cacheBuilder = roleId -> RoleResourceCacheKeyBuilder.build(applicationId, roleId);
-        // 缓存中不存在时，回调函数
-        Function<Long, List<Long>> loader = roleId -> baseRoleResourceRelMapper.selectResourceIdByRoleId(applicationId, roleId);
-        Set<Long> resourceIdSet = findCollectByIds(roleIdList, cacheBuilder, loader);
-        // 新方法 end
-
-        log.debug("resourceIdSet={}", resourceIdSet.size());
-
-        return new ArrayList<>(resourceIdSet);
+        return baseRoleResourceRelMapper.selectResourceIdByEmployeeId(applicationId, employeeId);
     }
 
     @Override
     public List<BaseRole> findRoleByEmployeeId(Long employeeId) {
-        List<Long> roleIdList = findRoleIdByEmployeeId(employeeId);
-        return findByIds(roleIdList, null).stream().filter(item -> item != null && item.getState()).toList();
+        return baseMapper.selectRoleByEmployee(employeeId);
     }
 
 
@@ -117,24 +80,7 @@ public class BaseRoleManagerImpl extends SuperCacheManagerImpl<BaseRoleMapper, B
      */
     @Override
     public List<Long> findRoleIdByEmployeeId(Long employeeId) {
-        // 员工 - 角色
-        CacheKey erKey = EmployeeRoleCacheKeyBuilder.build(employeeId);
-        CacheResult<List<Long>> roleIdList = cacheOps.get(erKey, k -> baseMapper.selectRoleByEmployeeId(employeeId));
-        log.debug("roleIdList={}", roleIdList.asList().size());
-
-        // 员工 - 机构
-        List<Long> orgIdList = baseEmployeeOrgRelManager.findOrgIdByEmployeeId(employeeId);
-        log.debug("orgIdList={}", orgIdList.size());
-
-        // 机构 - 角色
-
-        // 新方法
-        Function<Long, CacheKey> cacheBuilder = OrgRoleCacheKeyBuilder::build;
-        // 缓存中不存在时，回调函数
-        Function<Long, List<Long>> loader = baseMapper::selectRoleIdByOrgId;
-        Set<Long> roleIdSet = findCollectByIds(orgIdList, cacheBuilder, loader);
-        // 新方法 end
-        return CollHelper.addAllUnique(new ArrayList<>(roleIdSet), roleIdList.asList());
+        return findRoleByEmployeeId(employeeId).stream().map(BaseRole::getId).toList();
     }
 
     @Override
@@ -143,4 +89,11 @@ public class BaseRoleManagerImpl extends SuperCacheManagerImpl<BaseRoleMapper, B
         return !baseRoles.isEmpty();
     }
 
+    @Override
+    public List<Long> listRoleIdByResourceIds(Collection<Long> resourceIdList) {
+        if (CollUtil.isEmpty(resourceIdList)) {
+            return List.of();
+        }
+        return baseMapper.listActiveRoleIdsByResourceIds(resourceIdList);
+    }
 }

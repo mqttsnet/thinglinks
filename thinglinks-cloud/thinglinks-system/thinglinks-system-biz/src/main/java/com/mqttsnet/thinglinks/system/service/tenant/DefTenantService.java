@@ -2,7 +2,10 @@ package com.mqttsnet.thinglinks.system.service.tenant;
 
 import com.mqttsnet.basic.base.service.SuperCacheService;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefTenant;
+import com.mqttsnet.thinglinks.system.vo.update.tenant.DefTenantUpdateVO;
+import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantResultVO;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantMcpResultVO;
 import com.mqttsnet.thinglinks.system.vo.save.tenant.DefTenantInitVO;
 import com.mqttsnet.thinglinks.system.vo.save.tenant.DefTenantSaveVO;
 
@@ -77,6 +80,7 @@ public interface DefTenantService extends SuperCacheService<Long, DefTenant> {
      */
     List<DefTenantResultVO> listTenantByUserId(Long userId);
 
+
     /**
      * 修改租户使用状态
      *
@@ -93,4 +97,13 @@ public interface DefTenantService extends SuperCacheService<Long, DefTenant> {
      * @return
      */
     DefTenant register(DefTenantSaveVO defTenantSaveVO);
+
+    /** 限定到登录人自己注册的企业。 */
+    QueryWrap<DefTenant> ownedApplications(QueryWrap<DefTenant> query);
+
+    DefTenant updateApplication(DefTenantUpdateVO application);
+
+    boolean deleteApplications(List<Long> ids);
+
+    boolean changeApplicationStatus(Long id, String status);
 }

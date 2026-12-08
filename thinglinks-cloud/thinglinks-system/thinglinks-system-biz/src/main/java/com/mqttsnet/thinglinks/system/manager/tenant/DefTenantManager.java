@@ -26,6 +26,16 @@ public interface DefTenantManager extends SuperCacheManager<DefTenant>, LoadServ
      */
     List<DefTenant> listNormal();
 
+    String lockApplicationStatus(Long id, Long userId);
+
+    /**
+     * 失效"状态正常的租户"列表缓存
+     * <p>
+     * 凡是新增/删除租户，或改动 status 字段的写操作，都必须调用本方法，
+     * 否则定时任务与网关会继续按旧的租户集合执行。
+     */
+    void delNormalCache();
+
     /**
      * 查询用户的可用企业
      *

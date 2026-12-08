@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.base.service.SuperCacheService;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefUser;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserMcpResultVO;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefUserTenantRel;
 import com.mqttsnet.thinglinks.system.vo.query.tenant.DefUserPageQuery;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserDetailsResultVO;
@@ -112,6 +113,7 @@ public interface DefUserService extends SuperCacheService<Long, DefUser> {
      * @param email 邮箱
      * @return
      */
+
     DefUser getUserByEmail(String email);
 
     /**

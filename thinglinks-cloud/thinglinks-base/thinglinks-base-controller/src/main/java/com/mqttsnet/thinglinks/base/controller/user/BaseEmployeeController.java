@@ -1,6 +1,7 @@
 package com.mqttsnet.thinglinks.base.controller.user;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.mqttsnet.basic.annotation.log.WebLog;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.controller.SuperCacheController;
@@ -15,8 +16,11 @@ import com.mqttsnet.thinglinks.base.vo.save.user.BaseEmployeeRoleRelSaveVO;
 import com.mqttsnet.thinglinks.base.vo.save.user.BaseEmployeeSaveVO;
 import com.mqttsnet.thinglinks.base.vo.update.user.BaseEmployeeUpdateVO;
 import com.mqttsnet.thinglinks.system.vo.save.tenant.DefTenantBindUserVO;
+import com.mqttsnet.thinglinks.oauth.support.OperationsAccess;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
@@ -51,6 +55,7 @@ public class BaseEmployeeController extends SuperCacheController<BaseEmployeeSer
 
     private final EchoService echoService;
     private final BaseEmployeeBiz baseEmployeeBiz;
+    private final OperationsAccess operationsAccess;
 
     @Override
     public EchoService getEchoService() {
@@ -111,14 +116,19 @@ public class BaseEmployeeController extends SuperCacheController<BaseEmployeeSer
     @PostMapping(value = "/bindUser")
     @WebLog("运营者将非该企业的用户，添加进企业使其成为员工并设置为租户管理员")
     public R<Boolean> bindUser(@RequestBody @Validated DefTenantBindUserVO param) {
+        checkAdminBindingPermission(param);
         return R.success(param.getIsBind() != null && param.getIsBind() ? baseEmployeeBiz.bindUser(param) : baseEmployeeBiz.unBindUser(param));
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record TenantApproval(@NotNull @Positive Long tenantId, String reviewComments) {}
 
     @Operation(summary = "运营者通过租户申请，并将申请者设为管理员")
     @PostMapping(value = "/toExamineTenantAndBindUser")
     @WebLog("运营者通过租户申请，并将申请者设为管理员")
-    public R<Boolean> toExamineTenantAndBindUser(@RequestBody @Validated DefTenantBindUserVO param) {
-        return R.success(baseEmployeeBiz.toExamineTenantAndBindUser(param));
+    public R<Boolean> toExamineTenantAndBindUser(@RequestBody @Validated TenantApproval approval) {
+        operationsAccess.require("tenant:tenant:tenant:toExamine");
+        return R.success(baseEmployeeBiz.toExamineTenantAndBindUser(approval.tenantId(), approval.reviewComments()));
     }
 
     @Operation(summary = "租户管理员邀请用户进入企业")
@@ -132,7 +142,16 @@ public class BaseEmployeeController extends SuperCacheController<BaseEmployeeSer
     @PostMapping(value = "/bindTenantAdmin")
     @WebLog("运营者将用户设置为某个租户的租户管理员")
     public R<Boolean> bindTenantAdmin(@RequestBody @Validated DefTenantBindUserVO param) {
+        checkAdminBindingPermission(param);
         return R.success(param.getIsBind() != null && param.getIsBind() ? baseEmployeeBiz.bindTenantAdmin(param) : baseEmployeeBiz.unBindTenantAdmin(param));
+    }
+
+    private void checkAdminBindingPermission(DefTenantBindUserVO param) {
+        if (Boolean.TRUE.equals(param.getIsBind())) {
+            operationsAccess.require("tenant:tenant:tenant:bindUser");
+        } else {
+            operationsAccess.require("tenant:tenant:tenant:bindUser", "tenant:tenant:tenant:view:unBind");
+        }
     }
 
 }

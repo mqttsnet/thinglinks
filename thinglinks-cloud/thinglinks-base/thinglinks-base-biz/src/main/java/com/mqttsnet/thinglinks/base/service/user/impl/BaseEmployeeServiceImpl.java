@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.base.service.user.impl;
 
+import com.mqttsnet.thinglinks.common.utils.UserSessionVersion;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
@@ -36,6 +37,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import com.mqttsnet.thinglinks.base.entity.user.BaseOrg;
+import com.mqttsnet.thinglinks.base.entity.user.BasePosition;
+import com.mqttsnet.thinglinks.base.service.user.BaseOrgService;
+import com.mqttsnet.thinglinks.base.service.user.BasePositionService;
 
 /**
  * <p>
@@ -53,6 +58,8 @@ import java.util.Map;
 @DS(DsConstant.BASE_TENANT)
 public class BaseEmployeeServiceImpl extends SuperCacheServiceImpl<BaseEmployeeManager, Long, BaseEmployee> implements BaseEmployeeService {
     private final BaseEmployeeRoleRelManager baseEmployeeRoleRelManager;
+    private final BaseOrgService baseOrgService;
+    private final BasePositionService basePositionService;
     private final BaseEmployeeOrgRelManager baseEmployeeOrgRelManager;
 
     @Override
@@ -133,11 +140,18 @@ public class BaseEmployeeServiceImpl extends SuperCacheServiceImpl<BaseEmployeeM
     public <UpdateVO> BaseEmployee updateById(UpdateVO updateVO) {
         BaseEmployeeUpdateVO employeeUpdateVO = (BaseEmployeeUpdateVO) updateVO;
         BaseEmployee baseEmployee = BeanUtil.toBean(updateVO, BaseEmployee.class);
-        superManager.updateById(baseEmployee);
+        updateById(baseEmployee);
         List<Long> orgIdList = employeeUpdateVO.getOrgIdList();
 
         saveEmployeeOrg(baseEmployee, orgIdList);
         return baseEmployee;
+    }
+
+    @Override
+    protected <UpdateVO> void updateAllAfter(UpdateVO updateVO, BaseEmployee employee) {
+        if (!Boolean.TRUE.equals(employee.getState())) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(List.of(employee.getId()));
+        }
     }
 
     private void saveEmployeeOrg(BaseEmployee baseEmployee, List<Long> orgIdList) {
@@ -158,6 +172,9 @@ public class BaseEmployeeServiceImpl extends SuperCacheServiceImpl<BaseEmployeeM
     @Transactional(rollbackFor = Exception.class)
     public boolean removeByIds(Collection<Long> idList) {
         boolean flag = superManager.removeByIds(idList);
+        if (flag) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(idList);
+        }
         baseEmployeeOrgRelManager.removeByEmployeeIds(idList);
         baseEmployeeRoleRelManager.removeByEmployeeIds(idList);
         return flag;
@@ -176,12 +193,40 @@ public class BaseEmployeeServiceImpl extends SuperCacheServiceImpl<BaseEmployeeM
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateById(BaseEmployee baseEmployee) {
-        return superManager.updateById(baseEmployee);
+        boolean updated = superManager.updateById(baseEmployee);
+        if (updated && Boolean.FALSE.equals(baseEmployee.getState())) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(List.of(baseEmployee.getId()));
+        }
+        return updated;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateAllById(BaseEmployee baseEmployee) {
-        return superManager.updateAllById(baseEmployee);
+        boolean updated = superManager.updateAllById(baseEmployee);
+        if (updated && !Boolean.TRUE.equals(baseEmployee.getState())) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(List.of(baseEmployee.getId()));
+        }
+        return updated;
+    }
+
+    @Override
+    public EmployeeDetail findSelf(Long employeeId) {
+        BaseEmployee employee = getByIdCache(employeeId);
+        if (employee == null) {
+            return null;
+        }
+        // 员工可以不属于任何组织（租户管理员通常如此），以下几项为空是常态
+        BaseOrg company = employee.getLastCompanyId() == null
+                ? null : baseOrgService.getByIdCache(employee.getLastCompanyId());
+        BaseOrg dept = employee.getLastDeptId() == null
+                ? null : baseOrgService.getByIdCache(employee.getLastDeptId());
+        BasePosition position = employee.getPositionId() == null
+                ? null : basePositionService.getById(employee.getPositionId());
+        List<String> orgNames = baseOrgService.findOrgByEmployeeId(employeeId).stream()
+                .map(BaseOrg::getName)
+                .toList();
+
+        return new EmployeeDetail(employee, company, dept, position, orgNames);
     }
 }

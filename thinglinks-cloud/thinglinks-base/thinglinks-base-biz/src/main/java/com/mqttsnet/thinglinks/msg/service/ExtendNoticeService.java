@@ -47,6 +47,19 @@ public interface ExtendNoticeService extends SuperService<Long, ExtendNotice> {
      * @return
      */
     Boolean deleteMyNotice(List<Long> noticeIds);
+
+    /**
+     * 查某个收件人的站内信与公告，按发送时间倒序。
+     *
+     * <p><b>另立一条方法而不是去补 {@link #page}</b>：那条的实现是 {@code return null} 的空壳，
+     * 签名也是给控制台分页用的。这里要的是「按收件人限定 + 只读」的窄查询，
+     * 收件人不可省——省了就会读到别人的站内信。
+     *
+     * @param recipientId 收件人（员工id），不可为空
+     * @param isRead      是否已读，为空表示不限
+     * @param isHandle    是否已处理，为空表示不限
+     * @param limit       返回条数上限
+     * @return 通知列表，按发送时间倒序
+     */
+    List<ExtendNotice> findByRecipient(Long recipientId, Boolean isRead, Boolean isHandle, int limit);
 }
-
-

@@ -5,6 +5,7 @@ import com.mqttsnet.basic.base.mapper.SuperMapper;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefTenant;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantResultVO;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -28,4 +29,8 @@ public interface DefTenantMapper extends SuperMapper<DefTenant> {
      * @return
      */
     List<DefTenantResultVO> listTenantByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT status FROM def_tenant WHERE id = #{id} AND created_by = #{userId} AND register_type = 'REGISTER' FOR UPDATE")
+    @Select(value = "SELECT status FROM def_tenant WITH (UPDLOCK, ROWLOCK) WHERE id = #{id} AND created_by = #{userId} AND register_type = 'REGISTER'", databaseId = "sqlserver")
+    String lockApplicationStatus(@Param("id") Long id, @Param("userId") Long userId);
 }

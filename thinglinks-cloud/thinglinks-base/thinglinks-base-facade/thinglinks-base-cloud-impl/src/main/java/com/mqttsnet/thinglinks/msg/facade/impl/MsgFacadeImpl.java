@@ -6,6 +6,9 @@ import com.mqttsnet.thinglinks.msg.api.MsgApi;
 import com.mqttsnet.thinglinks.msg.facade.MsgFacade;
 import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgPublishVO;
 import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgSendVO;
+import com.mqttsnet.thinglinks.msg.vo.result.ExtendNoticeMcpResultVO;
+
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -45,5 +48,11 @@ public class MsgFacadeImpl implements MsgFacade {
     public Boolean publish(ExtendMsgPublishVO data) {
         R<Boolean> result = msgApi.publish(data);
         return result.getIsSuccess() && result.getData();
+    }
+
+    @Override
+    public R<List<ExtendNoticeMcpResultVO>> listNoticesByNorthbound(Long recipientId, Boolean isRead,
+                                                                   Boolean isHandle, Integer limit) {
+        return msgApi.listNoticesByNorthbound(recipientId, isRead, isHandle, limit);
     }
 }

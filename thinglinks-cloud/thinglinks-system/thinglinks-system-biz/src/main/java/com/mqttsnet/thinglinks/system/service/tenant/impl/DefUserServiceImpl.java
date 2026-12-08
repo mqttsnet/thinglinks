@@ -2,6 +2,7 @@ package com.mqttsnet.thinglinks.system.service.tenant.impl;
 
 import java.io.Serializable;
 import java.util.Collections;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mqttsnet.basic.base.request.PageParams;
+import cn.hutool.core.util.DesensitizedUtil;
 import com.mqttsnet.basic.base.service.impl.SuperCacheServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
@@ -42,6 +44,13 @@ import com.mqttsnet.thinglinks.system.entity.tenant.DefUserTenantRel;
 import com.mqttsnet.thinglinks.system.manager.tenant.DefUserManager;
 import com.mqttsnet.thinglinks.system.manager.tenant.DefUserTenantRelManager;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserService;
+import com.mqttsnet.thinglinks.system.service.tenant.UserSessionService;
+import com.mqttsnet.thinglinks.mcp.entity.DefMcpCredential;
+import com.mqttsnet.thinglinks.mcp.manager.DefMcpCredentialManager;
+import com.mqttsnet.thinglinks.common.cache.tenant.system.McpCredentialIdentityCacheKeyBuilder;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserMcpResultVO;
 import com.mqttsnet.thinglinks.system.vo.query.tenant.DefUserPageQuery;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserDetailsResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserResultVO;
@@ -76,6 +85,8 @@ public class DefUserServiceImpl extends SuperCacheServiceImpl<DefUserManager, Lo
         implements DefUserService {
 
     private final AppendixService appendixService;
+    private final UserSessionService userSessions;
+    private final DefMcpCredentialManager credentialManager;
     private final DefUserTenantRelManager defUserTenantRelManager;
     private final SystemProperties systemProperties;
 
@@ -198,7 +209,13 @@ public class DefUserServiceImpl extends SuperCacheServiceImpl<DefUserManager, Lo
 
     @Override
     protected <UpdateVO> void updateAfter(UpdateVO updateVO, DefUser entity) {
+        onAccountStateChanged(List.of(entity.getId()), entity.getState());
         superManager.delUserCache(Collections.singletonList(entity));
+    }
+
+    @Override
+    protected <UpdateVO> void updateAllAfter(UpdateVO updateVO, DefUser entity) {
+        updateAfter(updateVO, entity);
     }
 
     private void setDefUser(DefUser defUser) {
@@ -254,12 +271,52 @@ public class DefUserServiceImpl extends SuperCacheServiceImpl<DefUserManager, Lo
     public Boolean updateState(Long id, Boolean state) {
         // 演示环境专用标识，用于WriteInterceptor拦截器判断演示环境需要禁止用户执行sql，若您无需搭建演示环境，可以删除下面一行代码
         ContextUtil.setStop();
-        return superManager.updateById(DefUser.builder().state(state).id(id).build());
+        boolean updated = superManager.updateById(DefUser.builder().state(state).id(id).build());
+        if (updated) {
+            onAccountStateChanged(List.of(id), state);
+        }
+        return updated;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeByIds(Collection<Long> ids) {
+        boolean removed = super.removeByIds(ids);
+        if (removed) {
+            onAccountStateChanged(ids, false);
+        }
+        return removed;
+    }
+
+    private void onAccountStateChanged(Collection<Long> userIds, Boolean state) {
+        if (state == null || userIds.isEmpty()) {
+            return;
+        }
+        var keys = credentialManager.list(Wraps.<DefMcpCredential>lbQ()
+                        .select(DefMcpCredential::getCredentialHash)
+                        .in(DefMcpCredential::getUserId, userIds)).stream()
+                .map(credential -> McpCredentialIdentityCacheKeyBuilder.builder(credential.getCredentialHash())).toList();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    if (!state) {
+                        userIds.forEach(userId -> userSessions.revokeUser(userId, false));
+                    }
+                } finally {
+                    if (!keys.isEmpty()) {
+                        cacheOps.del(keys);
+                    }
+                }
+            }
+        });
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean updateAvatar(DefUserAvatarUpdateVO data) {
+        ArgumentAssert.notNull(ContextUtil.getUserId(), "请先登录");
+        ArgumentAssert.equals(data.getId(), ContextUtil.getUserId(), "只能修改自己的个人信息");
         ArgumentAssert.isFalse(data.getAppendixAvatar() == null, "请上传或选择头像");
         boolean flag = appendixService.save(AppendixSaveVO.build(data.getId(), AppendixType.System.DEF__USER__AVATAR, data.getAppendixAvatar()));
         superManager.delCache(data.getId());
@@ -325,6 +382,8 @@ public class DefUserServiceImpl extends SuperCacheServiceImpl<DefUserManager, Lo
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean updateBaseInfo(DefUserBaseInfoUpdateVO data) {
+        ArgumentAssert.notNull(ContextUtil.getUserId(), "请先登录");
+        ArgumentAssert.equals(data.getId(), ContextUtil.getUserId(), "只能修改自己的个人信息");
         DefUser old = getById(data.getId());
         DefUser defUser = BeanUtil.toBean(data, DefUser.class);
 
@@ -444,4 +503,5 @@ public class DefUserServiceImpl extends SuperCacheServiceImpl<DefUserManager, Lo
             query.setIdCard(EncryptDecryptUtils.encrypt(query.getIdCard()));
         }
     }
+
 }

@@ -4,7 +4,9 @@ import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.msg.api.MsgApi;
 import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgPublishVO;
 import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgSendVO;
-import org.springframework.stereotype.Component;
+import com.mqttsnet.thinglinks.msg.vo.result.ExtendNoticeMcpResultVO;
+
+import java.util.List;
 
 /**
  * 熔断
@@ -12,7 +14,6 @@ import org.springframework.stereotype.Component;
  * @author zuihou
  * @date 2019/07/25
  */
-@Component
 public class MsgApiFallback implements MsgApi {
     @Override
     public R<Boolean> sendByTemplate(ExtendMsgSendVO data) {
@@ -21,6 +22,12 @@ public class MsgApiFallback implements MsgApi {
 
      @Override
     public R<Boolean> publish(ExtendMsgPublishVO data) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<List<ExtendNoticeMcpResultVO>> listNoticesByNorthbound(Long recipientId, Boolean isRead,
+                                                                   Boolean isHandle, Integer limit) {
         return R.timeout();
     }
 }

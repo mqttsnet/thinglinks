@@ -27,6 +27,11 @@
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-login-user-cloud-impl</artifactId>
             <version>${revision}</version>
         </dependency>
@@ -102,6 +107,11 @@
             <artifactId>jsoup</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-system-boot-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -110,6 +120,21 @@
         </filters>
 
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!--
+                          CityParserTest 是手动执行的地区数据导入工具，不是单元测试：它会拉起整个
+                          SystemServerApplication（依赖真实 Nacos 与数据库）、抓取外网行政区划数据到乡级、
+                          再 batchSave 真实写库，构建机上必然失败。需要更新地区数据时从 IDE 直接运行该类，
+                          IDE 不走 surefire 的 excludes。
+                        -->
+                        <exclude>**/areatest/CityParserTest.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

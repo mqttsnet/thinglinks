@@ -15,6 +15,12 @@
     <description>基础服务-启动模块</description>
 
     <dependencies>
+        <!-- ws 握手拦截器与集群路由装配 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-tenant-datasource-init</artifactId>
@@ -29,6 +35,11 @@
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-common-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
             <version>${revision}</version>
         </dependency>
 
@@ -57,12 +68,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
-            <exclusions>
-                <exclusion>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                    <groupId>org.springframework.boot</groupId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
@@ -106,6 +111,11 @@
             </exclusions>
         </dependency>
 
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-system-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
     </dependencies>
 
     <build>

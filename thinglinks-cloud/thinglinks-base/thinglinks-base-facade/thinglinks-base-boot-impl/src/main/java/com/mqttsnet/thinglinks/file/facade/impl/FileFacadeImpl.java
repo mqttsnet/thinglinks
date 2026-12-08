@@ -44,4 +44,9 @@ public class FileFacadeImpl implements FileFacade {
     public R<Map<Long, FileResultVO>> findInfoFromDefById(List<Long> ids) {
         return R.success(fileService.findByIds(ids));
     }
+
+    @Override
+    public R<Boolean> deleteByIds(List<Long> ids) {
+        return R.success(fileService.removeByIds(ids));
+    }
 }

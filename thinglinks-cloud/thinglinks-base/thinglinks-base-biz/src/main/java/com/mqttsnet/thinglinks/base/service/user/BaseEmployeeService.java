@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.base.service.SuperCacheService;
 import com.mqttsnet.thinglinks.base.entity.user.BaseEmployee;
+import com.mqttsnet.thinglinks.base.entity.user.BaseOrg;
+import com.mqttsnet.thinglinks.base.entity.user.BasePosition;
 import com.mqttsnet.thinglinks.base.vo.query.user.BaseEmployeePageQuery;
 import com.mqttsnet.thinglinks.base.vo.result.user.BaseEmployeeResultVO;
 import com.mqttsnet.thinglinks.base.vo.save.user.BaseEmployeeRoleRelSaveVO;
@@ -38,6 +40,25 @@ public interface BaseEmployeeService extends SuperCacheService<Long, BaseEmploye
      * @param employeeRoleSaveVO
      * @return
      */
+    /**
+     * 查询员工详情，含主单位、主部门、岗位与归属组织。
+     * 员工可以不属于任何组织（租户管理员通常如此），聚合项为空是常态。
+     */
+    EmployeeDetail findSelf(Long employeeId);
+
+    /**
+     * 员工详情聚合结果。
+     *
+     * @param employee 员工
+     * @param company  主单位，可为 null
+     * @param dept     主部门，可为 null
+     * @param position 岗位，可为 null
+     * @param orgNames 归属组织名称清单
+     */
+    record EmployeeDetail(BaseEmployee employee, BaseOrg company, BaseOrg dept,
+                          BasePosition position, java.util.List<String> orgNames) {
+    }
+
     List<Long> saveEmployeeRole(BaseEmployeeRoleRelSaveVO employeeRoleSaveVO);
 
     /**

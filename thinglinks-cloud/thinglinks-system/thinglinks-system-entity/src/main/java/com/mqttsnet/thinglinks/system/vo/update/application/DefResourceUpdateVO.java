@@ -167,6 +167,5 @@ public class DefResourceUpdateVO implements Serializable {
     @Size(max = 512, message = "元数据长度不能超过512")
     private String metaJson;
     @Schema(description = "资源关联的接口")
-    @Valid
-    private List<DefResourceApiSaveVO> resourceApiList;
+    private List<@Valid DefResourceApiSaveVO> resourceApiList;
 }

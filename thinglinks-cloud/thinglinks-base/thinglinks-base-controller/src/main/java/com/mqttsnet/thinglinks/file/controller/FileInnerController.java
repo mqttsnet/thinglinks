@@ -67,4 +67,10 @@ public class FileInnerController {
     }
 
 
+
+    @PostMapping(value = "/deleteById")
+    @Operation(summary = "按ID删除文件", description = "同时删除文件元数据与物理文件")
+    public R<Boolean> deleteById(@RequestBody List<Long> ids) {
+        return R.success(fileService.removeByIds(ids));
+    }
 }

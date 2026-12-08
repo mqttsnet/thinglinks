@@ -6,11 +6,12 @@
     <resultMap id="ResultVOResultMap" type="com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantResultVO"
                extends="BaseResultMap">
         <result column="is_default" jdbcType="BIT" property="isDefault"/>
+        <result column="employee_id" jdbcType="BIGINT" property="employeeId"/>
         <result column="employee_state" jdbcType="BIT" property="employeeState"/>
     </resultMap>
 
     <select id="listTenantByUserId" resultMap="ResultVOResultMap">
-        select t.*, utr.is_default, utr.state as employee_state
+        select t.*, utr.id as employee_id, utr.is_default, utr.state as employee_state
         from def_tenant t
                  left join def_user_tenant_rel utr on t.id = utr.tenant_id
         where utr.user_id = #{userId}

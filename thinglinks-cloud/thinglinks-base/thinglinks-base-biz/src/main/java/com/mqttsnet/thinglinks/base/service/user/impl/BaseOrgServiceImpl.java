@@ -126,7 +126,15 @@ public class BaseOrgServiceImpl extends SuperCacheServiceImpl<BaseOrgManager, Lo
 
     @Override
     public List<BaseOrgResultVO> list(BaseOrgPageQuery query) {
-        List<BaseOrg> list = superManager.list(Wraps.<BaseOrg>lbQ().like(BaseOrg::getName, query.getName()).eq(BaseOrg::getState, query.getState()).orderByAsc(BaseOrg::getSortValue));
+        // type / parentId / treeGrade 必须进条件：query 对象有这些字段，漏掉就会被静默忽略。
+        // 组织名未加密，like 是真的能筛
+        List<BaseOrg> list = superManager.list(Wraps.<BaseOrg>lbQ()
+                .like(BaseOrg::getName, query.getName())
+                .eq(BaseOrg::getType, query.getType())
+                .eq(BaseOrg::getParentId, query.getParentId())
+                .eq(BaseOrg::getTreeGrade, query.getTreeGrade())
+                .eq(BaseOrg::getState, query.getState())
+                .orderByAsc(BaseOrg::getSortValue));
         return BeanUtil.copyToList(list, BaseOrgResultVO.class);
     }
 

@@ -1,11 +1,11 @@
 package com.mqttsnet.thinglinks.system.facade.impl;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
-import com.mqttsnet.thinglinks.model.enumeration.system.DefTenantStatusEnum;
+import com.mqttsnet.thinglinks.system.converter.DefTenantMcpConverter;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefTenant;
 import com.mqttsnet.thinglinks.system.facade.DefTenantFacade;
 import com.mqttsnet.thinglinks.system.service.tenant.DefTenantService;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantMcpResultVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +23,11 @@ public class DefTenantFacadeImpl implements DefTenantFacade {
 
     @Override
     public R<List<DefTenant>> findAllTenant() {
-        return R.success(defTenantService.list(Wraps.<DefTenant>lbQ().eq(DefTenant::getStatus, DefTenantStatusEnum.NORMAL)));
+        return R.success(defTenantService.findNormalTenant());
+    }
+
+    @Override
+    public R<DefTenantMcpResultVO> findSelf(Long tenantId) {
+        return R.success(DefTenantMcpConverter.toSelf(defTenantService.getByIdCache(tenantId)));
     }
 }

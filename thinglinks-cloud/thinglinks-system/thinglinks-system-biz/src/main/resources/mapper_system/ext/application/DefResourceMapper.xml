@@ -25,6 +25,20 @@
         r.data_scope, r.custom_class, r.is_def
     </sql>
 
+    <select id="findActiveResourceIds" resultType="java.lang.Long">
+        SELECT DISTINCT tr.resource_id
+        FROM def_tenant_resource_rel tr
+        JOIN def_resource r ON r.id = tr.resource_id AND r.application_id = tr.application_id AND r.state = 1
+        JOIN def_tenant_application_rel app
+          ON app.tenant_id = tr.tenant_id AND app.application_id = tr.application_id
+        WHERE tr.tenant_id = #{tenantId}
+          AND (app.expiration_time IS NULL OR app.expiration_time > #{now})
+        <if test="applications != null and applications.size() > 0">
+          AND tr.application_id IN
+          <foreach collection="applications" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
+    </select>
+
     <delete id="deleteRoleResourceRelByResourceId" parameterType="map">
         delete from base_role_resource_rel where resource_id in
         <foreach close=")" collection="resourceIds" item="id" open="(" separator=",">

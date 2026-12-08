@@ -1,8 +1,10 @@
 package com.mqttsnet.thinglinks.msg.controller;
 
+import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.controller.SuperController;
 import com.mqttsnet.basic.base.request.PageParams;
-import com.mqttsnet.basic.context.ContextUtil;
+import com.mqttsnet.basic.boot.utils.WebUtils;
+import com.mqttsnet.thinglinks.oauth.support.OperationsAccess;
 import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.thinglinks.msg.entity.ExtendInterfaceLog;
@@ -17,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * <p>
@@ -37,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExtendInterfaceLogController extends SuperController<ExtendInterfaceLogService, Long, ExtendInterfaceLog, ExtendInterfaceLogSaveVO,
         ExtendInterfaceLogUpdateVO, ExtendInterfaceLogPageQuery, ExtendInterfaceLogResultVO> {
     private final EchoService echoService;
+    private final OperationsAccess operationsAccess;
 
     @Override
     public EchoService getEchoService() {
@@ -47,12 +52,20 @@ public class ExtendInterfaceLogController extends SuperController<ExtendInterfac
     public QueryWrap<ExtendInterfaceLog> handlerWrapper(ExtendInterfaceLog model, PageParams<ExtendInterfaceLogPageQuery> params) {
         QueryWrap<ExtendInterfaceLog> queryWrap = super.handlerWrapper(model, params);
         Long tenantId = params.getModel().getTenantId();
-        if (tenantId != null) {
-            ContextUtil.setTenantBasePoolName(tenantId);
-        }
+        operationsAccess.selectLogTenant(tenantId, "tenant:ops:interface:log");
         return queryWrap;
     }
 
+    /**
+     * 运维清理指定企业的日志：企业由 tenantId 参数指定。
+     * TenantId 请求头只代表当前登录的企业，网关不允许改成别的企业。
+     */
+    @Override
+    public R<Boolean> handlerDelete(List<Long> ids) {
+        String tenant = WebUtils.request().getParameter("tenantId");
+        if (tenant != null && !tenant.isBlank()) {
+            operationsAccess.selectLogTenant(Long.valueOf(tenant), "tenant:ops:interfaces:log:delete");
+        }
+        return R.successDef(true);
+    }
 }
-
-

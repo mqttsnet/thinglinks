@@ -5,6 +5,8 @@ import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.thinglinks.system.vo.save.tenant.DefTenantInitVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,8 @@ public class InitSystemContext {
      *
      * @param tenantConnect 链接参数
      */
+    // 建库 DDL 可能隐式提交连接，必须与持有企业审核状态行锁的事务使用不同连接。
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public boolean initData(DefTenantInitVO tenantConnect) {
         InitSystemStrategy initSystemStrategy = getInitSystemStrategy();
 

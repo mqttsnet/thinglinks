@@ -1,10 +1,9 @@
 package com.mqttsnet.thinglinks.system.vo.result.system;
 
-import cn.dev33.satoken.session.SaSession;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 在线用户
@@ -12,8 +11,11 @@ import java.time.LocalDateTime;
  * @since 2024/8/1 15:40
  */
 @Data
-@EqualsAndHashCode(callSuper = false)
-public class OnlineUsersResultVO extends SaSession {
+public class OnlineUsersResultVO {
+    private String id;
+    private Long loginId;
+    private long createTime;
+    private List<OnlineTokenResultVO> terminalList;
 
     /**
      * 用户名;大小写数字下划线

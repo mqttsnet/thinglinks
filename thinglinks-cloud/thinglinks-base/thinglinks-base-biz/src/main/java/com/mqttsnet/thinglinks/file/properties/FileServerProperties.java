@@ -11,7 +11,6 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
-import org.springframework.util.unit.DataSize;
 
 import java.io.File;
 import java.util.HashSet;
@@ -30,7 +29,6 @@ public class FileServerProperties {
     /**
      * 以下6个值，指定不同的默认上传存储策略
      * LOCAL: 本地存储
-     * FAST_DFS: FastDFS
      * MIN_IO: MinIO存储
      * QINIU_OSS：七牛oss
      * ALI_OSS：阿里云oss
@@ -52,16 +50,12 @@ public class FileServerProperties {
     private Set<String> publicBucket = new HashSet<>();
     /** 支持的文件后缀 */
     private String suffix;
-    /** 单个上传文件的容量上限 */
-    private DataSize maxUploadSize = DataSize.ofMegabytes(64);
 
     private Ali ali = new Ali();
     private QiNiu qiNiu = new QiNiu();
     private Huawei huawei = new Huawei();
     private MinIo minIo = new MinIo();
     private Local local = new Local();
-    private FastDfs fastDfs = new FastDfs();
-
     public boolean validSuffix(String name) {
         if (StrUtil.isEmpty(suffix)) {
             throw BizException.wrap("请配置文件名后缀白名单");
@@ -96,21 +90,6 @@ public class FileServerProperties {
     }
 
     @Data
-    public static class FastDfs {
-        /**
-         * 文件访问前缀
-         */
-        private String urlPrefix = "http://127.0.0.1:10000/";
-
-        public String getUrlPrefix() {
-            if (!urlPrefix.endsWith(StrPool.SLASH)) {
-                urlPrefix += StrPool.SLASH;
-            }
-            return urlPrefix;
-        }
-    }
-
-    @Data
     public static class Local {
         // 桶， 用于隔离文件存储位置
         private String bucket = "dev";
@@ -125,12 +104,11 @@ public class FileServerProperties {
          * 2. nginx代理：通常配置为nginx的访问地址， nginx需要单独配置
          *  - http://${nginx_ip}:${port}/${pathPatterns}                    # nginx_ip：nginx的ip   port：nginx的端口
          */
-        private String urlPrefix = "http://127.0.0.1:18764/file/";
+        private String urlPrefix = "https://static.mqttsnet.com/file/";
         /**
          * 文件存储路径
          */
-        private String storagePath = System.getProperty("user.home") + File.separator
-                + ".thinglinks" + File.separator + "files" + File.separator;
+        private String storagePath = "./data/files";
         /**
          * 内网通道前缀 主要用于解决文件下载时， 文件服务无法通过urlPrefix访问文件时，通过此参数转换
          */
@@ -210,7 +188,7 @@ public class FileServerProperties {
         /**
          * 访问域名
          */
-        private String domain = "";
+        private String domain = "qiniu.mqttsnet.com";
         private Boolean useHttps = false;
 
         /**
@@ -219,7 +197,7 @@ public class FileServerProperties {
         private Region zone = Region.z0;
         private String accessKey = "";
         private String secretKey = "";
-        private String bucket = "";
+        private String bucket = "mqttsnet_admin_cloud";
 
         /**
          * 默认 URL有效期 2小时, 单位秒

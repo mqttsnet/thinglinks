@@ -25,6 +25,18 @@
             <artifactId>thinglinks-file-sdk</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!-- 仅接口：MCP 凭证校验复用 oauth 的登录身份解析，实现由运行形态选择 boot-impl / cloud-impl -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-oauth-api</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-tenant-datasource-init</artifactId>
@@ -33,10 +45,6 @@
         <dependency>
             <groupId>com.mqttsnet.basic</groupId>
             <artifactId>thinglinks-echo-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.mqttsnet.basic</groupId>
-            <artifactId>thinglinks-rocketmq-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.basic</groupId>
@@ -55,12 +63,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
@@ -85,5 +87,14 @@
         </dependency>
 
     </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+              dependencies-parent 把 surefire 全局关掉了（skip + skipTests 都为 true），这里单独打开。
+              只开本模块而不是整个 thinglinks-system：server 模块下的测试要连真实环境。
+            -->
+        </plugins>
+    </build>
 
 </project>

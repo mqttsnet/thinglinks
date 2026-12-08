@@ -1,6 +1,5 @@
 package com.mqttsnet.thinglinks.base.controller.system;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mqttsnet.basic.annotation.log.WebLog;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.controller.SuperController;
@@ -20,8 +19,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,7 +39,7 @@ import java.time.LocalDateTime;
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping({"/baseLoginLog", "/anyone/baseLoginLog"})
+@RequestMapping("/baseLoginLog")
 @Tag(name = "登录日志")
 public class BaseLoginLogController extends SuperController<DefLoginLogService, Long, DefLoginLog, DefLoginLogSaveVO,
         DefLoginLogUpdateVO, DefLoginLogPageQuery, DefLoginLogResultVO> {
@@ -52,11 +49,6 @@ public class BaseLoginLogController extends SuperController<DefLoginLogService, 
     @Override
     public EchoService getEchoService() {
         return echoService;
-    }
-
-    @PostMapping(value = "/anyOnePage")
-    public R<IPage<DefLoginLogResultVO>> anyOnePage(@RequestBody PageParams<DefLoginLogPageQuery> params) {
-        return super.page(params);
     }
 
     /**

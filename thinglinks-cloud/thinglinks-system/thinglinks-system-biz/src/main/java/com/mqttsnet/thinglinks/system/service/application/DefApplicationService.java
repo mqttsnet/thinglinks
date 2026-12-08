@@ -4,6 +4,7 @@ import com.mqttsnet.basic.base.service.SuperCacheService;
 import com.mqttsnet.thinglinks.system.entity.application.DefApplication;
 import com.mqttsnet.thinglinks.system.vo.result.application.ApplicationResourceResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.application.DefApplicationResultVO;
+import com.mqttsnet.thinglinks.system.vo.result.application.DefApplicationMcpResultVO;
 
 import java.util.List;
 
@@ -24,6 +25,8 @@ public interface DefApplicationService extends SuperCacheService<Long, DefApplic
      * @return
      */
     List<Long> findApplicationByEmployeeId(Long employeeId);
+
+    boolean hasActiveGrant(Long tenantId, Long applicationId);
 
     /**
      * id!=null：排除此id，检测name是否重复
@@ -66,6 +69,7 @@ public interface DefApplicationService extends SuperCacheService<Long, DefApplic
      * @return
      */
     List<DefApplicationResultVO> findMyApplication(Long tenantId, String name);
+
 
     /**
      * 查询推荐应用

@@ -5,7 +5,6 @@ import com.mqttsnet.thinglinks.msg.glue.impl.SpringGlueFactory;
 import com.mqttsnet.thinglinks.msg.strategy.MsgStrategy;
 import groovy.lang.Binding;
 import groovy.lang.GroovyClassLoader;
-import groovy.transform.TimedInterrupt;
 import org.codehaus.groovy.ast.ClassCodeVisitorSupport;
 import org.codehaus.groovy.ast.ClassNode;
 import org.codehaus.groovy.ast.expr.ClassExpression;
@@ -23,12 +22,12 @@ import org.codehaus.groovy.runtime.InvokerHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.xml.bind.DatatypeConverter;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -143,16 +142,24 @@ public class GlueFactory {
      * 引用/构造与方法指针；配合 {@link #assertSourceAllowed(String)} 的编译期 AST 转换源码预扫描，
      * 阻断通知策略脚本执行 OS 命令、反射、文件、类加载等 RCE；正常的消息渲染/取值脚本不受影响。
      */
-    /** 脚本执行超时上限（秒）：安全保险，防 while(true) 等 CPU 死循环拖死线程。 */
+    /**
+     * 脚本执行超时上限（秒）。当前未生效——超时保险随 Groovy 5 升级暂时移除，详见 secureConfiguration()
+     * 中的「已知缺口」说明。此常量保留，供后续补回超时机制时沿用原阈值。
+     */
+    @SuppressWarnings("unused")
     private static final long SCRIPT_TIMEOUT_SECONDS = 5L;
 
     private static CompilerConfiguration secureConfiguration() {
         CompilerConfiguration config = new CompilerConfiguration();
         config.addCompilationCustomizers(new SecurityCustomizer());
-        // 执行超时保险：@TimedInterrupt 编译期给所有循环/方法插入超时检查，纯 CPU 死循环也能超时抛
-        // TimeoutException（由编译器注入，不受"脚本源码 AST 注解预扫描"限制）。
-        config.addCompilationCustomizers(new ASTTransformationCustomizer(
-                Collections.singletonMap("value", SCRIPT_TIMEOUT_SECONDS), TimedInterrupt.class));
+        // 【已知缺口 · 待补】脚本执行超时保险当前缺失。
+        // 原实现用 @TimedInterrupt 在编译期给所有循环/方法注入超时检查，可打断纯 CPU 死循环。
+        // 升级 Groovy 5 后该用法失效：ASTTransformationCustomizer 内部以 Groovy 元编程反射定位转换器，
+        // 四种写法均报错——(Map,Class) 抛 MissingPropertyException: classLoader；
+        // (Map,Class,ClassLoader) 抛 MissingMethodException: TimedInterrupt.getAnnotation()；
+        // (Map,Class,String) 同第一种；(Map,ASTTransformation) 抛 MissingPropertyException: class。
+        // 影响：脚本中的 while(true) 等纯 CPU 死循环不再被自动打断，会占住执行线程。
+        // 下方 SecurityCustomizer 的 RCE 沙箱不受影响，仍然生效。
         return config;
     }
 
@@ -245,7 +252,7 @@ public class GlueFactory {
     private static String sha256Hex(String input) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         byte[] digest = md.digest(input.getBytes(StandardCharsets.UTF_8));
-        return DatatypeConverter.printHexBinary(digest).toLowerCase();
+        return HexFormat.of().formatHex(digest);
     }
 
     /**

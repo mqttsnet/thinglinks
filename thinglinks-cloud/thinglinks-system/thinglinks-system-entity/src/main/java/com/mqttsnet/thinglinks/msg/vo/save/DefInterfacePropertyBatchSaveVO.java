@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
@@ -33,13 +34,10 @@ import java.util.List;
 @Schema(title = "DefInterfacePropertyBatchSaveVO", description = "接口属性")
 public class DefInterfacePropertyBatchSaveVO implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
-    @Valid
-    private List<DefInterfacePropertySaveVO> insertRecords;
-    @Valid
-    private List<DefInterfacePropertyUpdateVO> updateRecords;
-    @Valid
-    private List<DefInterfacePropertyUpdateVO> removeRecords;
-    @Valid
-    private List<DefInterfacePropertyUpdateVO> pendingRecords;
+    private List<@Valid DefInterfacePropertySaveVO> insertRecords;
+    private List<@Valid DefInterfacePropertyUpdateVO> updateRecords;
+    private List<@Valid DefInterfacePropertyUpdateVO> removeRecords;
+    private List<@Valid DefInterfacePropertyUpdateVO> pendingRecords;
 }

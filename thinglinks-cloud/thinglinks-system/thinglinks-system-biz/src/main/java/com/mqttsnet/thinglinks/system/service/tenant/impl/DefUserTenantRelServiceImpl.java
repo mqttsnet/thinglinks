@@ -1,5 +1,7 @@
 package com.mqttsnet.thinglinks.system.service.tenant.impl;
 
+import java.util.Collection;
+import com.mqttsnet.thinglinks.common.utils.UserSessionVersion;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.basic.base.service.impl.SuperCacheServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
@@ -34,6 +36,30 @@ import java.util.List;
 @Transactional(readOnly = true)
 @DS(DsConstant.DEFAULTS)
 public class DefUserTenantRelServiceImpl extends SuperCacheServiceImpl<DefUserTenantRelManager, Long, DefUserTenantRel> implements DefUserTenantRelService {
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeByIds(Collection<Long> ids) {
+        boolean removed = super.removeByIds(ids);
+        if (removed) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(ids);
+        }
+        return removed;
+    }
+
+    @Override
+    protected <UpdateVO> void updateAfter(UpdateVO updateVO, DefUserTenantRel relation) {
+        if (Boolean.FALSE.equals(relation.getState())) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(List.of(relation.getId()));
+        }
+    }
+
+    @Override
+    protected <UpdateVO> void updateAllAfter(UpdateVO updateVO, DefUserTenantRel relation) {
+        if (!Boolean.TRUE.equals(relation.getState())) {
+            UserSessionVersion.invalidateEmployeesAfterCommit(List.of(relation.getId()));
+        }
+    }
+
     @Override
     public List<DefUserTenantRelResultVO> listEmployeeByUserId(Long userId) {
         return superManager.listEmployeeByUserId(userId);

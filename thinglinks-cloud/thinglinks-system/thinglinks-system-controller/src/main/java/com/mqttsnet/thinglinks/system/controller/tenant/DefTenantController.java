@@ -3,9 +3,9 @@ package com.mqttsnet.thinglinks.system.controller.tenant;
 import com.mqttsnet.basic.annotation.log.WebLog;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.controller.SuperCacheController;
-import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.thinglinks.model.enumeration.system.DefTenantStatusEnum;
+import com.mqttsnet.thinglinks.oauth.support.OperationsAccess;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefTenant;
 import com.mqttsnet.thinglinks.system.service.tenant.DefTenantService;
 import com.mqttsnet.thinglinks.system.vo.query.tenant.DefTenantPageQuery;
@@ -50,6 +50,7 @@ public class DefTenantController extends SuperCacheController<DefTenantService, 
         DefTenantUpdateVO, DefTenantPageQuery, DefTenantResultVO> {
 
     private final EchoService echoService;
+    private final OperationsAccess operationsAccess;
 
     @Override
     public EchoService getEchoService() {
@@ -60,7 +61,7 @@ public class DefTenantController extends SuperCacheController<DefTenantService, 
     @GetMapping("/all")
     @WebLog("查询所有企业")
     public R<List<DefTenant>> list() {
-        return success(superService.list(Wraps.<DefTenant>lbQ().eq(DefTenant::getStatus, DefTenantStatusEnum.NORMAL)));
+        return success(superService.findNormalTenant());
     }
 
     @Operation(summary = "检测租户是否存在", description = "检测租户是否存在")
@@ -91,6 +92,8 @@ public class DefTenantController extends SuperCacheController<DefTenantService, 
     public R<Boolean> updateStatus(@NotNull(message = "请修改正确的企业") @RequestParam Long id,
                                    @RequestParam @NotNull(message = "请传递状态值") String status,
                                    @RequestParam(required = false) String reviewComments) {
+        operationsAccess.require(DefTenantStatusEnum.NORMAL.eq(status)
+                ? "tenant:tenant:tenant:initDataSource" : "tenant:tenant:tenant:toExamine");
         return success(superService.updateStatus(id, status, reviewComments));
     }
 
@@ -109,6 +112,7 @@ public class DefTenantController extends SuperCacheController<DefTenantService, 
     @PostMapping("/initData")
     @WebLog("连接数据源")
     public R<Boolean> initData(@Validated @RequestBody DefTenantInitVO tenantConnect) {
+        operationsAccess.require("tenant:tenant:tenant:initData");
         return success(superService.initData(tenantConnect));
     }
 

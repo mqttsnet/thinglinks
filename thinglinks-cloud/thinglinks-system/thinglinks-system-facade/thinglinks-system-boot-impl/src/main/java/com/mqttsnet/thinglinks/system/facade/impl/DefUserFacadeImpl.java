@@ -2,6 +2,7 @@ package com.mqttsnet.thinglinks.system.facade.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.mqttsnet.basic.base.R;
+import com.mqttsnet.thinglinks.system.converter.DefUserMcpConverter;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.thinglinks.model.constant.EchoApi;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefUser;
@@ -9,6 +10,7 @@ import com.mqttsnet.thinglinks.system.facade.DefUserFacade;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserService;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserDetailsResultVO;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserResultVO;
+import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserMcpResultVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -50,5 +52,10 @@ public class DefUserFacadeImpl implements DefUserFacade {
         }
         List<DefUser> entities = defUserService.listByIds(ids.stream().distinct().collect(Collectors.toList()));
         return R.success(BeanPlusUtil.toBeanList(entities, DefUserResultVO.class));
+    }
+
+    @Override
+    public R<DefUserMcpResultVO> findSelf(Long userId) {
+        return R.success(DefUserMcpConverter.toSelf(defUserService.getByIdCache(userId)));
     }
 }

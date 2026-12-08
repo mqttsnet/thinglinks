@@ -2,16 +2,15 @@ package com.mqttsnet.thinglinks.file.api;
 
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
 import com.mqttsnet.thinglinks.file.enumeration.FileStorageType;
 import com.mqttsnet.thinglinks.file.vo.result.FileResultVO;
-import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 import java.util.Map;
@@ -22,11 +21,11 @@ import java.util.Map;
  * @author zuihou
  * @date 2019/06/21
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.base-server:thinglinks-base-server}")
+@HttpExchange
 public interface FileApi {
 
     /**
-     * 通过feign-form 实现文件 跨服务上传
+     * 通过 multipart 实现文件跨服务上传
      *
      * @param file        文件
      * @param bizType     业务类型
@@ -34,7 +33,7 @@ public interface FileApi {
      * @param storageType 存储类型
      * @return 文件信息
      */
-    @PostMapping(value = "/anyone/file/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostExchange(value = "/anyone/file/upload", contentType = MediaType.MULTIPART_FORM_DATA_VALUE)
     R<FileResultVO> upload(
             @RequestPart(value = "file") MultipartFile file,
             @RequestParam(value = "bizType") String bizType,
@@ -47,7 +46,7 @@ public interface FileApi {
      *
      * @param ids 文件id
      */
-    @PostMapping(value = "/inner/file/findUrlById")
+    @PostExchange("/inner/file/findUrlById")
     R<Map<Long, String>> findUrlFromDefById(@RequestBody List<Long> ids);
 
     /**
@@ -56,6 +55,9 @@ public interface FileApi {
      *
      * @param ids 文件id列表
      */
-    @PostMapping(value = "/inner/file/findInfoById")
+    @PostExchange("/inner/file/findInfoById")
     R<Map<Long, FileResultVO>> findInfoFromDefById(@RequestBody List<Long> ids);
+
+    @PostExchange("/inner/file/deleteById")
+    R<Boolean> deleteByIds(@RequestBody List<Long> ids);
 }

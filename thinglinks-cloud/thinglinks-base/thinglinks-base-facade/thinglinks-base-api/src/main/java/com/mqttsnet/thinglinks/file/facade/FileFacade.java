@@ -44,4 +44,12 @@ public interface FileFacade {
      * @return {@link R<Map<Long,FileResultVO>>} 文件id对应的文件信息
      */
     R<Map<Long, FileResultVO>> findInfoFromDefById(List<Long> ids);
+
+    /**
+     * 按ID删除文件（同时删除元数据与物理文件）。
+     *
+     * @param ids 文件ID集合
+     * @return 是否删除成功
+     */
+    R<Boolean> deleteByIds(List<Long> ids);
 }

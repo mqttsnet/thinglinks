@@ -200,4 +200,25 @@ public class BaseRoleServiceImpl extends SuperCacheServiceImpl<BaseRoleManager, 
         List<BaseRole> list = superManager.findRoleByEmployeeId(employeeId);
         return list.stream().map(BaseRole::getCode).toList();
     }
+
+    @Override
+    public List<Long> findRoleIdByResourceIds(Collection<Long> resourceIdList) {
+        return superManager.listRoleIdByResourceIds(resourceIdList);
+    }
+
+    @Override
+    public BaseRole findRoleByCode(String code) {
+        return StrUtil.isBlank(code) ? null : superManager.getRoleByCode(code);
+    }
+
+    @Override
+    public List<Long> findEmployeeIdByRoleIds(Collection<Long> roleIdList) {
+        if (CollUtil.isEmpty(roleIdList)) {
+            return List.of();
+        }
+        return superManager.listEmployeeIdByRoleId(List.copyOf(roleIdList)).stream()
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+    }
 }

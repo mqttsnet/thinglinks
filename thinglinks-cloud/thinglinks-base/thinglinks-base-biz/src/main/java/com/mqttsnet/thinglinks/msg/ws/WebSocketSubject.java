@@ -4,20 +4,22 @@ package com.mqttsnet.thinglinks.msg.ws;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import cn.hutool.core.map.MapUtil;
 import com.mqttsnet.basic.jackson.JsonUtil;
-import com.mqttsnet.basic.utils.ArgumentAssert;
-import jakarta.websocket.Session;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 站内信 WebSocket 会话表(按 principal 聚合该用户的所有 ws session)。
+ * 站内信 WebSocket 会话表(按 principal 聚合该用户在本节点的所有 ws session)。
  *
- * <p>直接持有 {@link Session} 列表:{@link #notify} 遍历推送。
+ * <p>直接持有 {@link WebSocketSession} 列表:{@link #notify} 遍历推送。
  * 同一 principal(用户)多端登录时 sessions 内可能多个,推送时全发。
+ *
+ * <p>只覆盖本进程内的连接。集群下同一用户可能连在别的节点上,跨节点投递由
+ * {@link WebSocketSubjectHolder} 负责,本类不感知集群。
  *
  * @author mqttsnet
  * @date 2021/8/5 14:59
@@ -33,9 +35,9 @@ public class WebSocketSubject {
     /**
      * 本 subject(同 principal)持有的所有 ws session。
      */
-    private final List<Session> sessions = new CopyOnWriteArrayList<>();
+    private final List<WebSocketSession> sessions = new CopyOnWriteArrayList<>();
 
-    private WebSocketSubject(String principal) {
+    WebSocketSubject(String principal) {
         this.principal = principal;
     }
 
@@ -44,21 +46,28 @@ public class WebSocketSubject {
     }
 
     /**
-     * 注册 session ── @OnOpen 时调用。
+     * 注册 session ── 连接建立时调用。
      */
-    public void registerSession(Session session) {
+    public void registerSession(WebSocketSession session) {
         if (session != null) {
             sessions.add(session);
         }
     }
 
     /**
-     * 注销 session ── @OnClose 时调用。
+     * 注销 session ── 连接关闭时调用。
      */
-    public void unregisterSession(Session session) {
+    public void unregisterSession(WebSocketSession session) {
         if (session != null) {
             sessions.remove(session);
         }
+    }
+
+    /**
+     * 本节点是否已无该 principal 的连接。为空时可从会话表摘除并注销集群注册项。
+     */
+    public boolean isEmpty() {
+        return sessions.isEmpty();
     }
 
     /**
@@ -77,35 +86,20 @@ public class WebSocketSubject {
         map.put("type", type);
         map.put("data", data);
         String json = JsonUtil.toJson(map);
-        for (Session s : sessions) {
+        TextMessage message = new TextMessage(json);
+        for (WebSocketSession s : sessions) {
             if (s == null || !s.isOpen()) {
                 continue;
             }
             try {
-                s.getBasicRemote().sendText(json);
+                // WebSocketSession 并非线程安全，同一连接的并发发送需串行化
+                synchronized (s) {
+                    s.sendMessage(message);
+                }
             } catch (IOException e) {
                 // 站内信为 best-effort 提醒(客户端也会主动拉取),单个 session 发送失败不影响其它
                 log.warn("[ws-msg] sendText failed sessionId={} cause={}", s.getId(), e.getMessage());
             }
-        }
-    }
-
-    public static class Holder {
-        private static final Map<String, WebSocketSubject> SUBJECTS = new ConcurrentHashMap<>();
-
-        public static Map<String, WebSocketSubject> getSubject() {
-            return SUBJECTS;
-        }
-
-        public static WebSocketSubject getSubject(Object principal) {
-            ArgumentAssert.notNull(principal, "principal 不能为空");
-            if (SUBJECTS.containsKey(principal.toString())) {
-                return SUBJECTS.get(principal.toString());
-            }
-
-            WebSocketSubject subject = new WebSocketSubject(principal.toString());
-            SUBJECTS.put(principal.toString(), subject);
-            return subject;
         }
     }
 

@@ -332,12 +332,16 @@ public class BaseEmployeeBiz {
     }
 
     @GlobalTransactional
-    public Boolean toExamineTenantAndBindUser(DefTenantBindUserVO param) {
-        DefTenant defTenant = defTenantService.getById(param.getTenantId());
+    public Boolean toExamineTenantAndBindUser(Long tenantId, String reviewComments) {
+        DefTenant defTenant = defTenantService.getById(tenantId);
         ArgumentAssert.notNull(defTenant, "你要审核的租户不存在");
 
-        defTenantService.updateStatus(param.getTenantId(), DefTenantStatusEnum.AGREED.getCode(), param.getReviewComments());
-        param.setUserIdList(Collections.singletonList(defTenant.getCreatedBy()));
-        return bindUser(param);
+        ArgumentAssert.notNull(defTenant.getCreatedBy(), "企业申请缺少申请人");
+        ArgumentAssert.isTrue(defTenantService.updateStatus(tenantId, DefTenantStatusEnum.AGREED.getCode(), reviewComments),
+                "企业申请状态已变更，请刷新后重试");
+        var binding = DefTenantBindUserVO.builder().tenantId(tenantId).isBind(true)
+                .userIdList(Collections.singletonList(defTenant.getCreatedBy())).build();
+        ArgumentAssert.isTrue(bindUser(binding), "绑定企业申请人为管理员失败");
+        return true;
     }
 }
