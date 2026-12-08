@@ -3,7 +3,7 @@ package com.gitee.sop.gateway.service.impl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONWriter;
 import com.alibaba.fastjson2.filter.SimplePropertyPreFilter;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import com.gitee.sop.gateway.service.Serde;
 import com.gitee.sop.gateway.util.XmlUtil;
 import jakarta.annotation.PostConstruct;
@@ -40,7 +40,7 @@ public class SerdeImpl implements Serde {
     public String toXml(Object object) {
         try {
             return XmlUtil.toXml(object);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }

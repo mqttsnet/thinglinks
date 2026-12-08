@@ -1,10 +1,11 @@
 package com.mqttsnet.thinglinks.gateway.config;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.json.JsonReadFeature;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.json.JsonReadFeature;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
 import com.mqttsnet.basic.converter.String2DateConverter;
 import com.mqttsnet.basic.converter.String2LocalDateConverter;
 import com.mqttsnet.basic.converter.String2LocalDateTimeConverter;
@@ -23,7 +24,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
@@ -88,34 +89,37 @@ public class GatewayWebConfig {
      * @return 全局 ObjectMapper
      */
     @Bean
-    @Primary
     @ConditionalOnClass(ObjectMapper.class)
-    @ConditionalOnMissingBean
-    public ObjectMapper jacksonObjectMapper(Jackson2ObjectMapperBuilder builder) {
-        ObjectMapper objectMapper = builder.createXmlMapper(false).build();
-        objectMapper
-                .setLocale(Locale.CHINA)
+    // 网关同时引入 thinglinks-common-config，其 WebConfiguration(extends BaseConfig) 也提供同名 Bean，
+    // 按 Bean 名去重避免重复定义导致启动失败。
+    @ConditionalOnMissingBean(name = "thinglinksJsonMapperBuilderCustomizer")
+    public JsonMapperBuilderCustomizer thinglinksJsonMapperBuilderCustomizer() {
+        // Jackson 3 的 ObjectMapper 不可变，全局定制由 Boot 的 JsonMapper.Builder 承载，
+        // 由 JacksonAutoConfiguration 应用到主 ObjectMapper 上，配置项与升级前逐条一致。
+        return builder -> builder
+                .defaultLocale(Locale.CHINA)
                 //去掉默认的时间戳格式
-                .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
+                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 // 时区
-                .setTimeZone(TimeZone.getTimeZone(ZoneId.systemDefault()))
+                .defaultTimeZone(TimeZone.getTimeZone(ZoneId.systemDefault()))
                 //Date参数日期格式
-                .setDateFormat(new SimpleDateFormat(DEFAULT_DATE_TIME_FORMAT, Locale.CHINA))
+                .defaultDateFormat(new SimpleDateFormat(DEFAULT_DATE_TIME_FORMAT, Locale.CHINA))
 
                 //该特性决定parser是否允许JSON字符串包含非引号控制字符（值小于32的ASCII字符，包含制表符和换行符）。 如果该属性关闭，则如果遇到这些字符，则会抛出异常。JSON标准说明书要求所有控制符必须使用引号，因此这是一个非标准的特性
-                .configure(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS.mappedFeature(), true)
+                .enable(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS)
                 // 忽略不能转义的字符
-                .configure(JsonReadFeature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER.mappedFeature(), true)
+                .enable(JsonReadFeature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER)
                 //在使用spring boot + jpa/hibernate，如果实体字段上加有FetchType.LAZY，并使用jackson序列化为json串时，会遇到SerializationFeature.FAIL_ON_EMPTY_BEANS异常
-                .configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false)
+                .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
                 //忽略未知字段
-                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 //单引号处理
-                .configure(JsonParser.Feature.ALLOW_SINGLE_QUOTES, true);
-        // 注册自定义模块
-        objectMapper.registerModule(new LampJacksonModule()).findAndRegisterModules();
-
-        return objectMapper;
+                .enable(JsonReadFeature.ALLOW_SINGLE_QUOTES)
+                // 注册自定义模块。顺序有意为之：先自动发现再注册本项目模块，
+                // Jackson 中后注册者覆盖先注册者的同类型序列化器，
+                // 保证 Long/BigDecimal→String、日期格式等约定优先于 SPI 发现的模块。
+                .findAndAddModules()
+                .addModule(new LampJacksonModule());
     }
 
     /**

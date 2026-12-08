@@ -9,8 +9,10 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.io.Serializable;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 字典实现
@@ -26,6 +28,8 @@ public class DictFacadeImpl implements DictFacade {
 
     @Override
     public Map<Serializable, Object> findByIds(Set<Serializable> ids) {
-        return dictApi.findByIds(ids);
+        return dictApi.findByIds(ids.stream()
+                .map(String::valueOf)
+                .collect(Collectors.toCollection(LinkedHashSet::new)));
     }
 }

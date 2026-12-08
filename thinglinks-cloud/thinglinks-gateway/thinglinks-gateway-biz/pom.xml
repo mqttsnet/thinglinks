@@ -16,38 +16,37 @@
 
 
     <dependencies>
+        <!--
+          鉴权取数走契约 + 远程实现，网关不再引 oauth-biz。
+          引 biz 会把 base-biz / system-biz / mybatis / 多数据源整条链拖进网关进程，
+          再靠 exclusions 一条条排掉 servlet 栈；那些排除随之一并去掉。
+        -->
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
-            <artifactId>thinglinks-oauth-biz</artifactId>
+            <artifactId>thinglinks-oauth-api</artifactId>
             <version>${revision}</version>
-            <exclusions>
-                <exclusion>
-                    <artifactId>spring-webmvc</artifactId>
-                    <groupId>org.springframework</groupId>
-                </exclusion>
-                <exclusion>
-                    <artifactId>thinglinks-validator-starter</artifactId>
-                    <groupId>com.mqttsnet.basic</groupId>
-                </exclusion>
-                <exclusion>
-                    <artifactId>sa-token-spring-boot3-starter</artifactId>
-                    <groupId>cn.dev33</groupId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.mqttsnet.basic</groupId>
-                    <artifactId>thinglinks-mvc</artifactId>
-                </exclusion>
-                <exclusion>
-                    <artifactId>thinglinks-mq-starter</artifactId>
-                    <groupId>com.mqttsnet.basic</groupId>
-                </exclusion>
-            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-oauth-cloud-impl</artifactId>
+            <version>${revision}</version>
         </dependency>
 
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-model</artifactId>
             <version>${revision}</version>
+        </dependency>
+
+        <!-- 鉴权结果本地缓存 -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+        <!-- Sa-Token StpInterface 实现与 token session 读取 -->
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-core</artifactId>
         </dependency>
 
         <dependency>

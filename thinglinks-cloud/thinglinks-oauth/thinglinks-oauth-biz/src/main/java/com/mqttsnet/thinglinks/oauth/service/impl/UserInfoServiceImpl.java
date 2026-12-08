@@ -21,15 +21,18 @@ import com.mqttsnet.thinglinks.oauth.vo.param.RegisterByMobileVO;
 import com.mqttsnet.thinglinks.oauth.vo.result.OrgResultVO;
 import com.mqttsnet.thinglinks.oauth.vo.result.TenantResultVO;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefUser;
-import com.mqttsnet.thinglinks.system.entity.tenant.DefUserTenantRel;
 import com.mqttsnet.thinglinks.system.service.tenant.DefTenantService;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserService;
-import com.mqttsnet.thinglinks.system.service.tenant.DefUserTenantRelService;
 import com.mqttsnet.thinglinks.system.vo.result.tenant.DefTenantResultVO;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * @author mqttsnet
@@ -42,7 +45,6 @@ import java.util.List;
 public class UserInfoServiceImpl implements UserInfoService {
     protected final BaseEmployeeService baseEmployeeService;
     protected final BaseOrgService baseOrgService;
-    protected final DefUserTenantRelService defUserTenantRelService;
     protected final DefUserService defUserService;
     protected final DefTenantService defTenantService;
     protected final CacheOps cacheOps;
@@ -60,30 +62,29 @@ public class UserInfoServiceImpl implements UserInfoService {
 
         List<TenantResultVO> tenantList = BeanPlusUtil.toBeanList(defTenantList, TenantResultVO.class);
 
+        BaseEmployee baseEmployee = null;
+        for (TenantResultVO tenant : tenantList) {
+            boolean activeMembership = active(tenant);
+            BaseEmployee profile = activeMembership ? activeProfile(tenant, userId) : null;
+            if (activeMembership && profile == null) {
+                tenant.setEmployeeState(false);
+            } else if (tenant.getId().equals(tenantId)) {
+                baseEmployee = profile;
+            }
+            if (tenantId != null) {
+                tenant.setOrgList(profile == null ? List.of()
+                        : inTenant(tenant.getId(), () -> baseOrgService.findOrgByEmployeeId(tenant.getEmployeeId())));
+            }
+        }
         if (tenantId == null) {
             return OrgResultVO.builder().tenantList(tenantList).build();
         }
-
-        if (tenantList.stream().noneMatch(item -> item.getId().equals(tenantId))) {
-            throw BizException.wrap("请选择正确的企业");
-        }
-
-        ContextUtil.setTenantBasePoolName(tenantId);
-        DefUserTenantRel defUserTenantRel = defUserTenantRelService.getEmployeeByTenantAndUser(tenantId, userId);
-        ArgumentAssert.notNull(defUserTenantRel, "用户不属于该企业");
-        BaseEmployee baseEmployee = baseEmployeeService.getByIdCache(defUserTenantRel.getId());
-        ArgumentAssert.notNull(baseEmployee, "用户不属于该企业");
-
-        for (TenantResultVO tenant : tenantList) {
-            ContextUtil.setTenantId(tenant.getId());
-            List<BaseOrg> orgList = baseOrgService.findOrgByEmployeeId(tenant.getEmployeeId());
-            tenant.setOrgList(orgList);
-        }
+        ArgumentAssert.notNull(baseEmployee, "请选择有效的企业");
 
         // 上次登录的单位
-        Long currentCompanyId = companyId != null ? companyId : baseEmployee.getLastCompanyId();
+        Long currentCompanyId = tenantId.equals(ContextUtil.getTenantId()) ? companyId : baseEmployee.getLastCompanyId();
         // 上次登录的部门
-        Long currentDeptId = deptId != null ? deptId : baseEmployee.getLastDeptId();
+        Long currentDeptId = tenantId.equals(ContextUtil.getTenantId()) ? deptId : baseEmployee.getLastDeptId();
         return OrgResultVO.builder()
                 .tenantList(tenantList)
                 .employeeId(baseEmployee.getId())
@@ -92,9 +93,45 @@ public class UserInfoServiceImpl implements UserInfoService {
     }
 
     @Override
-    public List<BaseOrg> findDeptByCompany(Long tenantId, Long companyId, Long employeeId) {
-        ContextUtil.setTenantBasePoolName(tenantId);
-        return baseOrgService.findDeptByEmployeeId(employeeId, companyId);
+    public List<BaseOrg> findDeptByCompany(Long tenantId, Long companyId) {
+        // 员工取当前登录用户在该企业下的身份，不接受前端指定，否则可以查看任意企业任意员工的部门
+        Long userId = ContextUtil.getUserId();
+        DefTenantResultVO tenant = requireMembership(tenantId, defTenantService.listTenantByUserId(userId));
+        ArgumentAssert.notNull(activeProfile(tenant, userId), "请选择有效的企业");
+        return inTenant(tenantId, () -> baseOrgService.findDeptByEmployeeId(tenant.getEmployeeId(), companyId));
+    }
+
+    private DefTenantResultVO requireMembership(Long tenantId, List<DefTenantResultVO> tenants) {
+        return tenants.stream().filter(tenant -> tenant.getId().equals(tenantId) && active(tenant))
+                .findFirst().orElseThrow(() -> BizException.wrap("请选择有效的企业"));
+    }
+
+    private BaseEmployee activeProfile(DefTenantResultVO tenant, Long userId) {
+        BaseEmployee profile = inTenant(tenant.getId(), () -> baseEmployeeService.getById(tenant.getEmployeeId()));
+        return profile != null && Boolean.TRUE.equals(profile.getState()) && userId.equals(profile.getUserId()) ? profile : null;
+    }
+
+    private boolean active(DefTenantResultVO tenant) {
+        return tenant.getEmployeeId() != null && Boolean.TRUE.equals(tenant.getEmployeeState())
+                && Boolean.TRUE.equals(tenant.getState())
+                && (tenant.getExpirationTime() == null || tenant.getExpirationTime().isAfter(LocalDateTime.now()));
+    }
+
+    private <T> T inTenant(Long tenantId, Supplier<T> query) {
+        Map<String, String> context = ContextUtil.getLocalMap();
+        Map<String, String> mdc = MDC.getCopyOfContextMap();
+        try {
+            ContextUtil.setLocalMap(new HashMap<>(context));
+            ContextUtil.setTenantId(tenantId);
+            return query.get();
+        } finally {
+            ContextUtil.setLocalMap(context);
+            if (mdc == null) {
+                MDC.clear();
+            } else {
+                MDC.setContextMap(mdc);
+            }
+        }
     }
 
     @Override

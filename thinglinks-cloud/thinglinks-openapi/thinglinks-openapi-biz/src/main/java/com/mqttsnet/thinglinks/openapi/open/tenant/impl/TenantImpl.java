@@ -3,7 +3,7 @@ package com.mqttsnet.thinglinks.openapi.open.tenant.impl;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 
 import com.gitee.sop.support.context.OpenContext;
 import com.gitee.sop.support.dto.CommonFileData;

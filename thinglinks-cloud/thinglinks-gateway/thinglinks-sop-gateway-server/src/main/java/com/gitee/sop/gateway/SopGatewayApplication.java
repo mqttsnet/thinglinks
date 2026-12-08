@@ -16,6 +16,8 @@ import java.net.UnknownHostException;
 public class SopGatewayApplication {
 
     public static void main(String[] args) throws UnknownHostException {
+        // Dubbo 3.3.6 依次加载内置 JSON 实现，类路径缺 fastjson 1.x 时会在注册服务时启动失败；本服务只有 fastjson2，直接指定它
+        System.getProperties().putIfAbsent("dubbo.json-framework.prefer", "fastjson2");
         ConfigurableApplicationContext application = SpringApplication.run(SopGatewayApplication.class, args);
 
         Environment env = application.getEnvironment();

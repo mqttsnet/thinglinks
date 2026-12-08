@@ -1,7 +1,5 @@
 package com.mqttsnet.thinglinks.oauth.controller;
 
-import cn.dev33.satoken.session.SaSession;
-import cn.dev33.satoken.stp.StpUtil;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.thinglinks.oauth.enumeration.GrantType;
@@ -77,9 +75,17 @@ public class RootController {
     }
 
     @Operation(summary = "刷新token[前端 vben5版本 有效]", description = "token过期时，刷新token使用")
-    @PostMapping(value = "/anyTenant/refresh")
+    @PostMapping(value = "/anyTenant/refresh", params = "refreshToken")
     public R<LoginResultVO> refresh(@RequestParam String refreshToken) throws BizException {
         return R.success(refreshTokenGranter.refresh(refreshToken));
+    }
+
+    public record RefreshRequest(String refreshToken) {}
+
+    @Operation(summary = "刷新token")
+    @PostMapping(value = "/anyTenant/refresh", params = "!refreshToken", consumes = "application/json")
+    public R<LoginResultVO> refreshJson(@RequestBody RefreshRequest body) {
+        return refresh(body.refreshToken());
     }
 
     @Operation(summary = "退出", description = "退出")
@@ -95,15 +101,6 @@ public class RootController {
         return R.success(tokenGranterBuilder.getGranter(GrantType.PASSWORD).switchTenantAndOrg(tenantId, orgId));
     }
 
-
-    /**
-     * 验证token
-     */
-    @Operation(summary = "验证token是否正确", description = "验证token")
-    @GetMapping(value = "/anyTenant/verify")
-    public R<SaSession> verify(@RequestParam(value = "token") String token) throws BizException {
-        return R.success(StpUtil.getTokenSessionByToken(token));
-    }
 
     /**
      * 注册

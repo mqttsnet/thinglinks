@@ -71,11 +71,8 @@ public class LoginStatusDTO implements Serializable {
      */
     private String ua;
     /**
-     * '登录状态;[01-登录成功 02-验证码错误 03-密码错误 04-账号锁定 05-切换租户 06-短信验证码错误]
-     *
-     * @Echo(api = EchoApi.DICTIONARY_ITEM_FEIGN_CLASS, dictType = EchoDictType.Tenant.LOGIN_STATUS)
+     * 登录状态；[01-登录成功 02-验证码错误 03-密码错误 04-账号锁定 05-切换租户 06-短信验证码错误]
      */
-
     private String status;
 
     public static LoginStatusDTO success(Long userId, Long tenantId, Long employeeId) {

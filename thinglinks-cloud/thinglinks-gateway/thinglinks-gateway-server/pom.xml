@@ -15,16 +15,11 @@
     <description>网关服务启动模块</description>
 
     <dependencies>
+        <!-- 原先此处对 spring-boot-starter-undertow 的 exclusion 已随 Undertow 移除而删去 -->
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-gateway-biz</artifactId>
             <version>${revision}</version>
-            <exclusions>
-                <exclusion>
-                    <artifactId>spring-boot-starter-undertow</artifactId>
-                    <groupId>org.springframework.boot</groupId>
-                </exclusion>
-            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
@@ -47,6 +42,14 @@
                 <exclusion>
                     <artifactId>thinglinks-mvc</artifactId>
                     <groupId>com.mqttsnet.basic</groupId>
+                </exclusion>
+                <!--
+                  网关不做数据权限，其 mapper 继承 thinglinks-mvc 的 SuperMapper，
+                  而 mvc 已在上面排除，留着只会是一个永远加载不了的类。
+                -->
+                <exclusion>
+                    <artifactId>thinglinks-data-scope-sdk</artifactId>
+                    <groupId>com.mqttsnet.thinglinks</groupId>
                 </exclusion>
                 <exclusion>
                     <artifactId>thinglinks-swagger2-starter</artifactId>
@@ -141,7 +144,7 @@
 
         <dependency>
             <groupId>cn.dev33</groupId>
-            <artifactId>sa-token-reactor-spring-boot3-starter</artifactId>
+            <artifactId>sa-token-reactor-spring-boot4-starter</artifactId>
         </dependency>
 
         <!-- Sa-Token 整合 Redis （使用 jackson 序列化方式） -->

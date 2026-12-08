@@ -3,10 +3,12 @@ package com.mqttsnet.thinglinks.gateway.config;
 
 import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.base.R;
+import com.mqttsnet.basic.exception.code.ExceptionCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
+import org.springframework.boot.webflux.error.ErrorWebExceptionHandler;
 import org.springframework.cloud.gateway.support.NotFoundException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -34,6 +36,11 @@ import java.util.Map;
  * @date 2021/10/29 14:08
  */
 public class JsonExceptionHandler implements ErrorWebExceptionHandler {
+
+    /**
+     * 下游实例通常几秒内恢复，给一个偏小的值，避免调用方等太久
+     */
+    private static final int RETRY_AFTER_SECONDS = 5;
 
     private static final Logger log = LoggerFactory.getLogger(JsonExceptionHandler.class);
 
@@ -86,8 +93,11 @@ public class JsonExceptionHandler implements ErrorWebExceptionHandler {
         HttpStatusCode httpStatus;
         String body;
         if (ex instanceof NotFoundException) {
-            httpStatus = HttpStatus.NOT_FOUND;
-            body = "Service Not Found";
+            // 下游在 Nacos 里没有可用实例，是「暂时不可用」而不是「资源不存在」。
+            // 不能硬改成 404，那会覆盖 Spring Cloud Gateway 自身的默认值（503）。
+            // 404 会让调用方——尤其是 MCP 客户端背后的模型——推断成「这个接口没有了」而放弃重试。
+            httpStatus = HttpStatus.SERVICE_UNAVAILABLE;
+            body = ExceptionCode.SYSTEM_TIMEOUT.getMsg();
         } else if (ex instanceof ResponseStatusException responseStatusException) {
             httpStatus = responseStatusException.getStatusCode();
             body = responseStatusException.getMessage();
@@ -123,9 +133,14 @@ public class JsonExceptionHandler implements ErrorWebExceptionHandler {
      */
     protected Mono<ServerResponse> renderErrorResponse(ServerRequest request) {
         Map<String, Object> result = exceptionHandlerResult.get();
-        return ServerResponse.status((HttpStatus) result.get("httpStatus"))
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(BodyInserters.fromValue(result.get("body")));
+        HttpStatus httpStatus = (HttpStatus) result.get("httpStatus");
+        ServerResponse.BodyBuilder builder = ServerResponse.status(httpStatus)
+                .contentType(MediaType.APPLICATION_JSON);
+        // 503 带上 Retry-After：只说「不可用」而不说「多久后重试」，调用方只能瞎猜
+        if (httpStatus == HttpStatus.SERVICE_UNAVAILABLE) {
+            builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(RETRY_AFTER_SECONDS));
+        }
+        return builder.body(BodyInserters.fromValue(result.get("body")));
     }
 
     /**

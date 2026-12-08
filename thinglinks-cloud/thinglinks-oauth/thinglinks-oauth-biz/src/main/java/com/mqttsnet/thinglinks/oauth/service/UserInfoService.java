@@ -18,14 +18,13 @@ public interface UserInfoService {
      * 根据单位ID查找部门
      *
      * @param tenantId  租户ID
-     * @param employeeId  员工id
      * @param companyId 单位ID
      * @return java.util.List<com.mqttsnet.thinglinks.model.entity.base.SysOrg>
      * @author mqttsnet
      * @date 2022/9/29 11:18 PM
      * @create [2022/9/29 11:18 PM ] [mqttsnet] [初始创建]
      */
-    List<BaseOrg> findDeptByCompany(Long tenantId, Long companyId, Long employeeId);
+    List<BaseOrg> findDeptByCompany(Long tenantId, Long companyId);
 
 
     /**

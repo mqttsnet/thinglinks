@@ -12,12 +12,12 @@
  */
 package com.mqttsnet.thinglinks.oauth.granter;
 
+import com.mqttsnet.thinglinks.common.utils.UserSessionVersion;
 import cn.dev33.satoken.config.SaTokenConfig;
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.dev33.satoken.temp.SaTempUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
+import cn.dev33.satoken.stp.parameter.SaLoginParameter;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.mqttsnet.basic.base.R;
@@ -29,18 +29,12 @@ import com.mqttsnet.basic.exception.code.ExceptionCode;
 import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.basic.utils.SpringUtils;
 import com.mqttsnet.basic.utils.StrPool;
-import com.mqttsnet.basic.utils.TreeUtil;
-import com.mqttsnet.thinglinks.base.entity.user.BaseEmployee;
-import com.mqttsnet.thinglinks.base.entity.user.BaseOrg;
-import com.mqttsnet.thinglinks.base.service.user.BaseEmployeeService;
-import com.mqttsnet.thinglinks.base.service.user.BaseOrgService;
 import com.mqttsnet.thinglinks.common.properties.SystemProperties;
 import com.mqttsnet.thinglinks.common.utils.Base64Util;
-import com.mqttsnet.thinglinks.model.enumeration.StateEnum;
-import com.mqttsnet.thinglinks.model.enumeration.base.OrgTypeEnum;
-import com.mqttsnet.thinglinks.model.enumeration.base.UserStatusEnum;
+import com.mqttsnet.thinglinks.model.vo.result.LoginIdentityResultVO;
 import com.mqttsnet.thinglinks.oauth.event.LoginEvent;
 import com.mqttsnet.thinglinks.oauth.event.model.LoginStatusDTO;
+import com.mqttsnet.thinglinks.oauth.service.LoginIdentityService;
 import com.mqttsnet.thinglinks.oauth.vo.param.LoginParamVO;
 import com.mqttsnet.thinglinks.oauth.vo.result.LoginResultVO;
 import com.mqttsnet.thinglinks.system.entity.system.DefClient;
@@ -52,18 +46,19 @@ import com.mqttsnet.thinglinks.system.service.system.DefClientService;
 import com.mqttsnet.thinglinks.system.service.tenant.DefTenantService;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserService;
 import com.mqttsnet.thinglinks.system.service.tenant.DefUserTenantRelService;
-import com.mqttsnet.thinglinks.system.vo.result.tenant.DefUserTenantRelResultVO;
+import com.mqttsnet.thinglinks.system.service.tenant.UserSessionService;
 import jakarta.annotation.Resource;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.mqttsnet.basic.context.ContextConstants.CLIENT_KEY;
+import static com.mqttsnet.basic.context.ContextConstants.DEF_TENANT_ID;
 import static com.mqttsnet.basic.context.ContextConstants.JWT_KEY_COMPANY_ID;
 import static com.mqttsnet.basic.context.ContextConstants.JWT_KEY_DEPT_ID;
 import static com.mqttsnet.basic.context.ContextConstants.JWT_KEY_EMPLOYEE_ID;
@@ -80,6 +75,9 @@ import static com.mqttsnet.basic.context.ContextConstants.TENANT_ID_KEY;
 public abstract class AbstractTokenGranter implements TokenGranter {
 
     @Autowired
+    protected UserSessionService userSessions;
+
+    @Autowired
     protected SystemProperties systemProperties;
     @Autowired
     protected DefClientService defClientService;
@@ -90,11 +88,12 @@ public abstract class AbstractTokenGranter implements TokenGranter {
     @Autowired
     protected DefUserService defUserService;
     @Autowired
-    protected BaseEmployeeService baseEmployeeService;
-    @Autowired
-    protected BaseOrgService baseOrgService;
-    @Autowired
     protected SaTokenConfig saTokenConfig;
+    /**
+     * 员工、单位、部门的解析与状态判定，与 MCP 凭证校验共用，避免两处各写一套
+     */
+    @Autowired
+    protected LoginIdentityService loginIdentityService;
 
 
     @Override
@@ -125,28 +124,25 @@ public abstract class AbstractTokenGranter implements TokenGranter {
             return R.fail(ExceptionCode.JWT_USER_INVALID);
         }
 
-        // 3. 获取员工和租户
-        Employee employee = getEmployee(defUser);
+        // 3. 获取员工、租户与所属单位部门；与 MCP 凭证校验共用同一套解析
+        LoginIdentityResultVO identity = loginIdentityService.resolve(defUser.getId(), null);
 
         // 4. 判断密码
-        result = checkUserPassword(loginParam, defUser, employee.getTenantId());
+        result = checkUserPassword(loginParam, defUser, identity.getTenantId());
         if (!result.getIsSuccess()) {
             return result;
         }
 
         // 5. 检查用户状态
-        result = checkUserState(defUser, employee.getTenantId());
+        result = checkUserState(defUser, identity.getTenantId());
         if (!result.getIsSuccess()) {
             return result;
         }
 
-        // 6. 查询单位、部门
-        Org org = findOrg(employee);
+        // 6. 封装token
+        LoginResultVO loginResultVO = buildResult(identity, defUser);
 
-        // 7. 封装token
-        LoginResultVO loginResultVO = buildResult(employee, org, defUser);
-
-        LoginStatusDTO loginStatus = LoginStatusDTO.success(defUser.getId(), employee.getTenantId(), employee.getEmployeeId());
+        LoginStatusDTO loginStatus = LoginStatusDTO.success(defUser.getId(), identity.getTenantId(), identity.getEmployeeId());
         SpringUtils.publishEvent(new LoginEvent(loginStatus));
         return R.success(loginResultVO);
     }
@@ -244,204 +240,94 @@ public abstract class AbstractTokenGranter implements TokenGranter {
     }
 
     /**
-     * 查询员工信息
-     *
-     * @param defUser 用户信息
-     * @return com.mqttsnet.thinglinks.oauth.granter.AbstractTokenGranter.Employee
-     * @author mqttsnet
-     * @date 2022/10/5 12:38 PM
-     * @create [2022/10/5 12:38 PM ] [mqttsnet] [初始创建]
-     */
-    protected Employee getEmployee(DefUser defUser) {
-        // 用户被禁用无法登陆， 员工被禁用无法访问当前企业的数据， 企业被禁用所有员工无法
-        List<DefUserTenantRelResultVO> employeeList = defUserTenantRelService.listEmployeeByUserId(defUser.getId());
-        Long employeeId = null;
-        Long tenantId = null;
-        Long userId = defUser.getId();
-        UserStatusEnum userStatus = UserStatusEnum.NORMAL;
-        if (CollUtil.isNotEmpty(employeeList)) {
-            DefUserTenantRelResultVO defaultEmployee = employeeList.get(0);
-            // 正常状态
-            if (StateEnum.ENABLE.eq(defaultEmployee.getState()) && StateEnum.ENABLE.eq(defaultEmployee.getTenantState())) {
-                employeeId = defaultEmployee.getId();
-                tenantId = defaultEmployee.getTenantId();
-            } else if (StateEnum.DISABLE.eq(defaultEmployee.getState()) && StateEnum.ENABLE.eq(defaultEmployee.getTenantState())) {
-                // 员工在该企业被禁用
-                tenantId = defaultEmployee.getTenantId();
-                userStatus = UserStatusEnum.EMPLOYEE_DISABLE;
-            } else {
-                // 员工和企业都被禁用 或者 企业被禁用
-                userStatus = UserStatusEnum.TENANT_DISABLE;
-            }
-        } else {
-            // 您不属于任何企业，请联系管理员
-            userStatus = UserStatusEnum.UNBIND_TENANT;
-        }
-
-        if (tenantId != null) {
-            DefTenant defTenant = defTenantService.getByIdCache(tenantId);
-            if (defTenant != null) {
-                if (defTenant.getExpirationTime() != null) {
-                    ArgumentAssert.checkGt(defTenant.getExpirationTime(), LocalDateTime.now(), "企业已过期");
-                }
-            }
-        }
-
-        log.info("userStatus={}, userId={}, employeeId={}, tenantId={}", userStatus, userId, employeeId, tenantId);
-        return Employee.builder().employeeId(employeeId).tenantId(tenantId).build();
-    }
-
-    /**
-     * 查询单位和部门信息
-     *
-     * @param employee 员工信息
-     * @return com.mqttsnet.thinglinks.oauth.granter.AbstractTokenGranter.Org
-     * @author mqttsnet
-     * @date 2022/10/5 12:40 PM
-     * @create [2022/10/5 12:40 PM ] [mqttsnet] [初始创建]
-     */
-    protected Org findOrg(Employee employee) {
-        Long employeeId = employee.getEmployeeId();
-        Long tenantId = employee.getTenantId();
-
-        // 当前所属部门
-        Long currentDeptId = null;
-        // 当前所属单位
-        Long currentCompanyId = null;
-        // 当前所属顶级单位
-        Long currentTopCompanyId = null;
-        ContextUtil.setTenantId(tenantId);
-        if (employeeId != null) {
-            BaseEmployee baseEmployee = baseEmployeeService.getByIdCache(employeeId);
-
-            // 当前用户尚不属于任意租户
-            if (baseEmployee == null) {
-                return Org.builder()
-                        .currentTopCompanyId(null)
-                        .currentCompanyId(null)
-                        .currentDeptId(null).build();
-            }
-
-            boolean flag = false;
-            // 上次登录的部门
-            if (baseEmployee.getLastDeptId() != null) {
-                currentDeptId = baseEmployee.getLastDeptId();
-                // TODO 若用户变更了部门，就有问题
-            } else {
-                // 上次登录部门为空，则随机选择一个部门
-                List<BaseOrg> deptList = baseOrgService.findDeptByEmployeeId(employeeId, null);
-                BaseOrg defaultDept = baseOrgService.getDefaultOrg(deptList, null);
-
-                currentDeptId = defaultDept != null ? defaultDept.getId() : null;
-                baseEmployee.setLastDeptId(currentDeptId);
-
-                flag = currentDeptId != null;
-            }
-
-            BaseOrg defaultCompany;
-            if (baseEmployee.getLastCompanyId() != null) {
-                currentCompanyId = baseEmployee.getLastCompanyId();
-
-                defaultCompany = baseOrgService.getByIdCache(currentCompanyId);
-            } else {
-                if (currentDeptId != null) {
-                    defaultCompany = baseOrgService.getCompanyByDeptId(currentDeptId);
-                } else {
-                    // currentDeptId 为空，员工可能直接挂在单位下、也可能挂不属于任何部门
-                    List<BaseOrg> companyList = baseOrgService.findCompanyByEmployeeId(employeeId);
-                    defaultCompany = baseOrgService.getDefaultOrg(companyList, baseEmployee.getLastCompanyId());
-                }
-
-                currentCompanyId = defaultCompany != null ? defaultCompany.getId() : null;
-                baseEmployee.setLastCompanyId(currentCompanyId);
-                flag = flag || currentCompanyId != null;
-
-            }
-
-            if (defaultCompany != null) {
-                Long rootId = TreeUtil.getTopNodeId(defaultCompany.getTreePath());
-                BaseOrg rootCompany;
-                if (rootId != null) {
-                    rootCompany = baseOrgService.getByIdCache(rootId);
-                } else {
-                    rootCompany = defaultCompany;
-                }
-                currentTopCompanyId = rootCompany != null ? rootCompany.getId() : null;
-            }
-
-            if (flag) {
-                baseEmployeeService.updateById(baseEmployee);
-            }
-        }
-        return Org.builder()
-                .currentTopCompanyId(currentTopCompanyId)
-                .currentCompanyId(currentCompanyId)
-                .currentDeptId(currentDeptId).build();
-    }
-
-    /**
      * 构建返回值
      *
-     * @param employee 员工信息
-     * @param org      机构信息
+     * @param identity 登录身份
      * @param defUser  用户信息
      * @return com.mqttsnet.thinglinks.oauth.vo.result.LoginResultVO
      * @author mqttsnet
      * @date 2022/10/5 12:41 PM
      * @create [2022/10/5 12:41 PM ] [mqttsnet] [初始创建]
      */
-    protected LoginResultVO buildResult(Employee employee, Org org, DefUser defUser) {
-        //此登录接口登录web端
-        StpUtil.login(defUser.getId(), "PC");
+    protected LoginResultVO buildResult(LoginIdentityResultVO identity, DefUser defUser) {
+        String version = userSessions.accountVersion(defUser.getId());
+        DefUser current = defUserService.getById(defUser.getId());
+        if (current == null || !Boolean.TRUE.equals(current.getState())) {
+            throw UnauthorizedException.wrap(ExceptionCode.JWT_USER_DISABLE);
+        }
+        LoginResultVO resultVO = issueToken(identity, saTokenConfig.getTimeout(), userSessions,
+                version, UUID.randomUUID().toString());
+        log.info("用户：{}  {} 登录成功", defUser.getUsername(), defUser.getNickName());
+        return resultVO;
+    }
 
+    /**
+     * 签发 token：把身份写入 token 会话，并生成 refreshToken。登录、切换企业、刷新 token 共用。
+     *
+     * @param identity 登录身份
+     * @param timeout  token 有效期（秒），refreshToken 的有效期是它的 2 倍
+     * @return com.mqttsnet.thinglinks.oauth.vo.result.LoginResultVO
+     */
+    static LoginResultVO issueToken(LoginIdentityResultVO identity, long timeout, UserSessionService sessions,
+                                    String accountVersion, String family) {
+        //此登录接口登录web端
+        StpUtil.login(identity.getUserId(), new SaLoginParameter().setDeviceType("PC").setIsShare(false).setTimeout(timeout));
+
+        String access = StpUtil.getTokenValue();
+        try {
+            return initializeToken(identity, timeout, sessions, accountVersion, family, access);
+        } catch (RuntimeException e) {
+            StpUtil.logoutByTokenValue(access);
+            throw e;
+        }
+    }
+
+    private static LoginResultVO initializeToken(LoginIdentityResultVO identity, long timeout,
+                                                 UserSessionService sessions, String accountVersion,
+                                                 String family, String access) {
+        JSONObject payload = new JSONObject();
+        payload.put("accountVersion", accountVersion);
+        payload.put("family", family);
+        payload.put(UserSessionVersion.EMPLOYEE_VERSION, identity.getEmployeeVersion());
+        payload.put("access", access);
+        payload.put(JWT_KEY_USER_ID, identity.getUserId());
+        payload.put(JWT_KEY_TOP_COMPANY_ID, identity.getCurrentTopCompanyId());
+        payload.put(JWT_KEY_COMPANY_ID, identity.getCurrentCompanyId());
+        payload.put(JWT_KEY_DEPT_ID, identity.getCurrentDeptId());
+        payload.put(JWT_KEY_EMPLOYEE_ID, identity.getEmployeeId());
+        payload.put(TENANT_ID_KEY, identity.getTenantId());
+
+        // 身份写入 token 会话；值为空的项要删掉，避免会话复用时沿用旧值
         SaSession tokenSession = StpUtil.getTokenSession();
-        tokenSession.setLoginId(defUser.getId());
-        if (org.getCurrentTopCompanyId() != null) {
-            tokenSession.set(JWT_KEY_TOP_COMPANY_ID, org.getCurrentTopCompanyId());
-        } else {
-            tokenSession.delete(JWT_KEY_TOP_COMPANY_ID);
-        }
-        if (org.getCurrentCompanyId() != null) {
-            tokenSession.set(JWT_KEY_COMPANY_ID, org.getCurrentCompanyId());
-        } else {
-            tokenSession.delete(JWT_KEY_COMPANY_ID);
-        }
-        if (org.getCurrentDeptId() != null) {
-            tokenSession.set(JWT_KEY_DEPT_ID, org.getCurrentDeptId());
-        } else {
-            tokenSession.delete(JWT_KEY_DEPT_ID);
-        }
-        if (employee.getEmployeeId() != null) {
-            tokenSession.set(JWT_KEY_EMPLOYEE_ID, employee.getEmployeeId());
-        } else {
-            tokenSession.delete(JWT_KEY_EMPLOYEE_ID);
-        }
+        tokenSession.setLoginId(identity.getUserId());
+        Stream.of(JWT_KEY_TOP_COMPANY_ID, JWT_KEY_COMPANY_ID, JWT_KEY_DEPT_ID, JWT_KEY_EMPLOYEE_ID, UserSessionVersion.EMPLOYEE_VERSION)
+                .forEach(key -> Optional.ofNullable(payload.get(key))
+                        .ifPresentOrElse(value -> tokenSession.set(key, value), () -> tokenSession.delete(key)));
+        // 会话绑定租户，网关据此校验客户端自报的 TenantId；尚未加入任何企业时记为默认租户
+        tokenSession.set(TENANT_ID_KEY, Optional.ofNullable(identity.getTenantId()).orElse(DEF_TENANT_ID));
 
         LoginResultVO resultVO = new LoginResultVO();
-        resultVO.setToken(StpUtil.getTokenValue());
+        resultVO.setToken(access);
         resultVO.setExpire(StpUtil.getTokenTimeout());
-        resultVO.setTenantId(employee.getTenantId());
-
-        JSONObject obj = new JSONObject();
-        obj.put(JWT_KEY_USER_ID, defUser.getId());
-        obj.put(JWT_KEY_TOP_COMPANY_ID, tokenSession.get(JWT_KEY_TOP_COMPANY_ID));
-        obj.put(JWT_KEY_COMPANY_ID, tokenSession.get(JWT_KEY_COMPANY_ID));
-        obj.put(JWT_KEY_DEPT_ID, tokenSession.get(JWT_KEY_DEPT_ID));
-        obj.put(JWT_KEY_EMPLOYEE_ID, tokenSession.get(JWT_KEY_EMPLOYEE_ID));
-        obj.put(TENANT_ID_KEY, employee.getTenantId());
-
-        resultVO.setRefreshToken(SaTempUtil.createToken(obj.toString(), 2 * saTokenConfig.getTimeout()));
-
-        log.info("用户：{}  {} 登录成功", defUser.getUsername(), defUser.getNickName());
+        if (resultVO.getExpire() > 0) {
+            resultVO.setExpiration(LocalDateTime.now().plusSeconds(resultVO.getExpire()));
+        }
+        resultVO.setTenantId(identity.getTenantId());
+        resultVO.setRefreshToken(sessions.saveGrant(payload.toString(), access, family, timeout));
+        if (!UserSessionVersion.employeeIsCurrent(identity.getEmployeeId(), identity.getEmployeeVersion())
+                || !sessions.isCurrent(identity.getUserId(), accountVersion, family)
+                || !identity.getUserId().toString().equals(String.valueOf(StpUtil.getLoginIdByToken(access)))) {
+            throw UnauthorizedException.wrap(ExceptionCode.JWT_TOKEN_EXPIRED);
+        }
         return resultVO;
     }
 
     @Override
     public R<Boolean> logout() {
-        try {
+        String access = StpUtil.getTokenValue();
+        if (StrUtil.isNotBlank(access)) {
+            userSessions.revokeToken(access, false);
             StpUtil.logout();
-        } catch (Exception e) {
-            log.debug("token已经过期，无需清理缓存");
         }
         return R.success(true);
     }
@@ -450,107 +336,44 @@ public abstract class AbstractTokenGranter implements TokenGranter {
     public LoginResultVO switchTenantAndOrg(Long tenantId, Long orgId) {
         StpUtil.checkLogin();
 
-        Long userId = ContextUtil.getUserId();
-        DefUser defUser = defUserService.getByIdCache(userId);
-        if (defUser == null) {
-            throw UnauthorizedException.wrap(ExceptionCode.JWT_TOKEN_EXPIRED);
-        }
-
-        if (!Convert.toBool(defUser.getState(), true)) {
+        String oldAccess = StpUtil.getTokenValue();
+        Long userId = StpUtil.getLoginIdAsLong();
+        DefUser defUser = Optional.ofNullable(defUserService.getById(userId))
+                .orElseThrow(() -> UnauthorizedException.wrap(ExceptionCode.JWT_TOKEN_EXPIRED));
+        if (!Boolean.TRUE.equals(defUser.getState())) {
             throw UnauthorizedException.wrap(ExceptionCode.JWT_USER_DISABLE);
         }
 
-        DefTenant defTenant = defTenantService.getByIdCache(tenantId);
+        DefTenant defTenant = defTenantService.getById(tenantId);
         ArgumentAssert.notNull(defTenant, "您要切换的企业不存在！");
-        if (!Convert.toBool(defTenant.getState(), true)) {
+        if (!Boolean.TRUE.equals(defTenant.getState())) {
             throw BizException.wrap(ExceptionCode.JWT_TENANT_DISABLE);
+        }
+        if (defTenant.getExpirationTime() != null) {
+            ArgumentAssert.checkGt(defTenant.getExpirationTime(), LocalDateTime.now(), "企业已过期");
         }
 
         DefUserTenantRel employee = defUserTenantRelService.getEmployeeByTenantAndUser(tenantId, userId);
         ArgumentAssert.notNull(employee, "您不属于该公司，无法切换");
-        if (!Convert.toBool(employee.getState(), true)) {
+        if (!Boolean.TRUE.equals(employee.getState())) {
             throw BizException.wrap(ExceptionCode.JWT_EMPLOYEE_DISABLE);
         }
 
-        ContextUtil.setTenantId(tenantId);
-        BaseEmployee baseEmployee = baseEmployeeService.getByIdCache(employee.getId());
-        ArgumentAssert.notNull(employee, "您不属于该公司，无法切换");
-        if (!Convert.toBool(employee.getState(), true)) {
-            throw BizException.wrap(ExceptionCode.JWT_EMPLOYEE_DISABLE);
+        // 切换单位/部门：只能切到员工自己所属的机构
+        LoginIdentityResultVO identity = loginIdentityService.switchOrg(userId, tenantId, employee.getId(), orgId);
+
+        JSONObject previous = JSONObject.parseObject(userSessions.rotateForSwitch(oldAccess));
+        if (!UserSessionVersion.employeeIsCurrent(previous.getLong(JWT_KEY_EMPLOYEE_ID),
+                previous.getString(UserSessionVersion.EMPLOYEE_VERSION))) {
+            throw UnauthorizedException.wrap(ExceptionCode.JWT_TOKEN_EXPIRED);
         }
-
-        Long topCompanyId = null;
-        Long companyId = null;
-        Long deptId = null;
-        if (orgId != null) {
-            BaseOrg selectOrg = baseOrgService.getByIdCache(orgId);
-            ArgumentAssert.notNull(selectOrg, "该部门不存在");
-
-            if (OrgTypeEnum.COMPANY.eq(selectOrg.getType())) {
-                companyId = selectOrg.getId();
-
-                Long rootId = TreeUtil.getTopNodeId(selectOrg.getTreePath());
-                if (rootId != null) {
-                    BaseOrg rootCompany = baseOrgService.getByIdCache(rootId);
-                    topCompanyId = rootCompany != null ? rootCompany.getId() : companyId;
-                } else {
-                    topCompanyId = companyId;
-                }
-            } else {
-                deptId = selectOrg.getId();
-
-                BaseOrg company = baseOrgService.getCompanyByDeptId(deptId);
-                if (company != null) {
-                    companyId = company.getId();
-
-                    Long rootId = TreeUtil.getTopNodeId(company.getTreePath());
-                    if (rootId != null) {
-                        BaseOrg rootCompany = baseOrgService.getByIdCache(rootId);
-                        topCompanyId = rootCompany != null ? rootCompany.getId() : companyId;
-                    } else {
-                        topCompanyId = companyId;
-                    }
-                }
-            }
-
-            baseEmployeeService.updateOrgInfo(baseEmployee.getId(), companyId, deptId);
-        } else {
-            baseEmployeeService.updateOrgInfo(baseEmployee.getId(), companyId, deptId);
-        }
-
-
-        Employee e = Employee.builder()
-                .tenantId(tenantId).employeeId(employee.getId())
-                .build();
-
-        Org org = Org.builder()
-                .currentTopCompanyId(topCompanyId)
-                .currentCompanyId(companyId)
-                .currentDeptId(deptId)
-                .build();
-
-        LoginResultVO loginResultVO = buildResult(e, org, defUser);
+        StpUtil.logoutByTokenValue(oldAccess);
+        LoginResultVO loginResultVO = issueToken(identity, saTokenConfig.getTimeout(), userSessions,
+                previous.getString("accountVersion"), previous.getString("family"));
 
         LoginStatusDTO loginStatus = LoginStatusDTO.switchTenant(defUser.getId(), employee.getTenantId(), employee.getId());
         SpringUtils.publishEvent(new LoginEvent(loginStatus));
         return loginResultVO;
-    }
-
-    @Builder
-    @AllArgsConstructor
-    @Getter
-    private static class Employee {
-        private Long employeeId;
-        private Long tenantId;
-    }
-
-    @Builder
-    @AllArgsConstructor
-    @Getter
-    private static class Org {
-        private Long currentCompanyId;
-        private Long currentTopCompanyId;
-        private Long currentDeptId;
     }
 
 }

@@ -1,8 +1,7 @@
 package com.mqttsnet.thinglinks.oauth.api;
 
-import com.mqttsnet.basic.constant.Constants;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PostExchange;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.Serializable;
@@ -15,7 +14,7 @@ import java.util.Set;
  * @author zuihou
  * @date 2019/08/02
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.oauth-server:thinglinks-oauth-server}", path = "")
+@HttpExchange
 public interface OrgApi {
 
     /**
@@ -24,7 +23,7 @@ public interface OrgApi {
      * @param ids 唯一键（可能不是主键ID)
      * @return
      */
-    @PostMapping("/echo/org/findByIds")
-    Map<Serializable, Object> findByIds(@RequestParam(value = "ids") Set<Serializable> ids);
+    @PostExchange("/echo/org/findByIds")
+    Map<Serializable, Object> findByIds(@RequestParam(value = "ids") Set<String> ids);
 
 }

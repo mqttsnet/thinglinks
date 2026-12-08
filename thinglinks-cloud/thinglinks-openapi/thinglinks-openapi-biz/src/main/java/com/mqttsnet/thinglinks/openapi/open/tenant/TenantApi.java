@@ -7,8 +7,8 @@ import com.mqttsnet.thinglinks.base.entity.user.BaseEmployee;
 import com.mqttsnet.thinglinks.openapi.open.payment.req.ProductSaveRequest;
 import com.mqttsnet.thinglinks.openapi.open.payment.resp.ProductResponse;
 
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**

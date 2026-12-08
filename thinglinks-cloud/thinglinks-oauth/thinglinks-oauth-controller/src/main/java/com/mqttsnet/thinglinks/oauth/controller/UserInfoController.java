@@ -3,6 +3,7 @@ package com.mqttsnet.thinglinks.oauth.controller;
 import com.mqttsnet.basic.annotation.log.WebLog;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.context.ContextUtil;
+import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.thinglinks.base.entity.user.BaseOrg;
@@ -56,10 +57,12 @@ public class UserInfoController {
     @Operation(summary = "获取当前登录的用户信息", description = "获取当前登录的用户信息：登录后，查询用户信息")
     @GetMapping(value = "/getUserInfoById")
     public R<DefUserInfoResultVO> getUserInfoById(@RequestParam(required = false) Long userId) throws BizException {
-        if (userId == null) {
-            userId = ContextUtil.getUserId();
+        Long currentUser = ContextUtil.getUserId();
+        ArgumentAssert.notNull(currentUser, "请先登录");
+        if (userId != null) {
+            ArgumentAssert.equals(userId, currentUser, "只能查询自己的个人信息");
         }
-        DefUserInfoResultVO result = oauthUserBiz.getUserById(userId);
+        DefUserInfoResultVO result = oauthUserBiz.getUserById(currentUser);
         echoService.action(result);
         return R.success(result);
     }
@@ -148,8 +151,8 @@ public class UserInfoController {
     @Operation(summary = "根据单位查询部门")
     @WebLog(value = "根据单位查询部门")
     @GetMapping("/findDeptByCompany")
-    public R<List<BaseOrg>> findDeptByCompany(@RequestParam Long tenantId, @RequestParam Long companyId, @RequestParam Long employeeId) {
-        return R.success(userInfoService.findDeptByCompany(tenantId, companyId, employeeId));
+    public R<List<BaseOrg>> findDeptByCompany(@RequestParam Long tenantId, @RequestParam Long companyId) {
+        return R.success(userInfoService.findDeptByCompany(tenantId, companyId));
     }
 
 

@@ -6,7 +6,6 @@ import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
 import com.mqttsnet.basic.jackson.JsonUtil;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
-import com.mqttsnet.basic.utils.CollHelper;
 import com.mqttsnet.basic.utils.StrPool;
 import com.mqttsnet.basic.utils.TreeUtil;
 import com.mqttsnet.thinglinks.base.service.system.BaseRoleService;
@@ -14,6 +13,7 @@ import com.mqttsnet.thinglinks.base.vo.result.user.RouterMeta;
 import com.mqttsnet.thinglinks.base.vo.result.user.VueRouter;
 import com.mqttsnet.thinglinks.common.constant.BizConstant;
 import com.mqttsnet.thinglinks.common.constant.RoleConstant;
+import com.mqttsnet.thinglinks.common.utils.ResourcePermissions;
 import com.mqttsnet.thinglinks.model.enumeration.system.ResourceTypeEnum;
 import com.mqttsnet.thinglinks.system.entity.application.DefApplication;
 import com.mqttsnet.thinglinks.system.entity.application.DefResource;
@@ -89,7 +89,7 @@ public class ResourceBiz {
 
             list = defResourceService.findByIdsAndType(ContextUtil.getTenantId(), applicationId, resourceIdList, resourceCodes);
         }
-        return CollHelper.split(list, DefResource::getCode, StrPool.SEMICOLON);
+        return list.stream().flatMap(resource -> ResourcePermissions.codes(resource.getCode()).stream()).distinct().toList();
     }
 
     public List<VueRouter> findAllVisibleRouter(Long employeeId, String subGroup, ClientTypeEnum type) {
@@ -116,7 +116,7 @@ public class ResourceBiz {
                     continue;
                 }
 
-                list = defResourceService.findByIdsAndType(resourceIdList, menuCodes);
+                list = defResourceService.findByIdsAndType(ContextUtil.getTenantId(), defApplication.getId(), resourceIdList, menuCodes);
             }
 
             if (StrUtil.isNotEmpty(subGroup)) {
@@ -500,14 +500,15 @@ public class ResourceBiz {
     public Boolean checkEmployeeHaveApplication(Long employeeId, Long applicationId) {
         // 用户还没成为员工时登录，租户id为0
         boolean emptyTenant = ContextUtil.isEmptyTenantId();
-        if (emptyTenant) {
+        if (emptyTenant || applicationId == null) {
             return false;
         }
-        boolean isAdmin = baseRoleService.checkRole(employeeId, RoleConstant.TENANT_ADMIN);
-        if (isAdmin) {
-            return true;
+        Long tenantId = ContextUtil.getTenantId();
+        if (baseRoleService.checkRole(employeeId, RoleConstant.TENANT_ADMIN)) {
+            return defApplicationService.hasActiveGrant(tenantId, applicationId);
         }
-        return CollUtil.isNotEmpty(baseRoleService.findResourceIdByEmployeeId(applicationId, employeeId));
+        List<Long> resourceIds = baseRoleService.findResourceIdByEmployeeId(applicationId, employeeId);
+        return !defResourceService.findByIdsAndType(tenantId, applicationId, resourceIds, List.of()).isEmpty();
     }
 
 

@@ -1,9 +1,30 @@
-# thinglinks-openapi 模块
+# thinglinks-openapi —— 北向开放接口
 
-## 模块概述
+对外提供标准化、安全可靠的 OpenAPI 能力。本服务是 SOP（Simple Open Platform）体系里的**服务提供方**：
+它自己不做签名验签与限流，那些在 [thinglinks-sop-gateway-server](../thinglinks-gateway/thinglinks-sop-gateway-server/README.md);
+ISV / 应用 / 权限 / 文档的管理在 [thinglinks-sop-admin](../thinglinks-sop-admin/README.md)。
 
-`thinglinks-openapi` 是 ThingLinks**开放 API 模块**，负责对外提供标准化、安全可靠的 OpenAPI 接口服务。该模块基于 SOP（Simple
-Open Platform）网关框架构建，支持多租户、签名验签、限流熔断等企业级特性。
+| 维度 | 值 |
+|---|---|
+| 服务名 | `thinglinks-openapi-server` |
+| 端口 | `18766`（[thinglinks-openapi-server.yml](../docs/config/nacos/DEFAULT_GROUP/thinglinks-openapi-server.yml)） |
+| `spring.application.path` | `/openapi` |
+| 对外暴露方式 | **Dubbo 服务**（`dubbo.protocol.port: -1` 随机端口，注册到 Nacos），由 SOP 网关泛化调用;不直接对外开 HTTP |
+| 启动入口 | [OpenapiServerApplication](thinglinks-openapi-server/src/main/java/com/mqttsnet/thinglinks/OpenapiServerApplication.java) |
+
+### 三个角色怎么配合
+
+```
+第三方 ISV ──HTTP(app_id + method + sign)──▶ sop-gateway(18750,/api)
+                                              │ 验签 / ISV 权限 / IP 黑名单 / 限流
+                                              ▼ Dubbo 泛化调用(method → @Open value)
+                                         openapi-server 的 @Open 方法
+                                              │
+                                              ▼ 走各业务服务的 Facade
+                                         link / rule / ...
+```
+
+管理面在 sop-admin：ISV 密钥、API 清单、分组权限、回调配置、在线文档。
 
 ## 模块定位
 
@@ -11,8 +32,7 @@ Open Platform）网关框架构建，支持多租户、签名验签、限流熔�
 |------------|-----------------------------------------------------------|
 | **对外开放**   | 面向第三方应用、合作伙伴提供标准化 API                                     |
 | **北向接口**   | 提供设备管理、产品管理、OTA 升级等物联网核心能力的北向 API                         |
-| **API 网关** | 统一的 API 入口，支持签名验签、限流、熔断、监控等                               |
-| **文档自动化**  | 基于 smart-doc 自动生成 API 文档并推送至 Torna,供ThingLinks 开放平台进行文档同步 |
+| **文档自动化**  | 基于 smart-doc 自动生成 API 文档并推送至 Torna,供 ThingLinks 开放平台进行文档同步 |
 
 ## 目录结构
 
@@ -42,6 +62,19 @@ thinglinks-openapi/
         ├── smart-doc.json             # 文档生成配置
         └── i18n/                      # 国际化资源
 ```
+
+## 现有 API
+
+| 域 | 接口 | 覆盖能力 |
+|---|---|---|
+| 设备 | [IotNorthboundDeviceManagerApi](thinglinks-openapi-biz/src/main/java/com/mqttsnet/thinglinks/openapi/open/iot/device/IotNorthboundDeviceManagerApi.java) | 建设备、查详情、分页查询、改状态、查影子、数据上报、下发命令、子设备增删与连接状态 |
+| 产品 | [IotNorthboundProductManagerApi](thinglinks-openapi-biz/src/main/java/com/mqttsnet/thinglinks/openapi/open/iot/product/IotNorthboundProductManagerApi.java) | 产品详情、物模型 |
+| OTA | [IotNorthboundOtaUpgradeApi](thinglinks-openapi-biz/src/main/java/com/mqttsnet/thinglinks/openapi/open/iot/ota/IotNorthboundOtaUpgradeApi.java) | 版本上报、拉包、读取回执、确认 / 拒绝任务、可升级版本清单、写升级记录 |
+
+`openapi/open/payment/`、`openapi/open/tenant/` 与
+[NotifyCallbackController](thinglinks-openapi-controller/src/main/java/com/mqttsnet/thinglinks/openapi/controller/NotifyCallbackController.java)
+是 **SOP 框架自带的样例**（下单/支付、租户、回调验签演示），不是 ThingLinks 的业务能力 ——
+照着它们学写法可以,不要当成对外承诺的接口。
 
 ## 使用规范
 

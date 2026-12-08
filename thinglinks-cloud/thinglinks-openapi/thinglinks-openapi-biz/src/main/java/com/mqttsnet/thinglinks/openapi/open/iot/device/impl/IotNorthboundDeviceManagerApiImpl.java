@@ -142,7 +142,9 @@ public class IotNorthboundDeviceManagerApiImpl implements IotNorthboundDeviceMan
                 request.getDeviceIdentification(),
                 request.getStartTime(),
                 request.getEndTime(),
-                request.getServiceCode()
+                request.getServiceCode(),
+                // 北向请求体里没有版本号，按设备当前绑定版本解析
+                null
         );
         if (!result.getIsSuccess()) {
             throw new OpenException(ErrorStoryMessageEnum.DEVICE_QUERY_FAILED.getSubCode(),
