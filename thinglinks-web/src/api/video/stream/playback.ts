@@ -1,4 +1,9 @@
-import type { PlaybackStartParams, PlaybackResultVO, RecordQueryParams } from '/@/api/video/record/model/playbackModel';
+import type {
+  PlaybackStartParams,
+  PlaybackResultVO,
+  RecordQueryParams,
+  DeviceRecordResultVO,
+} from '/@/api/video/record/model/playbackModel';
 import { defHttp } from '/@/utils/http/axios';
 import { RequestEnum } from '/@/enums/httpEnum';
 import { ServicePrefixEnum } from '/@/enums/commonEnum';
@@ -60,6 +65,17 @@ export const playbackSeek = (
 export const recordQuery = (params: RecordQueryParams) =>
   defHttp.request<boolean>({
     url: `${ServicePrefix}/${MODULAR}/recordQuery`,
+    method: RequestEnum.POST,
+    params,
+  });
+
+/**
+ * 列出设备端录像时段。
+ * 只有请求-响应类协议（如 ONVIF Profile G）支持，国标走 recordQuery 的异步应答。
+ */
+export const deviceRecordList = (params: RecordQueryParams) =>
+  defHttp.request<DeviceRecordResultVO[]>({
+    url: `${ServicePrefix}/${MODULAR}/deviceRecordList`,
     method: RequestEnum.POST,
     params,
   });

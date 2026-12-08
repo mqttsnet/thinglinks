@@ -13,9 +13,6 @@
               <Tag :color="mappingDetail.enable ? 'success' : 'default'">
                 {{ mappingDetail.enable ? t('video.gateway.mapping.enabled') : t('video.gateway.mapping.disabled') }}
               </Tag>
-              <Tag :color="mappingDetail.registerStatus ? 'processing' : 'warning'">
-                {{ mappingDetail.registerStatus ? t('video.gateway.mapping.registered') : t('video.gateway.mapping.unregistered') }}
-              </Tag>
               <Tag v-if="mappingDetail.autoPush" color="blue">
                 {{ t('video.gateway.mapping.autoPush') }}
               </Tag>
@@ -77,20 +74,6 @@
               {{ mappingDetail.enable ? t('video.gateway.mapping.enabled') : t('video.gateway.mapping.disabled') }}
             </div>
             <div class="metric-sub-text">{{ t('video.gateway.mapping.helpMessage.enable') }}</div>
-          </div>
-        </Card>
-      </Col>
-      <Col :xs="24" :sm="12" :lg="6">
-        <Card :bordered="false" class="metric-card">
-          <div class="metric-icon register" :class="{ active: mappingDetail.registerStatus }">
-            <SafetyCertificateOutlined />
-          </div>
-          <div class="metric-body">
-            <div class="metric-label">{{ t('video.gateway.mapping.registerStatus') }}</div>
-            <div class="metric-value" :class="mappingDetail.registerStatus ? 'text-success' : 'text-warning'">
-              {{ mappingDetail.registerStatus ? t('video.gateway.mapping.registered') : t('video.gateway.mapping.unregistered') }}
-            </div>
-            <div class="metric-sub-text">{{ displayVal(mappingDetail.lastRegisterTime) }}</div>
           </div>
         </Card>
       </Col>
@@ -161,12 +144,6 @@
             <a-descriptions-item :label="t('video.gateway.mapping.autoPush')">
               <RenderBoolTag :value="mappingDetail.autoPush" />
             </a-descriptions-item>
-            <a-descriptions-item :label="t('video.gateway.mapping.registerStatus')">
-              <RenderBoolTag :value="mappingDetail.registerStatus" />
-            </a-descriptions-item>
-            <a-descriptions-item :label="t('video.gateway.mapping.lastRegisterTime')">
-              {{ displayVal(mappingDetail.lastRegisterTime) }}
-            </a-descriptions-item>
             <a-descriptions-item :label="t('video.gateway.mapping.mappingConfig')">
               {{ displayVal(mappingDetail.mappingConfig) }}
             </a-descriptions-item>
@@ -218,7 +195,6 @@
     ClockCircleOutlined,
     CheckCircleOutlined,
     StopOutlined,
-    SafetyCertificateOutlined,
     SendOutlined,
     DesktopOutlined,
     ApartmentOutlined,
@@ -406,15 +382,6 @@
         }
       }
 
-      &.register {
-        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
-        color: @warning;
-
-        &.active {
-          background: linear-gradient(135deg, #d4e7fe 0%, #a6c8ff 100%);
-          color: @primary;
-        }
-      }
 
       &.push {
         background: linear-gradient(135deg, #f0f2f5 0%, #d9dce0 100%);

@@ -17,16 +17,17 @@ export interface PlayResultVO {
   app: string;
   stream: string;
   mediaServerIp: string;
-  flv: StreamURL;
-  httpsFlv: StreamURL;
-  wsFlv: StreamURL;
-  hls: StreamURL;
-  httpsHls: StreamURL;
-  rtmp: StreamURL;
-  rtsp: StreamURL;
-  fmp4: StreamURL;
-  ts: StreamURL;
-  rtc: StreamURL;
-  rtcs: StreamURL;
+  flv?: StreamURL | null;
+  httpsFlv?: StreamURL | null;
+  wsFlv?: StreamURL | null;
+  wssFlv?: StreamURL | null;
+  hls?: StreamURL | null;
+  httpsHls?: StreamURL | null;
+  rtmp?: StreamURL | null;
+  rtsp?: StreamURL | null;
+  fmp4?: StreamURL | null;
+  ts?: StreamURL | null;
+  rtc?: StreamURL | null;
+  rtcs?: StreamURL | null;
   callId: string;
 }

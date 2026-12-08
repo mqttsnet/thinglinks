@@ -11,7 +11,8 @@ export default {
   firmware: '固件版本',
   host: '设备地址',
   port: '端口',
-  portHelp: '不同协议含义不同：GB28181 / SIP 是 SIP 端口（默认 5060），RTSP 默认 554，ONVIF 是 SOAP HTTP 端口（多为 80 / 8080）',
+  portHelp:
+    '不同协议含义不同：GB28181 / SIP 是 SIP 端口（默认 5060），RTSP 默认 554，ONVIF 是 SOAP HTTP 端口（多为 80 / 8080）',
   wanHost: '公网地址',
   lanHost: '局域网地址',
   // RTSP / ONVIF 主动拉流字段
@@ -24,6 +25,14 @@ export default {
   streamSourcePathHelp: '不填完整URL时，由后端用"protocol://账号:密码[at]host:port/路径"拼装',
   streamSourceRtpType: 'RTP传输模式',
   streamSourceRtpTypeHelp: 'TCP兼容性最好，跨网/公网建议TCP；同网段可选UDP获得更低延迟',
+  streamSourcePlaybackTemplate: '设备侧回放地址模板',
+  // 下面这条写成函数式消息：文案里的 {startTime} / {endTime} 是后端要求的占位符原文，
+  // 普通字符串会被 vue-i18n 当成插值吃掉，界面上只剩两个空
+  streamSourcePlaybackTemplateHelp: () =>
+    '配了才有"从设备回放"，留空表示这台设备不支持、入口不出现。\n模板必须含 {startTime}，{endTime} 可选，例如 rtsp://host:554/playback?starttime={startTime}&endtime={endTime}',
+  streamSourcePlaybackTimeFormat: '回放时间格式',
+  streamSourcePlaybackTimeFormatHelp:
+    "占位符渲染成时间时用的格式，留空按 yyyyMMdd'T'HHmmss'Z'（UTC），海康一系用的就是这个",
   accessEndpoint: '访问端点',
   sdpHost: '收流地址',
   localHost: 'SIP交互地址',
@@ -40,6 +49,28 @@ export default {
   channelCount: '通道数',
   ability: '能力集',
   protocolConfig: '协议专属配置',
+  gb28181Config: 'GB28181 设备参数',
+  gb28181ConfigHelp: '按需展开；仅保存本组配置，不覆盖设备自动维护的 SIP、同步和心跳信息',
+  gbVersion: '国标版本',
+  gbVersionHelp: '选择设备实际支持的 GB/T 28181 协议版本',
+  gbVersion2016: 'GB/T 28181-2016',
+  gbVersion2022: 'GB/T 28181-2022',
+  gbVersionInvalid: '国标版本只能选择 2016 或 2022',
+  gbCharset: '信令字符集',
+  gbCharsetHelp: '目录、报警等 MANSCDP XML 消息使用的字符集，需与设备一致',
+  gbCharsetGb2312: 'GB2312（常见设备默认）',
+  gbCharsetUtf8: 'UTF-8',
+  gbCharsetInvalid: '信令字符集只能选择 GB2312 或 UTF-8',
+  subscribeCycleForCatalog: '目录订阅',
+  subscribeCycleForCatalogHelp: '开启后平台按订阅周期接收设备目录变化通知',
+  subscribeCycleForAlarm: '报警订阅',
+  subscribeCycleForAlarmHelp: '开启后平台按订阅周期接收设备报警通知',
+  subscribeCycleForMobilePosition: '移动位置订阅',
+  subscribeCycleForMobilePositionHelp: '开启后平台按订阅周期接收移动位置通知',
+  broadcastPushAfterAck: 'ACK 后推流',
+  broadcastPushAfterAckHelp: '兼容要求收到 SIP ACK 后才接收语音流的设备',
+  talkUsePs: '对讲 PS 封装',
+  talkUsePsHelp: '开启时以 PS 封装发送语音；关闭时发送设备支持的裸音频 RTP',
   extendParams: '扩展参数',
   remark: '备注',
   createdTime: '创建时间',
@@ -53,7 +84,14 @@ export default {
   // help messages
   deviceIdentificationHelp: '设备国标编码（20位），由设备自动上报或手动填写',
   deviceIdentificationPlaceholder: '请输入20位国标编码',
-  accessProtocolHelp: '设备接入协议，如 GB28181、ISUP、JT1078 等',
+  deviceIdentificationJt1078Help:
+    '终端手机号，与终端上报的手机号完全一致；平台不自动建档，未建档的终端注册会被拒绝',
+  deviceIdentificationJt1078Placeholder: '请输入终端手机号',
+  channelCountHelp:
+    '终端的音视频通道数（1~255），按此生成「手机号_通道号」逻辑通道；调小不会删除已有通道',
+  authSecretHelp:
+    'GB28181：设备注册口令，留空用 SIP 接入配置的认证密码；RTSP / ONVIF：拉流密码；JT1078：终端鉴权码，留空时等于终端手机号',
+  accessProtocolHelp: '设备接入协议，如 GB28181、JT1078、ONVIF 等',
   customNameHelp: '用户自定义的设备别名，方便管理和识别',
   mediaIdentificationHelp: '关联的流媒体服务器唯一标识',
   hostHelp: '设备注册时上报的 IP 地址',

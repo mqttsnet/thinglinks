@@ -3,6 +3,8 @@ import { BasicColumn, FormSchema } from '/@/components/Table';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { ActionEnum, DictEnum } from '/@/enums/commonEnum';
 import { dictComponentProps } from '/@/utils/thinglinks/common';
+import { query as queryDevice } from '/@/api/video/device/info';
+import { query as queryChannel } from '/@/api/video/device/channel';
 
 const { t } = useI18n();
 
@@ -17,6 +19,11 @@ export const columns = (): BasicColumn[] => {
       title: t('video.record.plan.planType'),
       dataIndex: 'echoMap.planType',
       width: 120,
+    },
+    {
+      title: t('video.record.plan.channelIdentification'),
+      dataIndex: 'channelIdentification',
+      width: 180,
     },
     {
       title: t('video.record.plan.recordFormat'),
@@ -112,6 +119,46 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       colProps: { span: 22 },
     },
     {
+      label: t('video.record.plan.deviceIdentification'),
+      field: 'deviceIdentification',
+      component: 'ApiSelect',
+      helpMessage: t('video.record.plan.helpMessage.deviceIdentification'),
+      // 云端录像必须知道录哪一路；设备录像由设备侧自己存盘，不需要绑定
+      required: ({ values }) => Number(values?.planType) === 1,
+      componentProps: ({ formActionType }) => ({
+        api: queryDevice,
+        labelField: 'deviceName',
+        valueField: 'deviceIdentification',
+        showSearch: true,
+        optionFilterProp: 'label',
+        allowClear: true,
+        onChange: () => {
+          // 换设备就清掉旧通道，否则会留下跨设备的错配
+          formActionType?.setFieldsValue?.({ channelIdentification: undefined });
+        },
+      }),
+    },
+    {
+      label: t('video.record.plan.channelIdentification'),
+      field: 'channelIdentification',
+      component: 'ApiSelect',
+      helpMessage: t('video.record.plan.helpMessage.channelIdentification'),
+      required: ({ values }) => Number(values?.planType) === 1,
+      componentProps: ({ formModel }) => ({
+        api: queryChannel,
+        params: { deviceIdentification: formModel?.deviceIdentification },
+        labelField: 'channelName',
+        valueField: 'channelIdentification',
+        showSearch: true,
+        optionFilterProp: 'label',
+        allowClear: true,
+        // 没选设备就别去拉全量通道
+        disabled: !formModel?.deviceIdentification,
+        immediate: !!formModel?.deviceIdentification,
+        alwaysLoad: true,
+      }),
+    },
+    {
       label: t('video.record.plan.recordFormat'),
       field: 'recordFormat',
       component: 'ApiSelect',
@@ -143,15 +190,6 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       },
     },
     {
-      label: t('video.record.plan.storagePath'),
-      field: 'storagePath',
-      component: 'Input',
-      helpMessage: t('video.record.plan.helpMessage.storagePath'),
-      componentProps: {
-        maxlength: 255,
-      },
-    },
-    {
       label: t('video.record.plan.planStatus'),
       field: 'planStatus',
       component: 'ApiRadioGroup',
@@ -165,12 +203,8 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
     {
       label: t('video.record.plan.scheduleRule'),
       field: 'scheduleRule',
-      component: 'InputTextArea',
+      component: 'VideoRecordScheduleRule',
       helpMessage: t('video.record.plan.helpMessage.scheduleRule'),
-      componentProps: {
-        maxlength: 2000,
-        rows: 4,
-      },
     },
     {
       label: t('video.record.plan.remark'),

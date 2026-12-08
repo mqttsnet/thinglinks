@@ -12,6 +12,10 @@ export default {
   registerInterval: 'Register Interval (s)',
   isDefaultLabel: 'Set Default',
   remark: 'Remark',
+  ipWhitelist: 'Registration IP allowlist',
+  ipWhitelistPlaceholder: 'One IP or CIDR per line, e.g. 192.168.1.10 or 10.0.0.0/8',
+  allowDeviceAutoRegister: 'Allow auto-registration',
+  autoRegisterChannelLimit: 'Auto-registration channel limit',
 
   enabled: 'Enabled',
   disabled: 'Disabled',
@@ -26,7 +30,14 @@ export default {
   sipServerAddressHelp: 'Value devices fill into their "SIP Server IP/Address" field. Domain or IP. Use Nginx VIP/domain for clustered deployments.',
   bindIpHelp: 'Listening NIC IPs for multi-NIC isolation; comma-separated. Empty = no restriction',
   registerIntervalHelp: 'Empty = use global default',
+  ipWhitelistHelp: 'Empty = disabled. Only these sources may register; others get 403.',
   isDefaultHelp: 'Default config is used as the From header in outbound SIP messages (INVITE/BYE to devices)',
+  allowDeviceAutoRegisterHelp:
+    'When on, an unknown device ID that registers with the auth password is created automatically. ' +
+    'When off, only IDs already in the device list may register; others get 403.',
+  autoRegisterChannelLimitHelp:
+    'Catalog sync is suspended when an auto-registered device reports more channels than this. ' +
+    'Raise it for large NVRs; register sub-platforms as platforms first.',
 
   setDefault: 'Set Default',
   setDefaultConfirm: 'Set as default config?',

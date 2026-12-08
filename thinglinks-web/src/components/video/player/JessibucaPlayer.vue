@@ -25,7 +25,16 @@
       //   fill    - 直接拉伸（会变形，慎用）
       fillMode: { type: String as () => 'contain' | 'cover' | 'fill', default: 'contain' },
     },
-    emits: ['ready', 'play', 'pause', 'error', 'close'],
+    emits: [
+      'ready',
+      'play',
+      'playing',
+      'pause',
+      'mediaReady',
+      'mediaUnavailable',
+      'error',
+      'close',
+    ],
     setup(props, { emit, expose }) {
       const containerRef = ref<HTMLDivElement>();
       let jessibuca: any = null;
@@ -147,12 +156,23 @@
           baseConfig.scaleMode = scaleModeMap[props.fillMode] ?? 0;
           jessibuca = new JessibucaClass(baseConfig);
 
-          jessibuca.on('play', () => emit('play'));
-          jessibuca.on('pause', () => emit('pause'));
-          jessibuca.on('error', (err: any) => emit('error', err));
+          jessibuca.on('play', () => {
+            emit('play');
+            emit('playing');
+            emit('mediaReady');
+          });
+          jessibuca.on('pause', () => {
+            emit('pause');
+            emit('mediaUnavailable');
+          });
+          jessibuca.on('error', (err: any) => {
+            emit('mediaUnavailable');
+            emit('error', err);
+          });
           jessibuca.on('close', () => {
             // 流关闭后重置回 16:9 兜底，避免下一路流复用上一路的比例
             aspectRatio.value = '16 / 9';
+            emit('mediaUnavailable');
             emit('close');
           });
 
@@ -168,6 +188,7 @@
           if (JessibucaClass.EVENTS?.playFailedAndPaused) {
             jessibuca.on(JessibucaClass.EVENTS.playFailedAndPaused, (error: any) => {
               console.warn('Jessibuca playFailedAndPaused:', error);
+              emit('mediaUnavailable');
               emit('error', error);
             });
           }
@@ -180,6 +201,7 @@
           }
         } catch (err) {
           console.error('Failed to init jessibuca player:', err);
+          emit('mediaUnavailable');
           emit('error', err);
         }
       }
@@ -187,6 +209,7 @@
       function play(url?: string) {
         const playUrl = url || props.url;
         if (!jessibuca || !playUrl || destroyed) return;
+        emit('mediaUnavailable');
         // 切换流地址时先 close 再 play，避免流残留
         jessibuca.close?.();
         jessibuca.play(playUrl);
@@ -208,6 +231,7 @@
           }
           jessibuca = null;
         }
+        emit('mediaUnavailable');
       }
 
       function setVolume(volume: number) {
@@ -241,6 +265,9 @@
         (newUrl) => {
           if (newUrl && jessibuca && !destroyed) {
             play(newUrl);
+          } else if (!newUrl) {
+            jessibuca?.close?.();
+            emit('mediaUnavailable');
           }
         },
       );
@@ -253,13 +280,27 @@
         destroy();
       });
 
-      function clearView() { jessibuca?.clearView(); }
-      function setScaleMode(m: number) { jessibuca?.setScaleMode(m); }
-      function setRotate(d: number) { jessibuca?.setRotate(d); }
-      function startRecord(f?: string, t?: string) { jessibuca?.startRecord(f || `rec_${Date.now()}`, t || 'mp4'); }
-      function stopRecordAndSave() { jessibuca?.stopRecordAndSave(); }
-      function isRecording(): boolean { return jessibuca?.isRecording() ?? false; }
-      function isPlaying(): boolean { return jessibuca?.isPlaying() ?? false; }
+      function clearView() {
+        jessibuca?.clearView();
+      }
+      function setScaleMode(m: number) {
+        jessibuca?.setScaleMode(m);
+      }
+      function setRotate(d: number) {
+        jessibuca?.setRotate(d);
+      }
+      function startRecord(f?: string, t?: string) {
+        jessibuca?.startRecord(f || `rec_${Date.now()}`, t || 'mp4');
+      }
+      function stopRecordAndSave() {
+        jessibuca?.stopRecordAndSave();
+      }
+      function isRecording(): boolean {
+        return jessibuca?.isRecording() ?? false;
+      }
+      function isPlaying(): boolean {
+        return jessibuca?.isPlaying() ?? false;
+      }
 
       expose({
         play,

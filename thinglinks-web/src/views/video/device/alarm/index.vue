@@ -387,28 +387,42 @@
 
       // ===== WebSocket 告警实时推送 =====
       let wsInstance: ReturnType<typeof useWebSocket> | null = null;
+      let wsRetryTimer: ReturnType<typeof setTimeout> | null = null;
+      // useWebSocket 内部的 retried 计数只增不减，重试用尽后这个实例再也不会重连，
+      // 所以由外层按轮次重建连接（顺带用最新 Token），连上后清零。
+      let wsRound = 0;
+      const WS_MAX_ROUND = 3;
+      const WS_ROUND_DELAY = 60 * 1000;
 
       function connectAlarmWs() {
-        const protocol = window.location.protocol;
-        const host = window.location.host;
         const userStore = useUserStore();
         const tenantId = userStore.getTenantId;
         const token = userStore.getToken;
+        // 网关对 anyone 路径仍要求 Token + TenantId，缺任意一个必然 401，
+        // 与其连上去被拒后空转重连，不如直接不连
+        if (!token || !tenantId) {
+          console.warn('[alarm-ws]', t('video.device.alarm.ws.missingIdentity'));
+          return;
+        }
+
+        const protocol = window.location.protocol;
+        const host = window.location.host;
         const wsUrl = `${
           protocol.includes('https') ? 'wss' : 'ws'
         }://${host}/api/wsVideo/anyone/videoSocket/alarm/${tenantId}?Token=${token}&TenantId=${tenantId}`;
 
-        let retryCount = 0;
         wsInstance = useWebSocket(wsUrl, {
           autoReconnect: {
-            retries: 5,
-            delay: () => {
-              const delay = Math.min(1000 * Math.pow(2, retryCount), 30000);
-              retryCount++;
-              return delay;
-            },
+            // @vueuse/core@8 的 delay 只接受数字：传函数会被 setTimeout 当成 NaN（等价 0ms），
+            // 退避完全失效，后端不可用时会瞬间打满重试次数并刷屏。
+            retries: 3,
+            delay: 5000,
+            onFailed: scheduleWsReconnect,
           },
           heartbeat: { message: 'ping', interval: 30000 },
+          onConnected: () => {
+            wsRound = 0;
+          },
           onMessage: (_ws, event) => {
             try {
               const msg = JSON.parse(event.data);
@@ -428,11 +442,28 @@
         });
       }
 
+      /** 重试用尽后隔一段时间整体重建连接，给后端重启留出恢复窗口 */
+      function scheduleWsReconnect() {
+        if (wsRound >= WS_MAX_ROUND) {
+          console.warn('[alarm-ws]', t('video.device.alarm.ws.reconnectFailed'));
+          return;
+        }
+        wsRound += 1;
+        wsRetryTimer = setTimeout(() => {
+          wsInstance?.close?.();
+          connectAlarmWs();
+        }, WS_ROUND_DELAY);
+      }
+
       onMounted(() => {
         connectAlarmWs();
       });
 
       onBeforeUnmount(() => {
+        if (wsRetryTimer) {
+          clearTimeout(wsRetryTimer);
+          wsRetryTimer = null;
+        }
         wsInstance?.close?.();
       });
 

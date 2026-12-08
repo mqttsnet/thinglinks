@@ -57,7 +57,7 @@
       icon: 'ant-design:history-outlined',
       iconBg: 'rgba(124,92,252,0.12)',
       iconColor: '#7c5cfc',
-      path: '/record/playback',
+      path: '/record/videoRecordPlayback',
     },
     {
       key: 'alarm',

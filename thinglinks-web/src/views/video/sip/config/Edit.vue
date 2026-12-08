@@ -33,7 +33,7 @@
 
       const [registerForm, { setFieldsValue, resetFields, resetSchema, validate }] = useForm({
         name: 'SipConfigEdit',
-        labelWidth: 130,
+        labelWidth: 180,
         schemas: editFormSchema(type),
         showActionButtonGroup: false,
         disabled: (_) => unref(type) === ActionEnum.VIEW,

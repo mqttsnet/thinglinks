@@ -138,7 +138,7 @@
     { title: t('video.onvif.xaddr'), dataIndex: 'xaddr', ellipsis: true },
     { title: t('video.onvif.types'), dataIndex: 'types', ellipsis: true },
     { title: t('video.onvif.endpointReference'), dataIndex: 'endpointReference', ellipsis: true },
-    { title: t('common.title.action'), key: 'action', width: 120 },
+    { title: t('common.column.action'), key: 'action', width: 120 },
   ];
 
   const profileColumns = [
@@ -151,7 +151,7 @@
     },
     { title: t('video.onvif.frameRate'), dataIndex: 'frameRate', width: 80 },
     { title: t('video.onvif.bitrate'), dataIndex: 'bitrate', width: 100 },
-    { title: t('common.title.action'), key: 'action', width: 100 },
+    { title: t('common.column.action'), key: 'action', width: 100 },
   ];
 
   async function handleScan() {

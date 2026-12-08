@@ -135,6 +135,12 @@
             <a-descriptions-item :label="t('video.record.plan.planType')">
               <Tag color="blue">{{ planDetail.echoMap?.planType || displayVal(planDetail.planType) }}</Tag>
             </a-descriptions-item>
+            <a-descriptions-item :label="t('video.record.plan.deviceIdentification')">
+              {{ displayVal(planDetail.deviceIdentification) }}
+            </a-descriptions-item>
+            <a-descriptions-item :label="t('video.record.plan.channelIdentification')">
+              {{ displayVal(planDetail.channelIdentification) }}
+            </a-descriptions-item>
             <a-descriptions-item :label="t('video.record.plan.mediaIdentification')">
               {{ displayVal(planDetail.mediaIdentification) }}
             </a-descriptions-item>
@@ -159,13 +165,10 @@
           <a-descriptions :column="1" :labelStyle="labelStyle" :contentStyle="contentStyle">
             <a-descriptions-item :label="t('video.record.plan.scheduleRule')">
               <div v-if="planDetail.scheduleRule" class="schedule-rule-box">
+                <div class="schedule-rule-summary">{{ scheduleSummary }}</div>
                 <pre class="schedule-rule-code">{{ formatJson(planDetail.scheduleRule) }}</pre>
               </div>
               <span v-else class="text-muted">{{ t('video.record.plan.noScheduleRule') }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item :label="t('video.record.plan.storagePath')">
-              <code v-if="planDetail.storagePath" class="storage-path">{{ planDetail.storagePath }}</code>
-              <span v-else class="text-muted">{{ t('video.record.plan.noStoragePath') }}</span>
             </a-descriptions-item>
             <a-descriptions-item :label="t('video.record.plan.remark')">
               {{ planDetail.remark || t('video.record.plan.noRemark') }}
@@ -203,7 +206,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref, onMounted } from 'vue';
+  import { reactive, ref, onMounted, computed } from 'vue';
   import { useRouter } from 'vue-router';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -255,7 +258,7 @@
   };
 
   function goPlayback() {
-    router.push({ path: '/video/record/playback' });
+    router.push({ path: '/record/videoRecordPlayback' });
   }
 
   function handleEdit() {
@@ -310,6 +313,31 @@
     }
     return result;
   }
+
+  /** 把调度规则翻译成人话，用户不该为了看懂计划去读 JSON */
+  const scheduleSummary = computed(() => {
+    const raw = planDetail.scheduleRule;
+    if (!raw) return '';
+    let rule: any;
+    try {
+      rule = JSON.parse(raw);
+    } catch {
+      // 解析不了的规则后端一律按"不录"处理，这里如实说明
+      return t('video.record.plan.scheduleEditor.invalidTip');
+    }
+    if (rule?.type !== 'weekly') return t('video.record.plan.scheduleEditor.always');
+    const dayNames = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    const days: number[] = Array.isArray(rule.days) ? rule.days.map(Number) : [];
+    if (!days.length) return t('video.record.plan.scheduleEditor.noDayTip');
+    const labels = days
+      .sort((a, b) => a - b)
+      .map((d) => t(`video.record.plan.scheduleEditor.${dayNames[d - 1]}`))
+      .join('、');
+    const start = rule.startTime || '00:00:00';
+    const end = rule.endTime || '23:59:59';
+    const cross = end < start ? ` (${t('video.record.plan.scheduleEditor.crossDayLabel')})` : '';
+    return `${labels}  ${start} ~ ${end}${cross}`;
+  });
 
   function formatJson(str: string): string {
     try {

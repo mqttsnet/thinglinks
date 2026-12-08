@@ -1,3 +1,55 @@
+export type Gb28181Version = '2016' | '2022';
+
+export type Gb28181Charset = 'GB2312' | 'UTF-8';
+
+/**
+ * GB28181 device-owned configuration stored under protocolConfig.gb28181.
+ * Known backend fields are typed while the index signature keeps vendor/future keys round-trippable.
+ */
+export interface Gb28181DeviceConfig {
+  [key: string]: unknown;
+  gbVersion?: Gb28181Version | null;
+  charset?: Gb28181Charset | null;
+  geoCoordSys?: string | null;
+  ssrcCheck?: boolean | null;
+  subscribeCycleForCatalog?: boolean | null;
+  subscribeCycleForMobilePosition?: boolean | null;
+  subscribeCycleForAlarm?: boolean | null;
+  mobilePositionSubmissionInterval?: number | null;
+  positionCapability?: number | null;
+  asMessageChannel?: boolean | null;
+  broadcastPushAfterAck?: boolean | null;
+  talkUsePs?: boolean | null;
+}
+
+export interface VideoDeviceStreamSourceConfig {
+  [key: string]: unknown;
+  url?: string | null;
+  username?: string | null;
+  streamPath?: string | null;
+  rtpType?: string | null;
+  // 留空表示这台设备不支持从设备起播；后端按 != null 判断，空串会真的清掉
+  playbackUrlTemplate?: string | null;
+  playbackTimeFormat?: string | null;
+}
+
+/**
+ * Type-safe view of video_device.protocol_config. Top-level handler-owned fields remain optional;
+ * device form submissions intentionally send only their owned nested protocol section.
+ */
+export interface VideoDeviceProtocolConfig {
+  [key: string]: unknown;
+  sipUserAgent?: string | null;
+  sipContact?: string | null;
+  catalogSyncTime?: string | null;
+  deviceInfoSyncTime?: string | null;
+  lastKeepaliveStatus?: string | null;
+  lastKeepaliveErrorDetail?: string | null;
+  lastKeepaliveErrorTime?: string | null;
+  streamSource?: VideoDeviceStreamSourceConfig | null;
+  gb28181?: Gb28181DeviceConfig | null;
+}
+
 export interface VideoDeviceInfoPageQuery {
   deviceIdentification?: string; // 设备唯一标识
   accessProtocol?: string; // 接入协议
@@ -60,7 +112,7 @@ export interface VideoDeviceInfoSaveVO {
   mediaIdentification?: string; // 关联流媒体标识
   channelCount?: number; // 通道数
   ability?: string; // 能力集
-  protocolConfig?: any; // 协议专属配置(JSON)
+  protocolConfig?: VideoDeviceProtocolConfig | null; // 协议专属配置(JSON)
   extendParams?: string; // 扩展参数
   remark?: string; // 备注
   createdOrgId?: string; // 创建人组织
@@ -95,7 +147,7 @@ export interface VideoDeviceInfoUpdateVO {
   mediaIdentification?: string; // 关联流媒体标识
   channelCount?: number; // 通道数
   ability?: string; // 能力集
-  protocolConfig?: any; // 协议专属配置(JSON)
+  protocolConfig?: VideoDeviceProtocolConfig | null; // 协议专属配置(JSON)
   extendParams?: string; // 扩展参数
   remark?: string; // 备注
   createdOrgId?: string; // 创建人组织
@@ -135,9 +187,25 @@ export interface VideoDeviceInfoResultVO {
   mediaIdentification?: string; // 关联流媒体标识
   channelCount?: number; // 通道数
   ability?: string; // 能力集
-  protocolConfig?: any; // 协议专属配置(JSON)
+  protocolConfig?: VideoDeviceProtocolConfig | null; // 协议专属配置(JSON)
   extendParams?: string; // 扩展参数
   remark?: string; // 备注
   createdOrgId?: string; // 创建人组织
   deleted?: number; // 逻辑删除
+}
+
+/**
+ * 设备接入协议能力。
+ * 表示平台对该设备的接入协议实现到什么程度，不是设备硬件有没有这个能力。
+ * 前端据此决定要不要给出对应入口——给出一个必然报错的按钮，比不给更糟。
+ */
+export interface DeviceCapabilityResultVO {
+  deviceIdentification: string;
+  accessProtocol: string;
+  realPlay: boolean;
+  playback: boolean;
+  /** 能否检索设备端录像时段。能列出不等于能起播——ONVIF Profile G 就只能列。 */
+  deviceRecordSearch: boolean;
+  ptz: boolean;
+  broadcast: boolean;
 }

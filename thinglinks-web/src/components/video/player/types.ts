@@ -1,4 +1,19 @@
-export type PlayerType = 'jessibuca' | 'flv' | 'hls' | 'native';
+export type PlayerType = 'jessibuca' | 'flv' | 'hls' | 'webrtc' | 'native';
+
+export type ResolvablePlayerType = Exclude<PlayerType, 'native'>;
+
+export type PlayUrlValue = string | { url?: string | null } | null | undefined;
+
+export interface PlayerUrlSet {
+  rtc?: PlayUrlValue;
+  rtcs?: PlayUrlValue;
+  flv?: PlayUrlValue;
+  httpsFlv?: PlayUrlValue;
+  wsFlv?: PlayUrlValue;
+  wssFlv?: PlayUrlValue;
+  hls?: PlayUrlValue;
+  httpsHls?: PlayUrlValue;
+}
 
 export interface PlayerProps {
   url: string;
@@ -11,7 +26,7 @@ export interface PlayerProps {
 }
 
 export interface PlayerInstance {
-  play: (url?: string) => void;
+  play: (url?: string) => void | Promise<void>;
   pause: () => void;
   destroy: () => void;
   setVolume: (volume: number) => void;

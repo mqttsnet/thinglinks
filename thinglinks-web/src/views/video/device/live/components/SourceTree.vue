@@ -29,19 +29,24 @@
         <template v-if="sourceType === 'group'">
           <div v-if="filteredGroupList.length" class="source-tree__list">
             <template v-for="group in filteredGroupList" :key="group.key">
-              <div
-                class="source-tree__group-header"
-                @click="toggleGroup(group.key)"
-              >
+              <div class="source-tree__group-header" @click="toggleGroup(group.key)">
                 <Icon
-                  :icon="expandedGroups.has(group.key) ? 'ant-design:folder-open-outlined' : 'ant-design:folder-outlined'"
+                  :icon="
+                    expandedGroups.has(group.key)
+                      ? 'ant-design:folder-open-outlined'
+                      : 'ant-design:folder-outlined'
+                  "
                   :size="14"
                   color="#5d87ff"
                 />
                 <span class="source-tree__group-name">{{ group.title }}</span>
                 <span class="source-tree__node-count">{{ group.childCount }}</span>
                 <Icon
-                  :icon="expandedGroups.has(group.key) ? 'ant-design:up-outlined' : 'ant-design:down-outlined'"
+                  :icon="
+                    expandedGroups.has(group.key)
+                      ? 'ant-design:up-outlined'
+                      : 'ant-design:down-outlined'
+                  "
                   :size="10"
                   class="source-tree__group-arrow"
                 />
@@ -63,12 +68,19 @@
                     class="source-tree__list-item-left-icon"
                   />
                   <span class="source-tree__list-item-name">{{ ch.title }}</span>
-                  <span class="source-tree__list-item-status" :class="ch.online ? 'online' : 'offline'" />
+                  <span
+                    class="source-tree__list-item-status"
+                    :class="ch.online ? 'online' : 'offline'"
+                  ></span>
                 </div>
               </template>
             </template>
           </div>
-          <a-empty v-else :description="t('video.device.live.source.noData')" :image="simpleImage" />
+          <a-empty
+            v-else
+            :description="t('video.device.live.source.noData')"
+            :image="simpleImage"
+          />
         </template>
 
         <!-- ==================== Region Type ==================== -->
@@ -91,18 +103,35 @@
                 @dragstart="node.isLeaf && node.sourceData && onDragStart($event, node.sourceData)"
               >
                 <Icon
-                  :icon="node.isLeaf && node.sourceData ? 'ant-design:video-camera-outlined' : 'ant-design:environment-outlined'"
+                  :icon="
+                    node.isLeaf && node.sourceData
+                      ? 'ant-design:video-camera-outlined'
+                      : 'ant-design:environment-outlined'
+                  "
                   :size="14"
-                  :color="node.isLeaf && node.sourceData ? (node.online ? '#13deb9' : '#8c97a5') : '#ffae1f'"
+                  :color="
+                    node.isLeaf && node.sourceData
+                      ? node.online
+                        ? '#13deb9'
+                        : '#8c97a5'
+                      : '#ffae1f'
+                  "
                 />
                 <span :class="{ 'source-tree__node-title--offline': node.isLeaf && !node.online }">
                   {{ node.title }}
                 </span>
-                <span v-if="node.isLeaf && node.online" class="source-tree__node-status source-tree__node-status--online" />
+                <span
+                  v-if="node.isLeaf && node.online"
+                  class="source-tree__node-status source-tree__node-status--online"
+                ></span>
               </div>
             </template>
           </a-tree>
-          <a-empty v-else :description="t('video.device.live.source.noData')" :image="simpleImage" />
+          <a-empty
+            v-else
+            :description="t('video.device.live.source.noData')"
+            :image="simpleImage"
+          />
         </template>
 
         <!-- ==================== Proxy Type ==================== -->
@@ -120,13 +149,22 @@
                 <Icon icon="ant-design:cloud-download-outlined" :size="16" />
               </div>
               <div class="source-tree__list-item-info">
-                <span class="source-tree__list-item-name">{{ item.proxyName || item.streamIdentification }}</span>
+                <span class="source-tree__list-item-name">{{
+                  item.proxyName || item.streamIdentification
+                }}</span>
                 <span class="source-tree__list-item-desc">{{ item.url || item.srcUrl }}</span>
               </div>
-              <span class="source-tree__list-item-status" :class="item.status ? 'online' : 'offline'" />
+              <span
+                class="source-tree__list-item-status"
+                :class="item.status ? 'online' : 'offline'"
+              ></span>
             </div>
           </div>
-          <a-empty v-else :description="t('video.device.live.source.noData')" :image="simpleImage" />
+          <a-empty
+            v-else
+            :description="t('video.device.live.source.noData')"
+            :image="simpleImage"
+          />
         </template>
 
         <!-- ==================== Push Type ==================== -->
@@ -144,13 +182,22 @@
                 <Icon icon="ant-design:cloud-upload-outlined" :size="16" />
               </div>
               <div class="source-tree__list-item-info">
-                <span class="source-tree__list-item-name">{{ item.streamIdentification || item.appId }}</span>
+                <span class="source-tree__list-item-name">{{
+                  item.streamIdentification || item.appId
+                }}</span>
                 <span class="source-tree__list-item-desc">{{ item.appId }}</span>
               </div>
-              <span class="source-tree__list-item-status" :class="{ online: item.pushIng, offline: !item.pushIng }" />
+              <span
+                class="source-tree__list-item-status"
+                :class="{ online: item.pushIng, offline: !item.pushIng }"
+              ></span>
             </div>
           </div>
-          <a-empty v-else :description="t('video.device.live.source.noData')" :image="simpleImage" />
+          <a-empty
+            v-else
+            :description="t('video.device.live.source.noData')"
+            :image="simpleImage"
+          />
         </template>
       </a-spin>
     </div>
@@ -166,8 +213,10 @@
 </template>
 
 <script lang="ts">
-  import { defineComponent, ref, computed, watch, onMounted } from 'vue';
+  import { defineComponent, ref, computed, watch, onMounted, onUnmounted } from 'vue';
+  import { useWebSocket } from '@vueuse/core';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import { useUserStore } from '/@/store/modules/user';
   import { Icon } from '/@/components/Icon';
   import { Empty } from 'ant-design-vue';
   import { tree as groupTreeApi } from '/@/api/video/device/group';
@@ -240,8 +289,8 @@
         expandedGroups.value = s;
       }
 
-      async function loadGroupData() {
-        loading.value = true;
+      async function loadGroupData(silent = false) {
+        if (!silent) loading.value = true;
         try {
           // Parallel: group tree + all channels
           const [groups, channelResult] = await Promise.all([
@@ -274,7 +323,9 @@
 
             allGroups.forEach((group, idx) => {
               const relations = relationsResults[idx] || [];
-              const deviceIds = [...new Set(relations.map((r: any) => r.deviceIdentification))];
+              const deviceIds = Array.from(
+                new Set(relations.map((r: any) => r.deviceIdentification)),
+              );
 
               const groupChannels: any[] = [];
               for (const devId of deviceIds) {
@@ -298,6 +349,8 @@
                       channelName: ch.channelName,
                       hasAudio: ch.hasAudio,
                       ptzCapability: ch.ptzCapability,
+                      talkCapability: ch.talkCapability,
+                      accessProtocol: ch.accessProtocol,
                     } as StreamSource,
                   })),
                 });
@@ -327,6 +380,8 @@
                     channelName: ch.channelName,
                     hasAudio: ch.hasAudio,
                     ptzCapability: ch.ptzCapability,
+                    talkCapability: ch.talkCapability,
+                    accessProtocol: ch.accessProtocol,
                   } as StreamSource,
                 })),
               });
@@ -352,6 +407,8 @@
                     channelName: ch.channelName,
                     hasAudio: ch.hasAudio,
                     ptzCapability: ch.ptzCapability,
+                    talkCapability: ch.talkCapability,
+                    accessProtocol: ch.accessProtocol,
                   } as StreamSource,
                 })),
               });
@@ -368,7 +425,7 @@
           console.warn('Load group data error:', e);
           groupTreeData.value = [];
         } finally {
-          loading.value = false;
+          if (!silent) loading.value = false;
         }
       }
 
@@ -388,8 +445,8 @@
         const kw = searchText.value.toLowerCase();
         return groupTreeData.value
           .map((group) => {
-            const filteredChildren = (group.children || []).filter(
-              (ch: any) => (ch.title || '').toLowerCase().includes(kw),
+            const filteredChildren = (group.children || []).filter((ch: any) =>
+              (ch.title || '').toLowerCase().includes(kw),
             );
             const groupMatch = (group.title || '').toLowerCase().includes(kw);
             if (groupMatch || filteredChildren.length > 0) {
@@ -461,6 +518,8 @@
               channelName: ch.channelName,
               hasAudio: ch.hasAudio,
               ptzCapability: ch.ptzCapability,
+              talkCapability: ch.talkCapability,
+              accessProtocol: ch.accessProtocol,
             } as StreamSource,
           }));
           if (channels.length === 0) {
@@ -487,8 +546,8 @@
       // ==================== Stream Proxy ====================
       const proxyList = ref<any[]>([]);
 
-      async function loadProxyList() {
-        loading.value = true;
+      async function loadProxyList(silent = false) {
+        if (!silent) loading.value = true;
         try {
           const result = await proxyPage({
             model: {},
@@ -501,7 +560,7 @@
           console.warn('Load proxy list error:', e);
           proxyList.value = [];
         } finally {
-          loading.value = false;
+          if (!silent) loading.value = false;
         }
       }
 
@@ -529,8 +588,8 @@
       // ==================== Stream Push ====================
       const pushList = ref<any[]>([]);
 
-      async function loadPushList() {
-        loading.value = true;
+      async function loadPushList(silent = false) {
+        if (!silent) loading.value = true;
         try {
           const result = await pushPage({
             model: {},
@@ -543,15 +602,15 @@
           console.warn('Load push list error:', e);
           pushList.value = [];
         } finally {
-          loading.value = false;
+          if (!silent) loading.value = false;
         }
       }
 
       const filteredPushList = computed(() => {
         if (!searchText.value) return pushList.value;
         const kw = searchText.value.toLowerCase();
-        return pushList.value.filter(
-          (p) => (p.streamIdentification || '').toLowerCase().includes(kw),
+        return pushList.value.filter((p) =>
+          (p.streamIdentification || '').toLowerCase().includes(kw),
         );
       });
 
@@ -617,20 +676,20 @@
       }
 
       /** Load data for the given type (with cache) */
-      function loadTypeData(type: SourceFilterType, force = false) {
+      function loadTypeData(type: SourceFilterType, force = false, silent = false) {
         if (dataLoaded.value[type] && !force) return;
         switch (type) {
           case 'group':
-            loadGroupData();
+            loadGroupData(silent);
             break;
           case 'region':
             buildRegionTree();
             break;
           case 'proxy':
-            loadProxyList();
+            loadProxyList(silent);
             break;
           case 'push':
-            loadPushList();
+            loadPushList(silent);
             break;
         }
       }
@@ -645,9 +704,165 @@
         loadTypeData(newType);
       });
 
+      // ==================== 实时状态（WebSocket） ====================
+      // 设备注册、上下线、通道新增/改名都要就地反映到左侧树。
+      // 这里不能靠用户刷新页面：一刷新右侧正在播放的流会全部断掉。
+      let wsInstance: ReturnType<typeof useWebSocket> | null = null;
+      let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+
+      /** 结构性变化（新设备/新通道/改名）合并成一次静默重载，避免逐条事件打接口 */
+      function scheduleSilentReload() {
+        if (reloadTimer) clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => {
+          reloadTimer = null;
+          // 只重载分组树：区域树是懒加载的，整棵重建会把用户已展开的通道清掉；
+          // 拉流/推流列表与设备事件无关。静默重载不开 loading 遮罩，避免树闪烁。
+          if (sourceType.value === 'group') {
+            loadTypeData('group', true, true);
+          }
+        }, 1500);
+      }
+
+      /** 就地更新树节点状态/名称，返回是否命中过节点 */
+      function patchTreeNodes(
+        nodes: any[],
+        match: (source: any) => boolean,
+        apply: (node: any) => void,
+      ): boolean {
+        let hit = false;
+        for (const node of nodes) {
+          if (node.sourceData && match(node.sourceData)) {
+            apply(node);
+            hit = true;
+          }
+          if (node.children?.length && patchTreeNodes(node.children, match, apply)) {
+            hit = true;
+          }
+        }
+        return hit;
+      }
+
+      /** 收集树上现有的通道键，用来判断结构是否变了（新增/删除通道） */
+      function collectChannelKeys(nodes: any[], out: Set<string>) {
+        for (const node of nodes) {
+          const source = node.sourceData;
+          if (source?.channelIdentification) {
+            out.add(`${source.deviceIdentification}-${source.channelIdentification}`);
+          }
+          if (node.children?.length) collectChannelKeys(node.children, out);
+        }
+      }
+
+      /** 定时快照：通道状态/名称就地更新，拉流代理与推流清单整体替换 */
+      function applySnapshot(snapshot: any) {
+        const channels: any[] = snapshot.channels || [];
+        const incoming = new Set<string>();
+        for (const ch of channels) {
+          const key = `${ch.deviceIdentification}-${ch.channelIdentification}`;
+          incoming.add(key);
+          const match = (source: any) =>
+            source.deviceIdentification === ch.deviceIdentification &&
+            source.channelIdentification === ch.channelIdentification;
+          const apply = (node: any) => {
+            const online = isTruthyStatus(ch.onlineStatus);
+            if (node.online !== online) node.online = online;
+            if (ch.channelName && ch.channelName !== node.title) {
+              node.title = ch.channelName;
+              if (node.sourceData) node.sourceData.channelName = ch.channelName;
+            }
+          };
+          patchTreeNodes(groupTreeData.value, match, apply);
+          patchTreeNodes(regionTreeData.value, match, apply);
+        }
+
+        // 通道有增减才重建分组树：改名/状态已经就地更新，不必打接口
+        if (dataLoaded.value.group) {
+          const current = new Set<string>();
+          collectChannelKeys(groupTreeData.value, current);
+          const changed =
+            current.size !== incoming.size || [...incoming].some((k) => !current.has(k));
+          if (changed) scheduleSilentReload();
+        }
+
+        // 拉流代理 / 推流是平铺列表，没有装配逻辑，直接换掉即可
+        replaceListIfChanged(proxyList, snapshot.proxies || [], 'proxy');
+        replaceListIfChanged(pushList, snapshot.pushes || [], 'push');
+      }
+
+      function replaceListIfChanged(target: any, incoming: any[], flag: string) {
+        if (JSON.stringify(target.value) !== JSON.stringify(incoming)) {
+          target.value = incoming;
+        }
+        // 快照已经带来了数据，切到该页签时不必再打一次接口
+        dataLoaded.value[flag] = true;
+      }
+
+      /** 设备上下线是事件推的，比快照快一拍，先就地生效 */
+      function applyDeviceStatus(msg: any) {
+        const { deviceIdentification, onlineStatus } = msg || {};
+        if (!deviceIdentification || typeof onlineStatus !== 'boolean') return;
+        const match = (source: any) => source.deviceIdentification === deviceIdentification;
+        const apply = (node: any) => {
+          node.online = onlineStatus;
+          if (node.sourceData) node.sourceData.onlineStatus = onlineStatus;
+        };
+        patchTreeNodes(groupTreeData.value, match, apply);
+        patchTreeNodes(regionTreeData.value, match, apply);
+      }
+
+      function handleWsMessage(msg: any) {
+        if (!msg) return;
+        if (msg.type === 'SNAPSHOT' || msg.channels) {
+          applySnapshot(msg);
+          return;
+        }
+        if (msg.type === 'DEVICE_ONLINE' || msg.type === 'DEVICE_OFFLINE') {
+          applyDeviceStatus(msg);
+        }
+      }
+
+      function connectDeviceStatusWs() {
+        const userStore = useUserStore();
+        const tenantId = userStore.getTenantId;
+        const token = userStore.getToken;
+        // 网关对 anyone 路径仍要求 Token + TenantId，缺任意一个必然 401，直接不连
+        if (!token || !tenantId) {
+          console.warn('[deviceStatus-ws] missing token or tenantId, realtime disabled');
+          return;
+        }
+        const wsUrl = `${window.location.protocol.includes('https') ? 'wss' : 'ws'}://${
+          window.location.host
+        }/api/wsVideo/anyone/videoSocket/deviceStatus/${tenantId}?Token=${token}&TenantId=${tenantId}`;
+
+        wsInstance = useWebSocket(wsUrl, {
+          autoReconnect: {
+            retries: 3,
+            delay: 10000,
+            onFailed() {
+              console.warn('[deviceStatus-ws] reconnect failed, realtime status stopped');
+            },
+          },
+          heartbeat: { message: 'ping', interval: 30000 },
+          onMessage: (_ws, event) => {
+            if (!event.data || event.data === 'pong') return;
+            try {
+              handleWsMessage(JSON.parse(event.data));
+            } catch (_) {
+              // 非 JSON 帧（心跳回应等）忽略
+            }
+          },
+        });
+      }
+
       // Load default type on mount
       onMounted(() => {
         loadTypeData(sourceType.value);
+        connectDeviceStatusWs();
+      });
+
+      onUnmounted(() => {
+        if (reloadTimer) clearTimeout(reloadTimer);
+        wsInstance?.close();
       });
 
       return {

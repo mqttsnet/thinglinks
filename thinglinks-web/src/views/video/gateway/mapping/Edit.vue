@@ -33,7 +33,7 @@
       const [registerForm, { setFieldsValue, resetFields, validate, resetSchema }] =
         useForm({
           name: 'VideoGatewayMappingEdit',
-          labelWidth: 120,
+          labelWidth: 170,
           schemas: editFormSchema(type),
           showActionButtonGroup: false,
           disabled: (_) => {

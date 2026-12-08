@@ -1,4 +1,4 @@
-import { Ref } from 'vue';
+import { h, Ref } from 'vue';
 import { Tag } from 'ant-design-vue';
 import { renderYesNoComponent } from '/@/utils/thinglinks/common';
 import { BasicColumn, FormSchema } from '/@/components/Table';
@@ -71,6 +71,15 @@ export const columns = (): BasicColumn[] => {
       dataIndex: 'onlineStatus',
       width: 100,
       customRender: ({ text }) => renderYesNoComponent(text, true),
+    },
+    {
+      title: t('video.media.server.isDefault'),
+      dataIndex: 'isDefault',
+      width: 90,
+      customRender: ({ text }) =>
+        text === 1
+          ? h(Tag, { color: 'gold' }, () => t('video.media.server.defaultTag'))
+          : h(Tag, null, () => '-'),
     },
     {
       title: t('video.media.server.version'),
@@ -215,7 +224,8 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       rules: [
         { required: true, message: t('video.media.server.hostRequired') },
         {
-          pattern: /^(\d{1,3}\.){3}\d{1,3}$|^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+$/,
+          pattern:
+            /^(\d{1,3}\.){3}\d{1,3}$|^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+$/,
           message: t('video.media.server.hostInvalid'),
         },
       ],
@@ -279,6 +289,25 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       component: 'Divider',
       label: t('video.media.server.groupHook'),
       colProps: { span: 24 },
+    },
+    {
+      label: t('video.media.server.autoConfig'),
+      field: 'autoConfig',
+      component: 'Switch',
+      defaultValue: true,
+      helpMessage: t('video.media.server.autoConfigHelp'),
+      // ZLM 的 Hook 凭据要靠自动下发才能激活，关掉后该节点的回调都会被拒绝
+      dynamicRules: ({ values }) =>
+        values?.type === MediaServerType.ZLM
+          ? [
+              {
+                validator: async (_, value) =>
+                  value === false
+                    ? Promise.reject(t('video.media.server.autoConfigRequiredForZlm'))
+                    : Promise.resolve(),
+              },
+            ]
+          : [],
     },
     {
       label: t('video.media.server.hookHost'),

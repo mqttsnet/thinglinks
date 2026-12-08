@@ -33,7 +33,7 @@
       const [registerForm, { setFieldsValue, resetFields, validate, resetSchema }] =
         useForm({
           name: 'VideoDeviceGroupEdit',
-          labelWidth: 120,
+          labelWidth: 140,
           schemas: editFormSchema(type),
           showActionButtonGroup: false,
           disabled: (_) => {

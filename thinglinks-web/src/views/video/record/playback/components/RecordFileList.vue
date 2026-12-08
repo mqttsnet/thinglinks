@@ -14,7 +14,8 @@
           v-for="(file, idx) in files"
           :key="file.id || idx"
           class="file-item"
-          :class="{ active: activeFileId === file.id }"
+          :class="{ active: activeFileId === file.id, unplayable: !file.fileId }"
+          :title="!file.fileId ? t('video.record.playback.notUploaded') : undefined"
           @click="handleClick(file)"
         >
           <div class="file-item-left">
@@ -33,7 +34,7 @@
               </div>
             </div>
           </div>
-          <div class="file-item-actions" v-if="file.id">
+          <div class="file-item-actions" v-if="file.id && file.fileId">
             <a-tooltip :title="t('video.record.playback.download')">
               <a-button
                 type="text"
@@ -75,6 +76,9 @@
   const { t } = useI18n();
 
   function handleClick(file: VideoRecordFileResultVO) {
+    // fileId 为空表示这段还没进对象存储（上传失败、等补传），取播放地址必然拿到空。
+    // 后端的按日列表已经过滤掉这类行，这里再挡一道：管理视角复用本组件时不会误点。
+    if (!file.fileId) return;
     emit('select', file);
   }
 
@@ -194,6 +198,17 @@
       .file-item-time {
         color: #5d87ff;
         font-weight: 600;
+      }
+    }
+
+    // 还没进对象存储的片段：点了也拿不到播放地址，不给点、不给 hover 反馈
+    &.unplayable {
+      cursor: not-allowed;
+      opacity: 0.45;
+
+      &:hover {
+        background: transparent;
+        border-color: transparent;
       }
     }
   }

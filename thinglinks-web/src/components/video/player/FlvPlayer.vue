@@ -6,13 +6,16 @@
     :muted="muted"
     :controls="true"
     @loadedmetadata="onLoadedMetadata"
+    @playing="onPlaying"
+    @pause="onPause"
+    @stalled="onMediaUnavailable"
+    @emptied="onMediaUnavailable"
+    @error="onMediaError"
   ></video>
 </template>
 <script lang="ts">
   import { defineComponent, ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-
-  // 缓存脚本加载 Promise，防止重复加载
-  let flvLoadPromise: Promise<any> | null = null;
+  import { loadFlvLibrary } from './playerLoaders';
 
   export default defineComponent({
     name: 'FlvPlayer',
@@ -27,11 +30,21 @@
       // 填充模式（仅 autoAspect=false 时生效）：见 JessibucaPlayer.fillMode 同名说明
       fillMode: { type: String as () => 'contain' | 'cover' | 'fill', default: 'contain' },
     },
-    emits: ['ready', 'play', 'pause', 'error', 'close'],
+    emits: [
+      'ready',
+      'play',
+      'playing',
+      'pause',
+      'mediaReady',
+      'mediaUnavailable',
+      'error',
+      'close',
+    ],
     setup(props, { emit, expose }) {
       const videoRef = ref<HTMLVideoElement>();
       let flvPlayer: any = null;
       let destroyed = false;
+      let playGeneration = 0;
 
       // 视频实际宽高比，loadedmetadata 后回填
       const aspectRatio = ref<string>('16 / 9');
@@ -63,37 +76,29 @@
         }
       }
 
-      function loadFlvJs(): Promise<any> {
-        if ((window as any).flvjs) {
-          return Promise.resolve((window as any).flvjs);
-        }
-        if (flvLoadPromise) {
-          return flvLoadPromise;
-        }
-        flvLoadPromise = new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = '/resource/flv.min.js';
-          script.onload = () => {
-            if ((window as any).flvjs) {
-              resolve((window as any).flvjs);
-            } else {
-              flvLoadPromise = null;
-              reject(new Error('flv.js not found'));
-            }
-          };
-          script.onerror = () => {
-            flvLoadPromise = null;
-            reject(new Error('Failed to load flv.js'));
-          };
-          document.head.appendChild(script);
-        });
-        return flvLoadPromise;
+      function onPlaying() {
+        emit('playing');
+        emit('mediaReady');
+      }
+
+      function onPause() {
+        emit('pause');
+        emit('mediaUnavailable');
+      }
+
+      function onMediaUnavailable() {
+        emit('mediaUnavailable');
+      }
+
+      function onMediaError(event: Event) {
+        onMediaUnavailable();
+        emit('error', event);
       }
 
       async function initPlayer() {
         if (!videoRef.value || destroyed) return;
         try {
-          const flvjs = await loadFlvJs();
+          const flvjs = await loadFlvLibrary();
           if (destroyed) return;
           if (!flvjs.isSupported()) {
             emit('error', new Error('flv.js is not supported in this browser'));
@@ -111,24 +116,33 @@
       async function play(url?: string) {
         const playUrl = url || props.url;
         if (!playUrl || !videoRef.value || destroyed) return;
+        const generation = ++playGeneration;
+        onMediaUnavailable();
         destroyFlvPlayer();
         try {
-          const flvjs = await loadFlvJs();
-          if (destroyed) return;
-          flvPlayer = flvjs.createPlayer({
+          const flvjs = await loadFlvLibrary();
+          if (destroyed || generation !== playGeneration) return;
+          const instance = flvjs.createPlayer({
             type: 'flv',
             url: playUrl,
             isLive: true,
           });
-          flvPlayer.attachMediaElement(videoRef.value);
-          flvPlayer.load();
+          flvPlayer = instance;
+          instance.attachMediaElement(videoRef.value);
+          instance.load();
           // video.play() 返回 Promise，需 catch 处理浏览器自动播放策略拒绝
           videoRef.value.play().catch((e: any) => {
             console.warn('FlvPlayer autoplay rejected:', e);
           });
-          flvPlayer.on(flvjs.Events.ERROR, (e: any) => emit('error', e));
+          instance.on(flvjs.Events.ERROR, (e: any) => {
+            if (destroyed || generation !== playGeneration || flvPlayer !== instance) return;
+            emit('mediaUnavailable');
+            emit('error', e);
+          });
           emit('play');
         } catch (err) {
+          if (destroyed || generation !== playGeneration) return;
+          onMediaUnavailable();
           emit('error', err);
         }
       }
@@ -155,7 +169,9 @@
       function destroy() {
         if (destroyed) return;
         destroyed = true;
+        playGeneration += 1;
         destroyFlvPlayer();
+        onMediaUnavailable();
       }
 
       function setVolume(volume: number) {
@@ -183,7 +199,13 @@
       watch(
         () => props.url,
         (newUrl) => {
-          if (newUrl && !destroyed) play(newUrl);
+          if (newUrl && !destroyed) {
+            void play(newUrl);
+          } else if (!newUrl) {
+            playGeneration += 1;
+            destroyFlvPlayer();
+            onMediaUnavailable();
+          }
         },
       );
 
@@ -192,7 +214,15 @@
 
       expose({ play, pause, destroy, setVolume, fullscreen, screenshot });
 
-      return { videoRef, containerStyle, onLoadedMetadata };
+      return {
+        videoRef,
+        containerStyle,
+        onLoadedMetadata,
+        onPlaying,
+        onPause,
+        onMediaUnavailable,
+        onMediaError,
+      };
     },
   });
 </script>

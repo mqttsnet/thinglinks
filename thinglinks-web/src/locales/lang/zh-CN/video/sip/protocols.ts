@@ -1,0 +1,17 @@
+export default {
+  hint: '以下是本平台实例当前支持的接入协议、监听端口与接入方式。端口与地址在此只读展示，修改需调整服务配置并重启实例。',
+  available: '可用',
+  unavailable: '不可用',
+  modeListen: '设备接入',
+  modePull: '平台拉流',
+  adapter: '生效适配器',
+  capabilities: '协议能力',
+  guidance: '接入方式',
+  mediaPath: '媒体面',
+  steps: '接入步骤',
+  capRealPlay: '实时预览',
+  capPlayback: '设备回放',
+  capPtz: '云台控制',
+  capBroadcast: '语音对讲',
+  loadFailed: '接入协议状态加载失败',
+};

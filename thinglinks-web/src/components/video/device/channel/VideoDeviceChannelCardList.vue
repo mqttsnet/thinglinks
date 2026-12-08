@@ -136,7 +136,7 @@
 <script setup lang="ts">
   import { ref, reactive, watch, watchEffect } from 'vue';
   import { useI18n } from '/@/hooks/web/useI18n';
-  import { useRouter } from 'vue-router';
+  import { useGoById } from '/@/hooks/web/usePage';
   import { ActionEnum, DictEnum } from '/@/enums/commonEnum';
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -149,7 +149,7 @@
 
   const props = defineProps({ title: String, searchData: { type: Object, default: () => {} } });
   const emit = defineEmits(['input']);
-  const { push } = useRouter();
+  const goById = useGoById();
   const { t } = useI18n();
   const { getDictLabel } = useDict();
   const { createMessage, createConfirm } = useMessage();
@@ -213,12 +213,7 @@
 
   const handleView = (record: VideoStreamProxyPageQuery, e: MouseEvent) => {
     e?.stopPropagation();
-    push({
-      name: '设备通道',
-      params: {
-        id: record.id,
-      },
-    });
+    goById('设备通道', record.id);
   };
 
   const handlePlay = (record: VideoStreamProxyPageQuery, e: MouseEvent) => {

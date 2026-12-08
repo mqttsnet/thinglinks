@@ -1,149 +1,201 @@
 <template>
-  <div class="webrtc-player" :style="{ width, height }">
+  <div class="webrtc-player" :style="containerStyle">
     <video
       ref="videoRef"
       autoplay
-      muted
       playsinline
-      :style="{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }"
-    />
-    <div v-if="loading" class="webrtc-player__loading">
+      :muted="muted"
+      class="webrtc-player__video"
+      @playing="handlePlaying"
+      @pause="handlePause"
+      @stalled="handleMediaUnavailable"
+      @emptied="handleMediaUnavailable"
+    ></video>
+    <div v-if="loading" class="webrtc-player__loading" role="status" aria-live="polite">
       <a-spin :tip="t('video.player.webrtc.connecting')" />
     </div>
-    <div v-if="error" class="webrtc-player__error">
+    <div v-if="errorMessage" class="webrtc-player__error" role="alert">
       <Icon icon="ant-design:warning-outlined" :size="24" color="#ff4d4f" />
-      <span>{{ error }}</span>
+      <span>{{ errorMessage }}</span>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+  import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
   import { Icon } from '/@/components/Icon';
   import { useI18n } from '/@/hooks/web/useI18n';
-
-  const { t } = useI18n();
+  import {
+    WebRtcExchangeError,
+    WebRtcPlayExchange,
+    type WebRtcExchangeErrorCode,
+  } from './webrtcExchange';
 
   const props = defineProps({
     url: { type: String, default: '' },
-    width: { type: String, default: '100%' },
-    height: { type: String, default: '100%' },
+    width: { type: [String, Number], default: '100%' },
+    height: { type: [String, Number], default: '100%' },
     autoplay: { type: Boolean, default: true },
+    muted: { type: Boolean, default: true },
   });
 
-  const emit = defineEmits(['ready', 'error', 'close']);
-
+  const emit = defineEmits([
+    'ready',
+    'play',
+    'playing',
+    'pause',
+    'mediaReady',
+    'mediaUnavailable',
+    'error',
+    'close',
+  ]);
+  const { t } = useI18n();
   const videoRef = ref<HTMLVideoElement>();
   const loading = ref(false);
-  const error = ref('');
-  let pc: RTCPeerConnection | null = null;
+  const errorMessage = ref('');
+  const exchange = new WebRtcPlayExchange();
+
+  const containerStyle = computed(() => ({
+    width: typeof props.width === 'number' ? `${props.width}px` : props.width,
+    height: typeof props.height === 'number' ? `${props.height}px` : props.height,
+  }));
+
+  const errorKeys: Record<WebRtcExchangeErrorCode, string> = {
+    PCMA_UNAVAILABLE: 'video.player.webrtc.pcmaUnavailable',
+    INVALID_PCMA_OFFER: 'video.player.webrtc.pcmaUnavailable',
+    OFFER_FAILED: 'video.player.webrtc.exchangeFailed',
+    HTTP_ERROR: 'video.player.webrtc.exchangeFailed',
+    INVALID_ANSWER: 'video.player.webrtc.invalidAnswer',
+    NETWORK_ERROR: 'video.player.webrtc.exchangeFailed',
+    ANSWER_APPLY_FAILED: 'video.player.webrtc.invalidAnswer',
+  };
+
+  function reportError(code: WebRtcExchangeErrorCode | 'DISCONNECTED'): void {
+    const key = code === 'DISCONNECTED' ? 'video.player.webrtc.disconnected' : errorKeys[code];
+    errorMessage.value = t(key);
+    loading.value = false;
+    emit('error', { code, message: errorMessage.value });
+  }
+
+  function showMissingUrl(): void {
+    errorMessage.value = t('video.player.missingUrl');
+    loading.value = false;
+  }
+
+  async function play(url?: string): Promise<void> {
+    const playUrl = url || props.url;
+    if (!playUrl || !videoRef.value) {
+      showMissingUrl();
+      return;
+    }
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      const result = await exchange.play(playUrl, videoRef.value, {
+        onMediaReady: () => {
+          loading.value = false;
+          errorMessage.value = '';
+          emit('mediaReady');
+        },
+        onMediaUnavailable: () => emit('mediaUnavailable'),
+        onConnectionError: () => reportError('DISCONNECTED'),
+      });
+      if (result === 'active') {
+        emit('ready');
+      }
+    } catch (error) {
+      const code = error instanceof WebRtcExchangeError ? error.code : 'NETWORK_ERROR';
+      reportError(code);
+    }
+  }
+
+  function handlePlaying(): void {
+    exchange.refreshMediaReadiness();
+    emit('playing');
+    emit('play');
+  }
+
+  function handlePause(): void {
+    emit('pause');
+    exchange.markMediaUnavailable();
+  }
+
+  function handleMediaUnavailable(): void {
+    exchange.markMediaUnavailable();
+  }
+
+  function pause(): void {
+    videoRef.value?.pause();
+  }
+
+  function destroy(): void {
+    exchange.destroy();
+    if (videoRef.value) videoRef.value.srcObject = null;
+    loading.value = false;
+    errorMessage.value = '';
+    emit('close');
+  }
+
+  function setVolume(volume: number): void {
+    if (videoRef.value) videoRef.value.volume = Math.max(0, Math.min(1, volume));
+  }
+
+  function fullscreen(): void {
+    void videoRef.value?.requestFullscreen?.();
+  }
+
+  function screenshot(filename?: string): void {
+    if (!videoRef.value) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.value.videoWidth;
+    canvas.height = videoRef.value.videoHeight;
+    canvas.getContext('2d')?.drawImage(videoRef.value, 0, 0);
+    const link = document.createElement('a');
+    link.download = `${filename || 'snapshot'}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
 
   watch(
     () => props.url,
     (newUrl) => {
-      if (newUrl) {
-        play(newUrl);
+      if (!newUrl) {
+        exchange.destroy();
+        showMissingUrl();
+      } else if (props.autoplay) {
+        void play(newUrl);
       } else {
-        destroy();
+        exchange.destroy();
+        loading.value = false;
+        errorMessage.value = '';
       }
     },
   );
 
   onMounted(() => {
     if (props.url && props.autoplay) {
-      play(props.url);
+      void play(props.url);
+    } else if (!props.url) {
+      showMissingUrl();
     }
   });
 
-  onBeforeUnmount(() => {
-    destroy();
-  });
+  onBeforeUnmount(() => destroy());
 
-  async function play(url: string) {
-    if (!url) return;
-    destroy();
-    loading.value = true;
-    error.value = '';
-
-    try {
-      pc = new RTCPeerConnection();
-
-      pc.addTransceiver('video', { direction: 'recvonly' });
-      pc.addTransceiver('audio', { direction: 'recvonly' });
-
-      pc.ontrack = (event) => {
-        if (videoRef.value && event.streams?.[0]) {
-          videoRef.value.srcObject = event.streams[0];
-        }
-      };
-
-      pc.oniceconnectionstatechange = () => {
-        if (pc?.iceConnectionState === 'connected') {
-          loading.value = false;
-          emit('ready');
-        } else if (pc?.iceConnectionState === 'failed' || pc?.iceConnectionState === 'disconnected') {
-          error.value = t('video.player.webrtc.disconnected');
-          loading.value = false;
-          emit('error', error.value);
-        }
-      };
-
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-
-      // 等待 ICE gathering 完成
-      await new Promise<void>((resolve) => {
-        if (pc?.iceGatheringState === 'complete') {
-          resolve();
-        } else {
-          pc!.onicegatheringstatechange = () => {
-            if (pc?.iceGatheringState === 'complete') resolve();
-          };
-          // 超时兜底
-          setTimeout(resolve, 3000);
-        }
-      });
-
-      // POST SDP offer to ZLMediaKit WebRTC API
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/sdp' },
-        body: pc.localDescription?.sdp,
-      });
-
-      if (!response.ok) {
-        throw new Error(`${t('video.player.webrtc.sdpExchangeFailed')}: ${response.status}`);
-      }
-
-      const answerSdp = await response.text();
-      await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
-    } catch (e: any) {
-      error.value = e.message || t('video.player.webrtc.connectFailed');
-      loading.value = false;
-      emit('error', error.value);
-    }
-  }
-
-  function destroy() {
-    if (pc) {
-      pc.close();
-      pc = null;
-    }
-    if (videoRef.value) {
-      videoRef.value.srcObject = null;
-    }
-    loading.value = false;
-    error.value = '';
-    emit('close');
-  }
-
-  defineExpose({ play, destroy });
+  defineExpose({ play, pause, destroy, setVolume, fullscreen, screenshot });
 </script>
 
 <style lang="less" scoped>
   .webrtc-player {
     position: relative;
     background: #000;
+
+    &__video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
 
     &__loading,
     &__error {

@@ -80,6 +80,11 @@ export default {
     '浏览器 / 播放端拉流的目标地址（FLV / HLS / WebRTC 基地址）。留空沿用服务器地址；\n' +
     'CDN 回源或跨网段播放时按需填写。',
   streamHostPlaceholder: '留空沿用服务器地址',
+  autoConfigHelp:
+    '开启后平台把 Hook 回调地址与节点凭据下发给流媒体服务器，心跳中发现配置漂移会自动重新下发。\n' +
+    'ZLM 节点必须开启：Hook 回调要带平台下发的凭据，关闭后该节点的回调都会被拒绝。\n' +
+    '首次下发时流媒体会重启一次以使配置生效。',
+  autoConfigRequiredForZlm: 'ZLM 节点必须开启自动配置，否则 Hook 回调都会被拒绝',
   hookHostHelp:
     '流媒体回调平台的完整 URL 前缀，需以 http:// 或 https:// 开头。\n' +
     '留空走全局配置；集群中个别节点回调不同 Gateway 时逐条覆盖。',
@@ -101,4 +106,10 @@ export default {
   systemInfo: '系统信息',
   notConfigured: '未配置',
   wsReconnectFailed: '[WS-媒体指标] 重连失败',
+  wsMissingIdentity: '缺少 Token 或 TenantId，已跳过实时指标连接',
+  isDefault: '默认',
+  defaultTag: '★ 默认',
+  setDefault: '设为默认',
+  setDefaultConfirm: '设为默认节点？新注册的设备会从默认节点里挑一台心跳最近的绑定。',
+  setDefaultSuccess: '已设为默认节点',
 };

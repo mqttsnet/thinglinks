@@ -167,6 +167,9 @@
         { label: t('video.device.info.host'), field: 'host', span: 12 },
         { label: t('video.device.info.createdTime'), field: 'createdTime' },
         { label: t('video.device.info.deviceIdentification'), field: 'deviceIdentification' },
+        // 绑定的流媒体节点：设备注册时从默认节点里挑一台绑定，占位值 auto 表示点播时再选。
+        // 表格模式本来就有这一列，卡片模式漏了，看不出这台设备的流走哪个节点。
+        { label: t('video.device.info.mediaIdentification'), field: 'mediaIdentification' },
       ];
 
       const cardPermissions: CardPermissions = {

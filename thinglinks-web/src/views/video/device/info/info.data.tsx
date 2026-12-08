@@ -5,6 +5,7 @@ import { BasicColumn, FormSchema } from '/@/components/Table';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { ActionEnum, DictEnum } from '/@/enums/commonEnum';
 import { FormSchemaExt } from '/@/api/thinglinks/common/formValidateService';
+import { GB28181_FORM_DEFAULTS, isValidGb28181Charset, isValidGb28181Version } from './gb28181Form';
 const { t } = useI18n();
 
 // RTSP / ONVIF 等"平台主动拉流"协议
@@ -14,6 +15,10 @@ const SIP_PROTOCOLS = ['GB28181', 'SIP'];
 
 const isActiveStreamProtocol = (value?: string) =>
   !!value && ACTIVE_STREAM_PROTOCOLS.includes(value.toUpperCase());
+// 设备侧回放模板只对 RTSP 生效：ONVIF 的设备侧回放走 Profile G，配了模板也不会被读，
+// 放出来只会让人以为配了就能用
+const isRtspProtocol = (value?: string) => value?.toUpperCase() === 'RTSP';
+const isJt1078Protocol = (value?: string) => value?.toUpperCase() === 'JT1078';
 const isSipProtocol = (value?: string) =>
   // 默认值（未选）走 SIP 字段，兼容老数据
   !value || SIP_PROTOCOLS.includes(value.toUpperCase());
@@ -166,11 +171,17 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('video.device.info.deviceIdentification'),
       field: 'deviceIdentification',
       component: 'Input',
-      helpMessage: t('video.device.info.deviceIdentificationHelp'),
+      // JT1078 终端的设备标识就是终端手机号，与国标编码的填法完全不同
+      helpMessage: ({ values }) =>
+        isJt1078Protocol(values?.accessProtocol)
+          ? t('video.device.info.deviceIdentificationJt1078Help')
+          : t('video.device.info.deviceIdentificationHelp'),
       required: true,
-      componentProps: {
-        placeholder: t('video.device.info.deviceIdentificationPlaceholder'),
-      },
+      componentProps: ({ formModel }) => ({
+        placeholder: isJt1078Protocol(formModel?.accessProtocol)
+          ? t('video.device.info.deviceIdentificationJt1078Placeholder')
+          : t('video.device.info.deviceIdentificationPlaceholder'),
+      }),
     },
     {
       label: t('video.device.info.accessProtocol'),
@@ -236,11 +247,7 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       componentProps: ({ formModel }) => {
         const protocol = String(formModel?.accessProtocol || '').toUpperCase();
         const placeholder =
-          protocol === 'RTSP'
-            ? 'e.g. 554'
-            : protocol === 'ONVIF'
-            ? 'e.g. 80 / 8080'
-            : 'e.g. 5060';
+          protocol === 'RTSP' ? 'e.g. 554' : protocol === 'ONVIF' ? 'e.g. 80 / 8080' : 'e.g. 5060';
         return { min: 1, max: 65535, placeholder };
       },
     },
@@ -287,6 +294,44 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         ],
       },
       ifShow: ({ values }) => isActiveStreamProtocol(values?.accessProtocol),
+    },
+    {
+      label: t('video.device.info.streamSourcePlaybackTemplate'),
+      field: 'streamSourcePlaybackTemplate',
+      component: 'Input',
+      helpMessage: t('video.device.info.streamSourcePlaybackTemplateHelp'),
+      colProps: { span: 22 },
+      componentProps: {
+        placeholder:
+          'rtsp://admin:pass@192.168.1.108:554/playback?starttime={startTime}&endtime={endTime}',
+      },
+      ifShow: ({ values }) => isRtspProtocol(values?.accessProtocol),
+    },
+    {
+      label: t('video.device.info.streamSourcePlaybackTimeFormat'),
+      field: 'streamSourcePlaybackTimeFormat',
+      component: 'Input',
+      helpMessage: t('video.device.info.streamSourcePlaybackTimeFormatHelp'),
+      componentProps: {
+        placeholder: "yyyyMMdd'T'HHmmss'Z'",
+      },
+      ifShow: ({ values }) => isRtspProtocol(values?.accessProtocol),
+    },
+    // ========== JT/T 1078 专属字段 ==========
+    {
+      // 1078 终端不上报通道清单，通道行只按这个数生成；不填就没有通道可点播
+      label: t('video.device.info.channelCount'),
+      field: 'channelCount',
+      component: 'InputNumber',
+      required: true,
+      helpMessage: t('video.device.info.channelCountHelp'),
+      componentProps: {
+        min: 1,
+        max: 255,
+        precision: 0,
+        placeholder: 'e.g. 4',
+      },
+      ifShow: ({ values }) => isJt1078Protocol(values?.accessProtocol),
     },
     // ========== GB28181 / SIP 专属字段 ==========
     {
@@ -382,10 +427,11 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       ifShow: ({ values }) => isSipProtocol(values?.accessProtocol),
     },
     {
-      // RTSP / ONVIF 用同一个 authSecret 字段存密码（实体已加密落库）
+      // GB28181 注册口令、RTSP / ONVIF 拉流密码、JT1078 鉴权码共用这个字段（实体已加密落库）
       label: t('video.device.info.authSecret'),
       field: 'authSecret',
       component: 'InputPassword',
+      helpMessage: t('video.device.info.authSecretHelp'),
     },
     {
       label: t('video.device.info.ability'),
@@ -407,6 +453,105 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         maxlength: 500,
         showCount: true,
       },
+    },
+  ];
+};
+
+// GB28181 device-owned configuration is rendered in its own initially-collapsed form group.
+export const gb28181FormSchema = (): FormSchema[] => {
+  return [
+    {
+      label: t('video.device.info.gbVersion'),
+      field: 'gbVersion',
+      component: 'Select',
+      required: true,
+      defaultValue: GB28181_FORM_DEFAULTS.gbVersion,
+      helpMessage: t('video.device.info.gbVersionHelp'),
+      componentProps: {
+        allowClear: false,
+        options: [
+          {
+            label: t('video.device.info.gbVersion2016'),
+            value: '2016',
+          },
+          {
+            label: t('video.device.info.gbVersion2022'),
+            value: '2022',
+          },
+        ],
+      },
+      rules: [
+        {
+          validator: async (_, value) => {
+            if (isValidGb28181Version(value)) return Promise.resolve();
+            return Promise.reject(t('video.device.info.gbVersionInvalid'));
+          },
+        },
+      ],
+    },
+    {
+      label: t('video.device.info.gbCharset'),
+      field: 'gbCharset',
+      component: 'Select',
+      required: true,
+      defaultValue: GB28181_FORM_DEFAULTS.gbCharset,
+      helpMessage: t('video.device.info.gbCharsetHelp'),
+      componentProps: {
+        allowClear: false,
+        options: [
+          {
+            label: t('video.device.info.gbCharsetGb2312'),
+            value: 'GB2312',
+          },
+          {
+            label: t('video.device.info.gbCharsetUtf8'),
+            value: 'UTF-8',
+          },
+        ],
+      },
+      rules: [
+        {
+          validator: async (_, value) => {
+            if (isValidGb28181Charset(value)) return Promise.resolve();
+            return Promise.reject(t('video.device.info.gbCharsetInvalid'));
+          },
+        },
+      ],
+    },
+    {
+      label: t('video.device.info.subscribeCycleForCatalog'),
+      field: 'subscribeCycleForCatalog',
+      component: 'Switch',
+      defaultValue: GB28181_FORM_DEFAULTS.subscribeCycleForCatalog,
+      helpMessage: t('video.device.info.subscribeCycleForCatalogHelp'),
+    },
+    {
+      label: t('video.device.info.subscribeCycleForAlarm'),
+      field: 'subscribeCycleForAlarm',
+      component: 'Switch',
+      defaultValue: GB28181_FORM_DEFAULTS.subscribeCycleForAlarm,
+      helpMessage: t('video.device.info.subscribeCycleForAlarmHelp'),
+    },
+    {
+      label: t('video.device.info.subscribeCycleForMobilePosition'),
+      field: 'subscribeCycleForMobilePosition',
+      component: 'Switch',
+      defaultValue: GB28181_FORM_DEFAULTS.subscribeCycleForMobilePosition,
+      helpMessage: t('video.device.info.subscribeCycleForMobilePositionHelp'),
+    },
+    {
+      label: t('video.device.info.broadcastPushAfterAck'),
+      field: 'broadcastPushAfterAck',
+      component: 'Switch',
+      defaultValue: GB28181_FORM_DEFAULTS.broadcastPushAfterAck,
+      helpMessage: t('video.device.info.broadcastPushAfterAckHelp'),
+    },
+    {
+      label: t('video.device.info.talkUsePs'),
+      field: 'talkUsePs',
+      component: 'Switch',
+      defaultValue: GB28181_FORM_DEFAULTS.talkUsePs,
+      helpMessage: t('video.device.info.talkUsePsHelp'),
     },
   ];
 };

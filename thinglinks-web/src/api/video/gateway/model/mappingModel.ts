@@ -8,7 +8,6 @@ export interface VideoGatewayMappingPageQuery {
   gbPlatformId?: number;
   enable?: boolean;
   autoPush?: boolean;
-  registerStatus?: boolean;
 }
 
 export interface VideoGatewayMappingSaveVO {
@@ -39,8 +38,6 @@ export interface VideoGatewayMappingResultVO {
   enable?: boolean;
   autoPush?: boolean;
   mappingConfig?: string;
-  registerStatus?: boolean;
-  lastRegisterTime?: string;
   remark?: string;
   createdBy?: string;
   createdTime?: string;

@@ -4,6 +4,10 @@ export default {
   sourceType: 'Playback Type',
   deviceRecord: 'Device Recording',
   cloudRecord: 'Cloud Recording',
+  deviceRecordUnsupported: 'The access protocol of this device cannot read on-device recordings. Use cloud recording instead.',
+  deviceRecordSegments: 'On-Device Recordings',
+  deviceRecordEmpty: 'No recordings on the device for the selected date',
+  deviceRecordListOnly: 'This device can only list recordings; its access protocol cannot play them back from the device.',
   // Left panel
   selectDate: 'Select Date',
   selectChannel: 'Select Channel',
@@ -55,6 +59,7 @@ export default {
   // Messages
   playbackStarted: 'Playback started',
   playbackStopped: 'Playback stopped',
+  notUploaded: 'Not uploaded to object storage yet',
   playbackFailed: 'Playback failed',
   seekSuccess: 'Seek successful',
   seekFailed: 'Seek failed',
@@ -66,4 +71,10 @@ export default {
   queryDeviceRecordFailed: 'Failed to query device recordings',
   // Keyboard shortcuts hint
   shortcutHint: 'Shortcuts: Space=Play/Pause ←→=Seek ↑↓=Speed',
+  // Fast review (GB28181 DOWNLOAD session)
+  deviceFetchSpeed: 'Fetch Speed',
+  deviceFetchNormal: 'Normal Playback',
+  deviceFetchFast: '{n}x Fast Review',
+  deviceFastHint: 'Fast review streams the whole clip from the device; pause, seek and speed change are unavailable',
+  deviceFastNoTransport: 'Not available during fast review. Switch back to normal playback.',
 };

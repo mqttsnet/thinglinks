@@ -4,6 +4,10 @@ export default {
   sourceType: '回放类型',
   deviceRecord: '设备录像',
   cloudRecord: '云端录像',
+  deviceRecordUnsupported: '当前设备的接入协议不支持读取设备端录像，请使用云端录像',
+  deviceRecordSegments: '设备录像时段',
+  deviceRecordEmpty: '所选日期设备上没有录像',
+  deviceRecordListOnly: '当前设备只能查看录像时段，接入协议不支持从设备起播',
   // Left panel
   selectDate: '选择日期',
   selectChannel: '选择通道',
@@ -55,6 +59,7 @@ export default {
   // Messages
   playbackStarted: '开始回放',
   playbackStopped: '回放已停止',
+  notUploaded: '未上传至对象存储，暂不可回放',
   playbackFailed: '回放失败',
   seekSuccess: '跳转成功',
   seekFailed: '跳转失败',
@@ -66,4 +71,10 @@ export default {
   queryDeviceRecordFailed: '查询设备录像失败',
   // Keyboard shortcuts hint
   shortcutHint: '快捷键: 空格=播放/暂停 ←→=快退/快进 ↑↓=变速',
+  // 取流倍速（国标 DOWNLOAD 会话）
+  deviceFetchSpeed: '取流倍速',
+  deviceFetchNormal: '标准回放',
+  deviceFetchFast: '{n} 倍速回看',
+  deviceFastHint: '倍速回看由设备整段推流，不支持暂停、定位与调速',
+  deviceFastNoTransport: '倍速回看不支持该操作，请切回标准回放',
 };

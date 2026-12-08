@@ -25,16 +25,6 @@ export const columns = (): BasicColumn[] => {
       width: 120,
     },
     {
-      title: t('video.sip.config.sipServerAddress'),
-      dataIndex: 'sipServerAddress',
-      width: 180,
-    },
-    {
-      title: t('video.sip.config.bindIp'),
-      dataIndex: 'bindIp',
-      width: 160,
-    },
-    {
       title: t('video.sip.config.isDefault'),
       dataIndex: 'isDefault',
       width: 80,
@@ -135,20 +125,6 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       helpMessage: t('video.sip.config.sipPasswordHelp'),
     },
     {
-      label: t('video.sip.config.sipServerAddress'),
-      field: 'sipServerAddress',
-      component: 'Input',
-      colProps: { span: 12 },
-      helpMessage: t('video.sip.config.sipServerAddressHelp'),
-    },
-    {
-      label: t('video.sip.config.bindIp'),
-      field: 'bindIp',
-      component: 'Input',
-      colProps: { span: 12 },
-      helpMessage: t('video.sip.config.bindIpHelp'),
-    },
-    {
       label: t('video.sip.config.registerInterval'),
       field: 'registerInterval',
       component: 'InputNumber',
@@ -181,6 +157,40 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
           { label: t('video.sip.config.disabled'), value: 0 },
         ],
       },
+    },
+    {
+      label: t('video.sip.config.allowDeviceAutoRegister'),
+      field: 'allowDeviceAutoRegister',
+      component: 'RadioButtonGroup',
+      defaultValue: 1,
+      colProps: { span: 12 },
+      componentProps: {
+        options: [
+          { label: t('video.sip.config.yes'), value: 1 },
+          { label: t('video.sip.config.no'), value: 0 },
+        ],
+      },
+      helpMessage: t('video.sip.config.allowDeviceAutoRegisterHelp'),
+    },
+    {
+      label: t('video.sip.config.autoRegisterChannelLimit'),
+      field: 'autoRegisterChannelLimit',
+      component: 'InputNumber',
+      defaultValue: 64,
+      colProps: { span: 12 },
+      componentProps: { min: 1, precision: 0 },
+      helpMessage: t('video.sip.config.autoRegisterChannelLimitHelp'),
+    },
+    {
+      label: t('video.sip.config.ipWhitelist'),
+      field: 'ipWhitelist',
+      component: 'InputTextArea',
+      colProps: { span: 24 },
+      componentProps: {
+        rows: 3,
+        placeholder: t('video.sip.config.ipWhitelistPlaceholder'),
+      },
+      helpMessage: t('video.sip.config.ipWhitelistHelp'),
     },
     {
       label: t('video.sip.config.remark'),

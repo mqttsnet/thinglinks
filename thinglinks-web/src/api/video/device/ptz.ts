@@ -57,8 +57,17 @@ const buildQuery = (params: Record<string, any>) =>
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
     .join('&');
 
+/**
+ * 统一云台控制入口。
+ *
+ * <p>后端 {@code /ptz/control} 收的是 {@code @RequestBody}（JSON 体），
+ * 与本模块其余接口（{@code /direction}、{@code /stop}、预置位等一律 {@code @RequestParam}）
+ * 不同。按 query 拼参数会让请求体为空，后端在第一个参数上就抛
+ * {@code MethodArgumentNotValidException}——前端只看到一个 400，
+ * 而云台指令根本没走到 SIP 那一层。
+ */
 export const ptzControl = (params: PtzControlParams) =>
-  defHttp.request<boolean>({ ...Api.Control, url: `${Api.Control.url}?${buildQuery(params)}` });
+  defHttp.request<boolean>({ ...Api.Control, data: params });
 
 export const ptzDirection = (params: PtzControlParams) =>
   defHttp.request<boolean>({ ...Api.Direction, url: `${Api.Direction.url}?${buildQuery(params)}` });

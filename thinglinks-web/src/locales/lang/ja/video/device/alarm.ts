@@ -86,6 +86,8 @@ export default {
     device: 'デバイス',
     priority: 'レベル',
     viewDetail: '表示',
+    missingIdentity: 'Token または TenantId がないため、リアルタイムアラーム接続をスキップしました',
+    reconnectFailed: 'リアルタイムアラーム接続が複数回失敗しました。ページを再読み込みしてください',
   },
 
   detail: 'アラーム詳細',

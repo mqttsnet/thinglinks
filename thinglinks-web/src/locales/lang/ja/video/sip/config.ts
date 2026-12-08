@@ -12,6 +12,10 @@ export default {
   registerInterval: '登録有効期間(秒)',
   isDefaultLabel: 'デフォルトに設定',
   remark: '備考',
+  ipWhitelist: '登録IPホワイトリスト',
+  ipWhitelistPlaceholder: 'IP または CIDR を 1 行に 1 件（例: 192.168.1.10、10.0.0.0/8）',
+  allowDeviceAutoRegister: '自動登録を許可',
+  autoRegisterChannelLimit: '自動登録のチャンネル数上限',
 
   enabled: '有効',
   disabled: '無効',
@@ -26,7 +30,12 @@ export default {
   sipServerAddressHelp: 'デバイス側「SIP サーバ IP / アドレス」に入力する値。ドメイン名または IP。クラスタ時は Nginx VIP / ドメインを推奨',
   bindIpHelp: 'マルチ NIC 環境でリッスンする NIC IP、カンマ区切り。空欄 = 制限なし',
   registerIntervalHelp: '空欄 = グローバルデフォルト値を使用',
+  ipWhitelistHelp: '空欄で無効。設定するとこれらの送信元のみ登録可、他は 403 を返します。',
   isDefaultHelp: 'デフォルト設定はデバイスへの INVITE / BYE など、アウトバウンド SIP の From header に使用されます',
+  allowDeviceAutoRegisterHelp:
+    '有効時、未登録のデバイス編号が認証パスワードで登録すると自動でデバイスを作成します。無効時はデバイス一覧にある編号のみ登録でき、それ以外は 403 を返します',
+  autoRegisterChannelLimitHelp:
+    '自動登録されたデバイスが報告するチャンネル数がこの値を超えるとカタログ同期を保留します。大規模 NVR は値を上げ、下位プラットフォームは先にプラットフォームとして登録してください',
 
   setDefault: 'デフォルトに設定',
   setDefaultConfirm: 'デフォルト設定にしますか？',

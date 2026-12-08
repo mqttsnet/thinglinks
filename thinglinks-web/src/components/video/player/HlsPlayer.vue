@@ -6,13 +6,16 @@
     :muted="muted"
     :controls="true"
     @loadedmetadata="onLoadedMetadata"
+    @playing="onPlaying"
+    @pause="onPause"
+    @stalled="onMediaUnavailable"
+    @emptied="onMediaUnavailable"
+    @error="onMediaError"
   ></video>
 </template>
 <script lang="ts">
   import { defineComponent, ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-
-  // 缓存脚本加载 Promise，防止重复加载
-  let hlsLoadPromise: Promise<any> | null = null;
+  import { loadHlsLibrary } from './playerLoaders';
 
   export default defineComponent({
     name: 'HlsPlayer',
@@ -27,11 +30,21 @@
       // 填充模式（仅 autoAspect=false 时生效）：见 JessibucaPlayer.fillMode 同名说明
       fillMode: { type: String as () => 'contain' | 'cover' | 'fill', default: 'contain' },
     },
-    emits: ['ready', 'play', 'pause', 'error', 'close'],
+    emits: [
+      'ready',
+      'play',
+      'playing',
+      'pause',
+      'mediaReady',
+      'mediaUnavailable',
+      'error',
+      'close',
+    ],
     setup(props, { emit, expose }) {
       const videoRef = ref<HTMLVideoElement>();
       let hls: any = null;
       let destroyed = false;
+      let playGeneration = 0;
 
       // 视频实际宽高比，loadedmetadata 后回填
       const aspectRatio = ref<string>('16 / 9');
@@ -61,31 +74,23 @@
         }
       }
 
-      function loadHlsJs(): Promise<any> {
-        if ((window as any).Hls) {
-          return Promise.resolve((window as any).Hls);
-        }
-        if (hlsLoadPromise) {
-          return hlsLoadPromise;
-        }
-        hlsLoadPromise = new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = '/resource/hls.min.js';
-          script.onload = () => {
-            if ((window as any).Hls) {
-              resolve((window as any).Hls);
-            } else {
-              hlsLoadPromise = null;
-              reject(new Error('Hls.js not found'));
-            }
-          };
-          script.onerror = () => {
-            hlsLoadPromise = null;
-            reject(new Error('Failed to load hls.js'));
-          };
-          document.head.appendChild(script);
-        });
-        return hlsLoadPromise;
+      function onPlaying() {
+        emit('playing');
+        emit('mediaReady');
+      }
+
+      function onPause() {
+        emit('pause');
+        emit('mediaUnavailable');
+      }
+
+      function onMediaUnavailable() {
+        emit('mediaUnavailable');
+      }
+
+      function onMediaError(event: Event) {
+        onMediaUnavailable();
+        emit('error', event);
       }
 
       async function initPlayer() {
@@ -99,6 +104,8 @@
       async function play(url?: string) {
         const playUrl = url || props.url;
         if (!playUrl || !videoRef.value || destroyed) return;
+        const generation = ++playGeneration;
+        onMediaUnavailable();
         destroyHls();
         try {
           // Safari 原生 HLS 支持
@@ -110,28 +117,35 @@
             emit('play');
             return;
           }
-          const Hls = await loadHlsJs();
-          if (destroyed) return;
+          const Hls = await loadHlsLibrary();
+          if (destroyed || generation !== playGeneration) return;
           if (!Hls.isSupported()) {
+            onMediaUnavailable();
             emit('error', new Error('HLS is not supported'));
             return;
           }
-          hls = new Hls();
-          hls.loadSource(playUrl);
-          hls.attachMedia(videoRef.value);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          const instance = new Hls();
+          hls = instance;
+          instance.loadSource(playUrl);
+          instance.attachMedia(videoRef.value);
+          instance.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (destroyed || generation !== playGeneration || hls !== instance) return;
             videoRef.value?.play().catch((e: any) => {
               console.warn('HlsPlayer autoplay rejected:', e);
             });
             emit('play');
           });
-          hls.on(Hls.Events.ERROR, (_event: any, data: any) => {
+          instance.on(Hls.Events.ERROR, (_event: any, data: any) => {
+            if (destroyed || generation !== playGeneration || hls !== instance) return;
             if (data.fatal) {
               console.error('HLS fatal error:', data);
+              emit('mediaUnavailable');
               emit('error', data);
             }
           });
         } catch (err) {
+          if (destroyed || generation !== playGeneration) return;
+          onMediaUnavailable();
           emit('error', err);
         }
       }
@@ -150,15 +164,19 @@
           }
           hls = null;
         }
-        if (videoRef.value) {
-          videoRef.value.src = '';
+        const video = videoRef.value;
+        if (video?.hasAttribute('src')) {
+          video.removeAttribute('src');
+          video.load();
         }
       }
 
       function destroy() {
         if (destroyed) return;
         destroyed = true;
+        playGeneration += 1;
         destroyHls();
+        onMediaUnavailable();
       }
 
       function setVolume(volume: number) {
@@ -186,7 +204,13 @@
       watch(
         () => props.url,
         (newUrl) => {
-          if (newUrl && !destroyed) play(newUrl);
+          if (newUrl && !destroyed) {
+            void play(newUrl);
+          } else if (!newUrl) {
+            playGeneration += 1;
+            destroyHls();
+            onMediaUnavailable();
+          }
         },
       );
 
@@ -195,7 +219,15 @@
 
       expose({ play, pause, destroy, setVolume, fullscreen, screenshot });
 
-      return { videoRef, containerStyle, onLoadedMetadata };
+      return {
+        videoRef,
+        containerStyle,
+        onLoadedMetadata,
+        onPlaying,
+        onPause,
+        onMediaUnavailable,
+        onMediaError,
+      };
     },
   });
 </script>

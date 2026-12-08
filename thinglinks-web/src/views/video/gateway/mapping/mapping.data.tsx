@@ -40,17 +40,6 @@ export const columns = (): BasicColumn[] => {
       customRender: ({ text }) => renderYesNoComponent(text, true),
     },
     {
-      title: t('video.gateway.mapping.registerStatus'),
-      dataIndex: 'registerStatus',
-      width: 100,
-      customRender: ({ text }) => renderYesNoComponent(text, true),
-    },
-    {
-      title: t('video.gateway.mapping.lastRegisterTime'),
-      dataIndex: 'lastRegisterTime',
-      width: 180,
-    },
-    {
       title: t('thinglinks.common.createdTime'),
       dataIndex: 'createdTime',
       sorter: true,

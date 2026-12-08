@@ -33,6 +33,12 @@ export const Api = {
     url: `${ServicePrefix}/${MODULAR}/copy`,
     method: RequestEnum.POST,
   } as AxiosRequestConfig,
+  SetDefault: function (id: string) {
+    return {
+      url: `${ServicePrefix}/${MODULAR}/${id}/setDefault`,
+      method: RequestEnum.POST,
+    } as AxiosRequestConfig;
+  },
   Save: {
     url: `${ServicePrefix}/${MODULAR}/saveMediaServer`,
     method: RequestEnum.POST,
@@ -76,6 +82,9 @@ export const update = (params: VideoMediaServerUpdateVO) =>
   defHttp.request<VideoMediaServerResultVO>({ ...Api.Update, params });
 
 export const deleteSingle = (id: string) => defHttp.request<boolean>({ ...Api.DeleteSingle(id) });
+
+/** 设为默认节点：新注册的设备会从默认节点里挑一台心跳最近的绑定 */
+export const setDefault = (id: string) => defHttp.request<boolean>(Api.SetDefault(id));
 export const remove = (params: string[]) => defHttp.request<boolean>({ ...Api.Delete, params });
 
 export const realTimeMetrics = (id: string) =>

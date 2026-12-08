@@ -458,8 +458,9 @@
   });
 
   onMounted(async () => {
-    const { params } = currentRoute.value;
-    id.value = params.id as string;
+    const { params, query } = currentRoute.value;
+    // 菜单未按 ":id" 声明详情路由时，跳转会退化成 query 传参，这里一并兼容
+    id.value = (params.id ?? query.id) as string;
     await load();
     loadChannelTypeOptions();
   });

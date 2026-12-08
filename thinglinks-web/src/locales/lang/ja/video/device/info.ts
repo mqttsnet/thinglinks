@@ -11,7 +11,8 @@ export default {
   firmware: 'ファームウェア',
   host: 'ホスト',
   port: 'ポート',
-  portHelp: 'プロトコルにより異なる：GB28181 / SIP は SIP ポート（既定 5060）、RTSP は既定 554、ONVIF は SOAP HTTP ポート（多くは 80 / 8080）',
+  portHelp:
+    'プロトコルにより異なる：GB28181 / SIP は SIP ポート（既定 5060）、RTSP は既定 554、ONVIF は SOAP HTTP ポート（多くは 80 / 8080）',
   wanHost: 'WANホスト',
   lanHost: 'LANホスト',
   // RTSP / ONVIF プル設定
@@ -21,9 +22,19 @@ export default {
   streamSourceUsername: 'ユーザー名',
   streamSourceUsernameHelp: '認証キーと併用。空欄の場合は匿名プル',
   streamSourcePath: '配信パス',
-  streamSourcePathHelp: '完全URL未指定時、protocol://user:pass[at]host:port/path として後端で組み立て',
+  streamSourcePathHelp:
+    '完全URL未指定時、protocol://user:pass[at]host:port/path として後端で組み立て',
   streamSourceRtpType: 'RTP伝送モード',
   streamSourceRtpTypeHelp: 'TCPが最も互換性が高い。同一LAN内のみUDPで低遅延',
+  streamSourcePlaybackTemplate: 'デバイス側再生URLテンプレート',
+  // 関数形式にしている理由：{startTime} / {endTime} はバックエンドが要求する
+  // プレースホルダの原文で、通常の文字列だと vue-i18n が補間として消してしまう
+  streamSourcePlaybackTemplateHelp: () =>
+    '設定するとデバイス側再生が有効になる。空欄は非対応を意味し、入口も表示されない。\n' +
+    '{startTime} は必須、{endTime} は任意。例: rtsp://host:554/playback?starttime={startTime}&endtime={endTime}',
+  streamSourcePlaybackTimeFormat: '再生時刻フォーマット',
+  streamSourcePlaybackTimeFormatHelp:
+    "プレースホルダを時刻に展開する際の書式。空欄なら yyyyMMdd'T'HHmmss'Z'（UTC）",
   accessEndpoint: 'アクセスエンドポイント',
   sdpHost: 'SDPホスト',
   localHost: 'ローカルホスト',
@@ -40,6 +51,29 @@ export default {
   channelCount: 'チャンネル数',
   ability: '機能',
   protocolConfig: 'プロトコル設定',
+  gb28181Config: 'GB28181 デバイス設定',
+  gb28181ConfigHelp:
+    '必要な場合に展開します。このグループを保存しても、デバイスハンドラーが管理する SIP・同期・キープアライブ情報は上書きされません。',
+  gbVersion: '国標バージョン',
+  gbVersionHelp: 'デバイスが実装している GB/T 28181 バージョンを選択',
+  gbVersion2016: 'GB/T 28181-2016',
+  gbVersion2022: 'GB/T 28181-2022',
+  gbVersionInvalid: '国標バージョンは 2016 または 2022 を選択してください',
+  gbCharset: 'シグナリング文字セット',
+  gbCharsetHelp: 'Catalog、Alarm などの MANSCDP XML メッセージで使用する文字セット',
+  gbCharsetGb2312: 'GB2312（一般的なデバイス既定値）',
+  gbCharsetUtf8: 'UTF-8',
+  gbCharsetInvalid: '文字セットは GB2312 または UTF-8 を選択してください',
+  subscribeCycleForCatalog: 'カタログ購読',
+  subscribeCycleForCatalogHelp: 'デバイスカタログ変更通知を定期的に受信します',
+  subscribeCycleForAlarm: 'アラーム購読',
+  subscribeCycleForAlarmHelp: 'デバイスアラーム通知を定期的に受信します',
+  subscribeCycleForMobilePosition: '移動位置購読',
+  subscribeCycleForMobilePositionHelp: '移動位置通知を定期的に受信します',
+  broadcastPushAfterAck: 'ACK 後に送信',
+  broadcastPushAfterAckHelp: 'SIP ACK 後にのみ音声ストリームを受信するデバイス向け',
+  talkUsePs: 'トークに PS',
+  talkUsePsHelp: '有効時は PS で音声を送信し、無効時はデバイス対応の音声 RTP を送信します',
   extendParams: '拡張パラメータ',
   remark: '備考',
   createdTime: '作成日時',
@@ -52,7 +86,14 @@ export default {
   basicInformation: '基本情報',
   deviceIdentificationHelp: 'GB28181デバイスID（20桁）',
   deviceIdentificationPlaceholder: '20桁のGBコードを入力',
-  accessProtocolHelp: 'アクセスプロトコル（GB28181、ISUP、JT1078など）',
+  deviceIdentificationJt1078Help:
+    '端末の電話番号（端末が報告する値と完全に一致させる）。自動登録はされず、未登録の端末は接続を拒否されます',
+  deviceIdentificationJt1078Placeholder: '端末の電話番号を入力',
+  channelCountHelp:
+    '端末の音声・映像チャンネル数（1〜255）。「電話番号_チャンネル番号」の論理チャンネルを生成します。減らしても既存チャンネルは削除されません',
+  authSecretHelp:
+    'GB28181：登録パスワード（空欄は SIP 接続設定の認証パスワード）。RTSP / ONVIF：ストリームのパスワード。JT1078：端末認証コード（空欄は端末の電話番号）',
+  accessProtocolHelp: 'アクセスプロトコル（GB28181、JT1078、ONVIFなど）',
   customNameHelp: '識別しやすいカスタムエイリアス',
   mediaIdentificationHelp: '関連するメディアサーバーの一意識別子',
   hostHelp: 'デバイス登録時に報告されるIPアドレス',

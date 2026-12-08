@@ -37,8 +37,7 @@
 <script lang="ts" setup>
   import { ref, computed } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
-  import { VideoPlayer } from '/@/components/video/player';
-  import { RealTimeInfo } from '/@/components/VideoPlayer';
+  import { RealTimeInfo, VideoPlayer } from '/@/components/video/player';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { getPlayUrl } from '/@/api/video/media/proxy';
   import { VideoPlayerType } from '/@/enums/video/player';

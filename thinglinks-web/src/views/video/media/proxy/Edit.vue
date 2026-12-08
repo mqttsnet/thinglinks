@@ -33,7 +33,7 @@
       const [registerForm, { setFieldsValue, resetFields, updateSchema, validate, resetSchema }] =
         useForm({
           name: 'VideoStreamProxyEdit',
-          labelWidth: 120,
+          labelWidth: 190,
           schemas: editFormSchema(type),
           showActionButtonGroup: false,
           disabled: (_) => {

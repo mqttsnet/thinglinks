@@ -1,0 +1,17 @@
+export default {
+  hint: '本インスタンスが対応する接続プロトコルと待受ポートです。ポートとアドレスは読み取り専用で、変更にはサービス設定の修正とインスタンスの再起動が必要です。',
+  available: '利用可能',
+  unavailable: '利用不可',
+  modeListen: 'デバイス接続',
+  modePull: 'プラットフォーム取得',
+  adapter: '有効なアダプター',
+  capabilities: 'プロトコル機能',
+  guidance: '接続方法',
+  mediaPath: 'メディア経路',
+  steps: '接続手順',
+  capRealPlay: 'ライブ映像',
+  capPlayback: 'デバイス再生',
+  capPtz: 'PTZ制御',
+  capBroadcast: '音声通話',
+  loadFailed: 'プロトコル状態の取得に失敗しました',
+};

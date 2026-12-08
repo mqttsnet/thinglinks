@@ -118,14 +118,27 @@
   const { createMessage } = useMessage();
   const emits = defineEmits(['success']);
 
-  const [registerModal, { closeModal }] = useModalInner();
-
   const loading = ref(false);
   const current = ref(1);
   const pageSize = ref(20);
   const total = ref(0);
   const dataList = ref<VideoDeviceInfoResultVO[]>([]);
   const selectedDevice = ref<VideoDeviceInfoResultVO | null>(null);
+
+  // 打开弹窗由 openModal(true) 触发且不传数据，useModalInner 的回调只在传了数据时才执行，
+  // 所以这里改成监听弹窗可见状态：每次打开都重新拉取，避免一直显示第一次打开时的快照
+  // （设备在线状态尤其明显），也避免不传数据时根本不发请求。
+  const [registerModal, { closeModal, getVisible }] = useModalInner();
+
+  watch(getVisible, (visible) => {
+    if (!visible) return;
+    selectedDevice.value = null;
+    if (current.value === 1) {
+      loadData();
+    } else {
+      current.value = 1; // 页码变化由下方 watch 触发加载
+    }
+  });
 
   const searchForm = reactive({
     deviceIdentification: '',
@@ -190,10 +203,10 @@
     closeModal();
   }
 
-  // 每次翻页/改变 pageSize 时重新加载
+  // 每次翻页/改变 pageSize 时重新加载；首次加载由弹窗打开回调负责
   watch([current, pageSize], () => {
     loadData();
-  }, { immediate: true });
+  });
 </script>
 
 <style lang="less" scoped>

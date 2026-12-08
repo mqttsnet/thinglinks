@@ -33,7 +33,7 @@
 
       const [registerForm, { setFieldsValue, resetFields, resetSchema, validate }] = useForm({
         name: 'NotifySubscriptionEdit',
-        labelWidth: 120,
+        labelWidth: 170,
         schemas: editFormSchema(type),
         showActionButtonGroup: false,
         disabled: (_) => unref(type) === ActionEnum.VIEW,

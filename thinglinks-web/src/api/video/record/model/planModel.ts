@@ -14,7 +14,6 @@ export interface VideoRecordPlanSaveVO {
   recordFormat?: string;
   segmentDuration?: number;
   retentionDays?: number;
-  storagePath?: string;
   planStatus?: number;
   scheduleRule?: string;
   extendParams?: string;
@@ -34,7 +33,6 @@ export interface VideoRecordPlanResultVO {
   recordFormat?: string;
   segmentDuration?: number;
   retentionDays?: number;
-  storagePath?: string;
   planStatus?: number;
   scheduleRule?: string;
   extendParams?: string;

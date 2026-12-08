@@ -1,0 +1,17 @@
+export default {
+  hint: 'Access protocols supported by this instance, with their listening ports. Ports and addresses are read-only here; changing them requires updating the service configuration and restarting the instance.',
+  available: 'Available',
+  unavailable: 'Unavailable',
+  modeListen: 'Device connects in',
+  modePull: 'Platform pulls',
+  adapter: 'Active adapter',
+  capabilities: 'Capabilities',
+  guidance: 'How to connect',
+  mediaPath: 'Media path',
+  steps: 'Access steps',
+  capRealPlay: 'Live view',
+  capPlayback: 'Device playback',
+  capPtz: 'PTZ',
+  capBroadcast: 'Two-way audio',
+  loadFailed: 'Failed to load protocol status',
+};

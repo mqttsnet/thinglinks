@@ -15,17 +15,18 @@ export interface PlaybackResultVO {
   mediaServerIp: string;
   startTime: string;
   endTime: string;
-  flv: StreamURL;
-  httpsFlv: StreamURL;
-  wsFlv: StreamURL;
-  hls: StreamURL;
-  httpsHls: StreamURL;
-  rtmp: StreamURL;
-  rtsp: StreamURL;
-  fmp4: StreamURL;
-  ts: StreamURL;
-  rtc: StreamURL;
-  rtcs: StreamURL;
+  flv?: StreamURL | null;
+  httpsFlv?: StreamURL | null;
+  wsFlv?: StreamURL | null;
+  wssFlv?: StreamURL | null;
+  hls?: StreamURL | null;
+  httpsHls?: StreamURL | null;
+  rtmp?: StreamURL | null;
+  rtsp?: StreamURL | null;
+  fmp4?: StreamURL | null;
+  ts?: StreamURL | null;
+  rtc?: StreamURL | null;
+  rtcs?: StreamURL | null;
   callId: string;
 }
 
@@ -35,6 +36,18 @@ export interface RecordQueryParams {
   startTime: string;
   endTime: string;
   type?: string;
+}
+
+/**
+ * 设备端录像时段。与平台侧录像文件不同，这是设备自己存的录像，平台只做检索展示。
+ */
+export interface DeviceRecordResultVO {
+  deviceIdentification: string;
+  channelIdentification: string;
+  startTime: string;
+  endTime: string;
+  name?: string;
+  recordIdentification?: string;
 }
 
 export interface RecordSegment {

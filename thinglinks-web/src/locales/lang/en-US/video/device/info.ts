@@ -11,19 +11,34 @@ export default {
   firmware: 'Firmware',
   host: 'Host',
   port: 'Port',
-  portHelp: 'Differs by protocol: GB28181 / SIP uses SIP port (default 5060), RTSP defaults 554, ONVIF is SOAP HTTP port (often 80 / 8080)',
+  portHelp:
+    'Differs by protocol: GB28181 / SIP uses SIP port (default 5060), RTSP defaults 554, ONVIF is SOAP HTTP port (often 80 / 8080)',
   wanHost: 'WAN Host',
   lanHost: 'LAN Host',
   // RTSP / ONVIF active-pull fields
   streamSourceUrl: 'Stream URL',
   streamSourceUrlHelp:
-    'Full RTSP URL including credentials and path, e.g. rtsp://admin:pass[at]host:554/h264/ch1/main/av_stream.\nWhen present, takes precedence over the username / path fields below.',
+    'Full RTSP URL including credentials and path, e.g. ' +
+    'rtsp://admin:pass[at]host:554/h264/ch1/main/av_stream.\n' +
+    'When present, takes precedence over the username / path fields below.',
   streamSourceUsername: 'Username',
   streamSourceUsernameHelp: 'Used together with the auth secret; leave blank for anonymous pull',
   streamSourcePath: 'Stream Path',
-  streamSourcePathHelp: 'When the full URL is empty, backend builds URL as protocol://user:pass[at]host:port/path',
+  streamSourcePathHelp:
+    'When the full URL is empty, backend builds URL as protocol://user:pass[at]host:port/path',
   streamSourceRtpType: 'RTP Mode',
-  streamSourceRtpTypeHelp: 'TCP is most compatible; pick UDP only on the same LAN for lower latency',
+  streamSourceRtpTypeHelp:
+    'TCP is most compatible; pick UDP only on the same LAN for lower latency',
+  streamSourcePlaybackTemplate: 'Device Playback URL Template',
+  // Written as a message function on purpose: {startTime} / {endTime} are literal
+  // placeholders required by the backend, and vue-i18n would eat them as interpolations.
+  streamSourcePlaybackTemplateHelp: () =>
+    'Enables device-side playback. Leave blank when the device does not support it. ' +
+    'Must contain {startTime}; {endTime} is optional. ' +
+    'Example: rtsp://host:554/playback?starttime={startTime}&endtime={endTime}',
+  streamSourcePlaybackTimeFormat: 'Playback Time Format',
+  streamSourcePlaybackTimeFormatHelp:
+    "Pattern used to render the placeholders. Defaults to yyyyMMdd'T'HHmmss'Z' (UTC)",
   accessEndpoint: 'Access Endpoint',
   sdpHost: 'SDP Host',
   localHost: 'Local Host',
@@ -40,6 +55,29 @@ export default {
   channelCount: 'Channel Count',
   ability: 'Ability',
   protocolConfig: 'Protocol Config',
+  gb28181Config: 'GB28181 Device Settings',
+  gb28181ConfigHelp:
+    'Expand when needed. Saving this group does not overwrite SIP, sync, or keepalive data maintained by the device handlers.',
+  gbVersion: 'GB Standard Version',
+  gbVersionHelp: 'Select the GB/T 28181 version implemented by the device',
+  gbVersion2016: 'GB/T 28181-2016',
+  gbVersion2022: 'GB/T 28181-2022',
+  gbVersionInvalid: 'GB standard version must be 2016 or 2022',
+  gbCharset: 'Signaling Charset',
+  gbCharsetHelp: 'Charset used by Catalog, Alarm, and other MANSCDP XML messages',
+  gbCharsetGb2312: 'GB2312 (common device default)',
+  gbCharsetUtf8: 'UTF-8',
+  gbCharsetInvalid: 'Signaling charset must be GB2312 or UTF-8',
+  subscribeCycleForCatalog: 'Catalog Subscription',
+  subscribeCycleForCatalogHelp: 'Receive periodic device catalog change notifications',
+  subscribeCycleForAlarm: 'Alarm Subscription',
+  subscribeCycleForAlarmHelp: 'Receive periodic device alarm notifications',
+  subscribeCycleForMobilePosition: 'Mobile Position Subscription',
+  subscribeCycleForMobilePositionHelp: 'Receive periodic mobile-position notifications',
+  broadcastPushAfterAck: 'Push after ACK',
+  broadcastPushAfterAckHelp: 'For devices that accept the audio stream only after SIP ACK',
+  talkUsePs: 'PS for talk',
+  talkUsePsHelp: 'Send audio in PS when enabled; otherwise send the device-supported raw audio RTP',
   extendParams: 'Extend Params',
   remark: 'Remark',
   createdTime: 'Created Time',
@@ -52,7 +90,16 @@ export default {
   basicInformation: 'Basic Information',
   deviceIdentificationHelp: 'GB28181 device ID (20 digits)',
   deviceIdentificationPlaceholder: 'Enter 20-digit GB code',
-  accessProtocolHelp: 'Access protocol, e.g. GB28181, ISUP, JT1078',
+  deviceIdentificationJt1078Help:
+    'Terminal phone number, exactly as the terminal reports it. Terminals are not created automatically; unregistered ones are rejected',
+  deviceIdentificationJt1078Placeholder: 'Enter the terminal phone number',
+  channelCountHelp:
+    'Audio/video channel count of the terminal (1-255). Logical channels "phone_N" are created from it; ' +
+    'lowering it does not delete existing channels',
+  authSecretHelp:
+    'GB28181: registration password, empty = the SIP config password. RTSP / ONVIF: stream password. ' +
+    'JT1078: terminal auth code, empty = the terminal phone number',
+  accessProtocolHelp: 'Access protocol, e.g. GB28181, JT1078, ONVIF',
   customNameHelp: 'Custom alias for easy identification',
   mediaIdentificationHelp: 'Associated media server unique identifier',
   hostHelp: 'IP address reported during device registration',

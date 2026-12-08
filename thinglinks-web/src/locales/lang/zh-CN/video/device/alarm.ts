@@ -94,6 +94,8 @@ export default {
     device: '设备',
     priority: '级别',
     viewDetail: '查看',
+    missingIdentity: '缺少 Token 或 TenantId，已跳过实时告警连接',
+    reconnectFailed: '实时告警连接多次重试失败，请刷新页面重试',
   },
 
   // 详情页

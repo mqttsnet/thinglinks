@@ -318,8 +318,9 @@
   let wsInstance: ReturnType<typeof useWebSocket> | null = null;
 
   onMounted(() => {
-    const { params } = currentRoute.value;
-    id.value = params.id as string;
+    const { params, query } = currentRoute.value;
+    // 菜单未按 ":id" 声明详情路由时，跳转会退化成 query 传参，这里一并兼容
+    id.value = (params.id ?? query.id) as string;
     load();
   });
 
@@ -348,11 +349,17 @@
   };
 
   const connectMetricsWs = () => {
-    const protocol = window.location.protocol;
-    const host = window.location.host;
     const userStore = useUserStore();
     const tenantId = userStore.getTenantId;
     const token = userStore.getToken;
+    // 网关对 anyone 路径仍要求 Token + TenantId，缺任意一个必然 401，直接不连
+    if (!token || !tenantId) {
+      console.warn('[metrics-ws]', t('video.media.server.wsMissingIdentity'));
+      return;
+    }
+
+    const protocol = window.location.protocol;
+    const host = window.location.host;
     const wsUrl = `${
       protocol.includes('https') ? 'wss' : 'ws'
     }://${host}/api/wsVideo/anyone/videoSocket/mediaServerMetrics/${tenantId}/${id.value}?Token=${token}&TenantId=${tenantId}`;
@@ -362,7 +369,7 @@
         retries: 3,
         delay: 10000,
         onFailed() {
-          console.debug(t('video.media.server.wsReconnectFailed'));
+          console.warn('[metrics-ws]', t('video.media.server.wsReconnectFailed'));
         },
       },
       heartbeat: {

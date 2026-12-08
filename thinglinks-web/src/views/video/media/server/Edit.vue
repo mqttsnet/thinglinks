@@ -46,7 +46,7 @@
       const [registerForm, { setFieldsValue, resetFields, updateSchema, validate, resetSchema }] =
         useForm({
           name: 'VideoMediaServerEdit',
-          labelWidth: 120,
+          labelWidth: 180,
           schemas: editFormSchema(type),
           showActionButtonGroup: false,
           disabled: (_) => {

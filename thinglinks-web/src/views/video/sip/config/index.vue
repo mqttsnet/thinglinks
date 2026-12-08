@@ -147,8 +147,6 @@
       const cardFields: CardField[] = [
         { label: t('video.sip.config.sipId'), field: 'sipId', span: 24 },
         { label: t('video.sip.config.sipDomain'), field: 'sipDomain', span: 12 },
-        { label: t('video.sip.config.sipServerAddress'), field: 'sipServerAddress', span: 12 },
-        { label: t('video.sip.config.bindIp'), field: 'bindIp', span: 24 },
         { label: t('video.sip.config.createdTime'), field: 'createdTime', span: 24 },
       ];
 
@@ -164,6 +162,9 @@
           icon: 'ant-design:star-outlined',
           event: 'setDefault',
           permission: 'video:sip:config:setDefault',
+          // 已是默认的那条不可点，并在 style 块里把组件默认的置灰改成点亮。
+          // 表格用 ifShow 直接隐藏，卡片没有 ifShow，只能保留按钮并禁用。
+          disabled: (record: Recordable) => record.isDefault === 1,
         },
         {
           tooltip: t('video.sip.config.refreshCache'),
@@ -304,3 +305,12 @@
     },
   });
 </script>
+
+<style lang="less" scoped>
+  // 卡片上「已是默认」的星标点亮成金色，与流媒体节点页保持一致。
+  // is-disabled 自带 pointer-events: none，这里只改观感，不动交互。
+  :deep(.biz-card__action-btn[data-action-event='setDefault'].is-disabled) {
+    color: @warning-color;
+    opacity: 1;
+  }
+</style>

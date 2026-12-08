@@ -64,7 +64,8 @@ export default {
   hostInvalid: '有効なIPアドレスまたはドメインを入力してください',
   httpPortHelp: 'メディア HTTP API ポート。メディア設定ファイルの値と一致させてください。',
   httpPortPlaceholder: 'HTTP ポートを入力',
-  secretHelp: 'メディア API 認証キー。メディア設定の api.secret と一致させる必要があります。不一致は 401 を返します。',
+  secretHelp:
+    'メディア API 認証キー。メディア設定の api.secret と一致させる必要があります。不一致は 401 を返します。',
   typeHelp: 'メディアサーバーの種類（ZLMediaKit、ABLMediaServerなど）',
   // セクションタイトル
   groupBasic: '基本情報',
@@ -81,6 +82,12 @@ export default {
     'ブラウザ/プレイヤーが配信を取得するアドレス（FLV/HLS/WebRTC）。空はサーバーアドレスを使用。\n' +
     'CDN オリジンやクロスセグメント再生で必要に応じて指定。',
   streamHostPlaceholder: '空の場合はサーバーアドレスを使用',
+  autoConfigHelp:
+    '有効にすると、プラットフォームが Hook コールバック URL とノード単位の認証情報をメディアサーバーへ配信し、ハートビートで設定のずれを検出すると再配信します。\n' +
+    'ZLM ノードでは必須です。Hook コールバックにはプラットフォームが配信した認証情報が必要なため、無効にするとそのノードのコールバックはすべて拒否されます。\n' +
+    '初回配信時にメディアサーバーが一度再起動します。',
+  autoConfigRequiredForZlm:
+    'ZLM ノードでは自動設定を有効にしてください。無効の場合 Hook コールバックはすべて拒否されます',
   hookHostHelp:
     'メディアサーバーがプラットフォームを呼び出す際の完全な URL プレフィックス（http:// または https:// で始まる）。\n' +
     '空の場合はグローバル設定を使用。クラスター環境では、ノードごとに異なる Gateway を指定する場合に上書き。',
@@ -102,4 +109,11 @@ export default {
   systemInfo: 'システム情報',
   notConfigured: '未設定',
   wsReconnectFailed: '[WS-メディア指標] 再接続失敗',
+  wsMissingIdentity: 'Token または TenantId がないため、リアルタイム指標接続をスキップしました',
+  isDefault: 'デフォルト',
+  defaultTag: '★ デフォルト',
+  setDefault: 'デフォルトに設定',
+  setDefaultConfirm:
+    'デフォルトノードに設定しますか？新規登録デバイスは最新のハートビートを持つデフォルトノードに紐付けられます。',
+  setDefaultSuccess: 'デフォルトノードを更新しました',
 };

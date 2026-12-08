@@ -29,10 +29,17 @@
       <a-spin :tip="t('video.device.live.connecting')" />
     </div>
 
+    <!-- Reconnecting State：自动重连中，不需要用户介入，因此不给按钮 -->
+    <div v-else-if="status === 'reconnecting'" class="video-cell__loading">
+      <a-spin :tip="errorMsg || t('video.device.live.reconnecting')" />
+    </div>
+
     <!-- Error State -->
     <div v-else-if="status === 'error'" class="video-cell__error">
       <Icon icon="ant-design:warning-outlined" :size="28" color="#fa896b" />
-      <span class="video-cell__error-text">{{ errorMsg || t('video.device.live.playFailed') }}</span>
+      <span class="video-cell__error-text">{{
+        errorMsg || t('video.device.live.playFailed')
+      }}</span>
       <a-button size="small" type="link" @click.stop="$emit('retry')">
         {{ t('video.device.live.retry') }}
       </a-button>
@@ -41,14 +48,19 @@
     <!-- Player -->
     <div v-else class="video-cell__player">
       <VideoPlayer
+        :key="playerBridge.key"
         ref="playerRef"
-        :url="playUrl"
-        :playerType="playerType"
+        :url="playerBridge.playUrl"
+        :playerType="playerBridge.playerType"
         :hasAudio="source?.hasAudio ?? true"
         width="100%"
         height="100%"
         fill-mode="cover"
-        @error="onPlayerError"
+        @playing="playerBridge.onPlaying"
+        @media-ready="playerBridge.onMediaReady"
+        @media-unavailable="playerBridge.onMediaUnavailable"
+        @player-change="playerBridge.onPlayerChange"
+        @error="playerBridge.onError"
       />
     </div>
 
@@ -56,14 +68,17 @@
     <div v-if="source" class="video-cell__overlay">
       <span class="video-cell__source-name">{{ sourceName }}</span>
       <span class="video-cell__source-tag">{{ sourceTag }}</span>
-      <span style="flex:1"></span>
+      <span style="flex: 1"></span>
       <a-tooltip :title="t('video.device.live.streamUrls')">
         <span class="video-cell__action-btn" @click.stop="$emit('show-urls')">
           <Icon icon="ant-design:link-outlined" :size="14" />
         </span>
       </a-tooltip>
       <a-tooltip :title="t('video.device.live.stop')">
-        <span class="video-cell__action-btn video-cell__action-btn--danger" @click.stop="$emit('close')">
+        <span
+          class="video-cell__action-btn video-cell__action-btn--danger"
+          @click.stop="$emit('close')"
+        >
           <Icon icon="ant-design:close-outlined" :size="14" />
         </span>
       </a-tooltip>
@@ -94,17 +109,51 @@
       active: { type: Boolean, default: false },
       playerType: { type: String as () => PlayerType, default: 'jessibuca' },
       playUrl: { type: String, default: '' },
+      playerToken: { type: String, default: '' },
       status: { type: String as () => CellStatus, default: 'empty' },
       errorMsg: { type: String, default: '' },
       layout: { type: Number, default: 4 },
     },
-    emits: ['select', 'close', 'drop', 'swap', 'retry', 'show-urls', 'error'],
+    emits: [
+      'select',
+      'close',
+      'drop',
+      'swap',
+      'retry',
+      'show-urls',
+      'playing',
+      'media-ready',
+      'media-unavailable',
+      'player-change',
+      'error',
+    ],
     setup(props, { emit, expose }) {
       const { t } = useI18n();
       const playerRef = ref<any>(null);
       // Use counter to fix dragleave firing on child elements
       const dragCounter = ref(0);
       const isDragOver = computed(() => dragCounter.value > 0);
+
+      const playerBridge = computed(() => {
+        const identity = {
+          playUrl: props.playUrl,
+          playerType: props.playerType,
+          playerToken: props.playerToken,
+        };
+        return {
+          key: `${identity.playerToken}:${identity.playerType}:${identity.playUrl}`,
+          ...identity,
+          onPlaying: () => emit('playing', { ...identity }),
+          onMediaReady: () => emit('media-ready', { ...identity }),
+          onMediaUnavailable: () => emit('media-unavailable', { ...identity }),
+          onPlayerChange: (nextPlayerType: PlayerType) =>
+            emit('player-change', { ...identity, nextPlayerType }),
+          onError: (error: any) => {
+            console.warn('VideoCell player error');
+            emit('error', { error, ...identity });
+          },
+        };
+      });
 
       const cellIconSize = computed(() => {
         if (props.layout <= 1) return 48;
@@ -130,7 +179,7 @@
         if (!props.source) return '';
         switch (props.source.sourceType) {
           case 'channel':
-            return 'GB';
+            return props.source.accessProtocol || 'CHANNEL';
           case 'proxy':
             return t('video.device.live.source.proxy');
           case 'push':
@@ -149,7 +198,7 @@
         e.dataTransfer.setData('text/plain', `cell:${props.cellIndex}`);
       }
 
-      function onDragEnter(e: DragEvent) {
+      function onDragEnter(_e: DragEvent) {
         dragCounter.value++;
       }
 
@@ -192,17 +241,13 @@
         playerRef.value?.fullscreen?.();
       }
 
-      function onPlayerError(err: any) {
-        console.warn('VideoCell player error:', err);
-        emit('error', err);
-      }
-
       // 暴露给父组件调用
       expose({ snapshot: handleSnapshot });
 
       return {
         t,
         playerRef,
+        playerBridge,
         isDragOver,
         cellIconSize,
         sourceName,
@@ -214,7 +259,6 @@
         onDrop,
         handleSnapshot,
         handleFullscreen,
-        onPlayerError,
       };
     },
   });

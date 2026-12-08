@@ -142,8 +142,7 @@
   import { useModal } from '/@/components/Modal';
   import { ActionEnum, DictEnum } from '/@/enums/commonEnum';
   import { Tag, Card, Row, Col } from 'ant-design-vue';
-  import { VideoPlayer } from '/@/components/video/player';
-  import { RealTimeInfo } from '/@/components/VideoPlayer';
+  import { RealTimeInfo, VideoPlayer } from '/@/components/video/player';
   import { VideoPlayerType } from '/@/enums/video/player';
   import type { PlayerType } from '/@/components/video/player';
 

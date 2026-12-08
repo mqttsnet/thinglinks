@@ -62,7 +62,8 @@ export default {
   hostInvalid: 'Please enter a valid IP address or domain',
   httpPortHelp: 'Media HTTP API port. Must match the port in the media server config.',
   httpPortPlaceholder: 'Enter HTTP port',
-  secretHelp: 'Media API auth secret. Must match api.secret in the media config; a wrong value returns 401.',
+  secretHelp:
+    'Media API auth secret. Must match api.secret in the media config; a wrong value returns 401.',
   typeHelp: 'Media server type, e.g. ZLMediaKit, ABLMediaServer',
   // Group titles
   groupBasic: 'Basic Info',
@@ -79,6 +80,14 @@ export default {
     'Target address browsers/players pull streams from (FLV/HLS/WebRTC). Falls back to Server Address.\n' +
     'Fill for CDN origin or cross-segment playback.',
   streamHostPlaceholder: 'Leave blank to fall back',
+  autoConfigHelp:
+    'When enabled, the platform pushes hook callback URLs and the per-node hook credential to the media server, ' +
+    'and pushes again when the heartbeat detects drift.\n' +
+    'Required for ZLM nodes: hook callbacks must carry the credential the platform pushes, ' +
+    'so every callback from a node with this off is rejected.\n' +
+    'The media server restarts once when the configuration is first pushed.',
+  autoConfigRequiredForZlm:
+    'ZLM nodes must keep auto config enabled, otherwise every hook callback is rejected',
   hookHostHelp:
     'Full URL prefix used by the media server when calling back (must start with http:// or https://).\n' +
     'Falls back to the global config; override per-node when different nodes hit different Gateways.',
@@ -100,4 +109,11 @@ export default {
   systemInfo: 'System Information',
   notConfigured: 'N/A',
   wsReconnectFailed: '[WS-MediaMetrics] Reconnect failed',
+  wsMissingIdentity: 'Missing Token or TenantId, realtime metrics connection skipped',
+  isDefault: 'Default',
+  defaultTag: '★ Default',
+  setDefault: 'Set Default',
+  setDefaultConfirm:
+    'Set as the default node? Newly registered devices bind to the freshest default node.',
+  setDefaultSuccess: 'Default node updated',
 };

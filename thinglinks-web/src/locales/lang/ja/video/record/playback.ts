@@ -4,6 +4,10 @@ export default {
   sourceType: '再生タイプ',
   deviceRecord: 'デバイス録画',
   cloudRecord: 'クラウド録画',
+  deviceRecordUnsupported: 'このデバイスの接続プロトコルは端末側の録画を読み取れません。クラウド録画をご利用ください。',
+  deviceRecordSegments: 'デバイス録画の時間帯',
+  deviceRecordEmpty: '選択した日付にデバイス側の録画はありません',
+  deviceRecordListOnly: 'このデバイスは録画の時間帯を確認できるのみで、接続プロトコルはデバイスからの再生に対応していません。',
   // Left panel
   selectDate: '日付を選択',
   selectChannel: 'チャンネルを選択',
@@ -55,6 +59,7 @@ export default {
   // Messages
   playbackStarted: '再生を開始しました',
   playbackStopped: '再生を停止しました',
+  notUploaded: 'オブジェクトストレージ未アップロードのため再生できません',
   playbackFailed: '再生に失敗しました',
   seekSuccess: 'シークに成功しました',
   seekFailed: 'シークに失敗しました',
@@ -66,4 +71,10 @@ export default {
   queryDeviceRecordFailed: 'デバイス録画の照会に失敗しました',
   // Keyboard shortcuts hint
   shortcutHint: 'ショートカット: Space=再生/一時停止 ←→=シーク ↑↓=速度',
+  // 倍速レビュー（GB28181 DOWNLOAD セッション）
+  deviceFetchSpeed: '取得速度',
+  deviceFetchNormal: '通常再生',
+  deviceFetchFast: '{n} 倍速レビュー',
+  deviceFastHint: '倍速レビューはデバイスが区間全体を送出するため、一時停止・シーク・速度変更は使えません',
+  deviceFastNoTransport: '倍速レビュー中は使用できません。通常再生に戻してください。',
 };

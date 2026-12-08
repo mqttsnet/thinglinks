@@ -125,12 +125,12 @@
 <script setup lang="ts">
   import { ref, reactive, watch, watchEffect } from 'vue';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import { useGoById } from '/@/hooks/web/usePage';
   import { ActionEnum, DictEnum } from '/@/enums/commonEnum';
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { handleFetchParams } from '/@/utils/thinglinks/common';
   import { useDict } from '/@/components/Dict';
-  import { useRouter } from 'vue-router';
   import { page, deleteSingle } from '/@/api/video/media/server';
   import EditModal from '/@/views/video/media/server/Edit.vue';
   import type { VideoMediaServerUpdateVO } from '/@/api/video/media/model/serverModel';
@@ -139,7 +139,7 @@
   const emit = defineEmits(['input']);
 
   const { t } = useI18n();
-  const { push } = useRouter();
+  const goById = useGoById();
   const { getDictLabel } = useDict();
   const { createMessage, createConfirm } = useMessage();
   const [registerModal, { openModal }] = useModal();
@@ -201,12 +201,7 @@
 
   function handleView(record: VideoMediaServerUpdateVO, e: MouseEvent) {
     e?.stopPropagation();
-    push({
-      name: '节点详情',
-      params: {
-        id: record.id,
-      },
-    });
+    goById('节点详情', record.id);
   }
 
   const handleSuccess = () => {

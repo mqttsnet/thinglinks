@@ -26,7 +26,7 @@
         </a-col>
         <a-col :span="8">
           <a-card hoverable>
-            <a-statistic :title="t('video.sip.nodes.monitorNicCount')" :value="serverInfo.monitorIps?.length || 0" :value-style="{ color: '#722ed1' }">
+            <a-statistic :title="t('video.sip.nodes.nodeCount')" :value="serverInfo.nodeCount ?? serverInfo.nodes?.length ?? 0" :value-style="{ color: '#722ed1' }">
               <template #prefix>
                 <ClusterOutlined />
               </template>
@@ -35,35 +35,80 @@
         </a-col>
       </a-row>
 
-      <!-- 监听网卡列表 -->
-      <a-card :title="t('video.sip.nodes.monitorNic')" class="nic-card" :loading="loading">
+      <!-- 集群节点列表 -->
+      <a-card :title="t('video.sip.nodes.clusterNodes')" class="nic-card" :loading="loading">
         <template #extra>
           <a-button size="small" preIcon="ant-design:reload-outlined" @click="loadData">
             {{ t('common.refresh') }}
           </a-button>
         </template>
+
+        <a-alert
+          type="info"
+          show-icon
+          :message="t('video.sip.nodes.readonlyHint')"
+          class="node-hint"
+        />
+
         <a-row :gutter="[16, 16]">
-          <a-col :xs="24" :sm="12" :md="8" :lg="6" v-for="(ip, idx) in serverInfo.monitorIps" :key="ip">
+          <a-col :xs="24" :sm="24" :md="12" :lg="8" v-for="node in serverInfo.nodes" :key="node.instanceId">
             <a-card size="small" hoverable class="nic-item">
-              <div class="nic-content">
-                <div class="nic-icon">
-                  <WifiOutlined style="font-size: 28px; color: #1890ff" />
-                </div>
-                <div class="nic-info">
-                  <div class="nic-ip">{{ ip }}</div>
-                  <div class="nic-label">{{ t('video.sip.nodes.monitorNic') }} #{{ idx + 1 }}</div>
-                </div>
-                <div class="nic-status">
-                  <a-badge status="success" :text="t('video.sip.nodes.monitoring')" />
-                </div>
+              <div class="node-head">
+                <ClusterOutlined :style="{ fontSize: '20px', color: node.onlineStatus ? '#1890ff' : '#bfbfbf' }" />
+                <span class="node-id" :title="node.instanceId">{{ node.instanceId }}</span>
+                <a-badge
+                  :status="node.onlineStatus ? 'success' : 'error'"
+                  :text="node.onlineStatus ? t('video.sip.nodes.online') : t('video.sip.nodes.offline')"
+                />
+              </div>
+
+              <!-- 接入地址：摄像头「SIP 服务器地址 / 端口」要填的值，由运维在部署编排里按实例注入 -->
+              <div class="node-row">
+                <span class="node-label">
+                  {{ t('video.sip.nodes.accessAddress') }}
+                  <a-tooltip :title="t('video.sip.nodes.accessAddressHelp')">
+                    <QuestionCircleOutlined class="node-help" />
+                  </a-tooltip>
+                </span>
+                <span class="node-value">
+                  <a-typography-text
+                    v-if="node.publicHost"
+                    strong
+                    copyable
+                  >{{ node.publicHost }}:{{ node.publicPort || serverInfo.port }}</a-typography-text>
+                  <a-tooltip v-else :title="t('video.sip.nodes.accessAddressMissing')">
+                    <a-tag color="warning">{{ t('video.sip.nodes.notConfigured') }}</a-tag>
+                  </a-tooltip>
+                </span>
+              </div>
+
+              <!-- 监听网卡：进程实际绑定的网卡，纯诊断，不是摄像头该连的地址 -->
+              <div class="node-row node-row--top">
+                <span class="node-label">
+                  {{ t('video.sip.nodes.monitorNic') }}
+                  <a-tooltip :title="t('video.sip.nodes.monitorNicHelp')">
+                    <QuestionCircleOutlined class="node-help" />
+                  </a-tooltip>
+                </span>
+                <span class="node-value">
+                  <a-tag v-for="ip in node.monitorIps" :key="ip" class="node-nic-tag">{{ ip }}</a-tag>
+                  <span v-if="!node.monitorIps?.length">-</span>
+                </span>
+              </div>
+
+              <div class="node-row">
+                <span class="node-label">{{ t('video.sip.nodes.lastHeartbeat') }}</span>
+                <span class="node-value">{{ node.registerTime || '-' }}</span>
               </div>
             </a-card>
           </a-col>
-          <a-col :span="24" v-if="!loading && !serverInfo.monitorIps?.length">
-            <a-empty :description="t('video.sip.nodes.noMonitorNic')" />
+
+          <a-col :span="24" v-if="!loading && !serverInfo.nodes?.length">
+            <a-empty :description="t('video.sip.nodes.noNode')" />
           </a-col>
         </a-row>
       </a-card>
+
     </div>
   </PageWrapper>
 </template>
@@ -71,7 +116,7 @@
 <script lang="ts" setup>
   import { reactive, ref, onMounted } from 'vue';
   import { PageWrapper } from '/@/components/Page';
-  import { ApiOutlined, ClockCircleOutlined, ClusterOutlined, WifiOutlined } from '@ant-design/icons-vue';
+  import { ApiOutlined, ClockCircleOutlined, ClusterOutlined, QuestionCircleOutlined } from '@ant-design/icons-vue';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { getServerInfo } from '/@/api/video/sip/sipConfig';
   import type { SipServerInfo } from '/@/api/video/sip/model/sipConfigModel';
@@ -101,6 +146,59 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  .node-hint {
+    margin-bottom: 16px;
+  }
+
+  .node-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+
+    .node-id {
+      flex: 1;
+      overflow: hidden;
+      font-weight: 500;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .node-row {
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 13px;
+
+    &--top {
+      align-items: flex-start;
+    }
+
+    .node-label {
+      flex: 0 0 96px;
+      color: rgb(0 0 0 / 45%);
+    }
+
+    .node-value {
+      flex: 1;
+      word-break: break-all;
+
+      &--strong {
+        font-weight: 500;
+      }
+    }
+
+    .node-help {
+      margin-left: 4px;
+      color: rgb(0 0 0 / 25%);
+    }
+
+    .node-nic-tag {
+      margin-bottom: 4px;
+    }
   }
 
   .info-cards {

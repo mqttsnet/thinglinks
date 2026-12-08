@@ -86,6 +86,8 @@ export default {
     device: 'Device',
     priority: 'Priority',
     viewDetail: 'View',
+    missingIdentity: 'Missing Token or TenantId, realtime alarm connection skipped',
+    reconnectFailed: 'Realtime alarm connection failed after several retries, please refresh the page',
   },
 
   detail: 'Alarm Detail',

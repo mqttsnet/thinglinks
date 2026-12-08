@@ -98,6 +98,7 @@ export interface VideoDeviceChannelResultVO {
   updatedTime?: string; // 最后修改时间
   updatedBy?: string; // 最后修改人
   deviceIdentification?: string; // 所属设备标识
+  accessProtocol?: string; // 所属设备接入协议（服务端批量回填）
   channelIdentification?: string; // 通道标识
   channelNo?: number; // 逻辑通道号
   channelType?: number; // 通道类型

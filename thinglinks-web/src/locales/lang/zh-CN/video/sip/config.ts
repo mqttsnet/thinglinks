@@ -15,6 +15,10 @@ export default {
   registerInterval: '注册有效期(秒)',
   isDefaultLabel: '是否默认',
   remark: '备注',
+  ipWhitelist: '注册IP白名单',
+  ipWhitelistPlaceholder: '单个IP或CIDR网段，一行一条，如 192.168.1.10 或 10.0.0.0/8',
+  allowDeviceAutoRegister: '允许自动建档',
+  autoRegisterChannelLimit: '自动建档通道数上限',
 
   // 状态/默认
   enabled: '启用',
@@ -31,7 +35,13 @@ export default {
   sipServerAddressHelp: '设备端「SIP 服务器 IP / 地址」填写的值；可以是域名或 IP，集群部署时建议填 Nginx VIP / 域名',
   bindIpHelp: '多网卡隔离场景下指定监听的网卡 IP，逗号分隔多个；留空表示不限制',
   registerIntervalHelp: '留空使用全局默认值',
+  ipWhitelistHelp:
+    '留空不启用；填写后只有这些地址的设备能注册，其余回 403。判定用设备真实来源地址。',
   isDefaultHelp: '默认配置用于出站 SIP 消息的 From header（向设备 INVITE / BYE 等）',
+  allowDeviceAutoRegisterHelp:
+    '开启时，未登记的设备编号用认证密码注册就会自动建档；关闭后只接受设备台账里已有的编号，其余注册回 403',
+  autoRegisterChannelLimitHelp:
+    '自动建档的设备上报的通道数超过此值时挂起目录同步。大路数 NVR 调高此值；下级平台请先登记为平台',
 
   // 操作
   setDefault: '设为默认',
