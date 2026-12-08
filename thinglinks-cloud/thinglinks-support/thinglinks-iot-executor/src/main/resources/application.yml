@@ -28,17 +28,16 @@ spring:
     active: @profile.active@
   config:
     import:
-      - nacos:common.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:redis.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:database.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:kafka.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:rabbitmq.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:rocketmq.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:dynamictp.yml?group=${thinglinks.nacos.group}&refresh=true
-      - nacos:thinglinks-base-server.yml?refresh=true
-      - nacos:thinglinks-rule-server.yml?refresh=true
-      - nacos:thinglinks-link-server.yml?refresh=true
-      - nacos:${spring.application.name}.yml?refresh=true
+      - nacos:common.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:redis.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:database.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:kafka.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:rabbitmq.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:dynamictp.yml?group=${thinglinks.nacos.group}&refreshEnabled=true
+      - nacos:thinglinks-base-server.yml?refreshEnabled=true
+      - nacos:thinglinks-rule-server.yml?refreshEnabled=true
+      - nacos:thinglinks-link-server.yml?refreshEnabled=true
+      - nacos:${spring.application.name}.yml?refreshEnabled=true
   cloud:
     sentinel:
       enabled: true

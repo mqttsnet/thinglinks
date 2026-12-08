@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
 
 /**
  * xxl-job config
@@ -45,6 +46,10 @@ public class XxlJobConfig extends BaseConfig {
     @Bean
     public XxlJobSpringExecutor xxlJobExecutor() {
         logger.info(">>>>>>>>>>> xxl-job config init.");
+        // 令牌为空时执行器端口不做任何校验，任何能连上该端口的人都能下发任务，因此空令牌直接拒绝启动
+        if (!StringUtils.hasText(accessToken)) {
+            throw new IllegalStateException("xxl.job.accessToken 未配置：须注入环境变量 XXL_JOB_ACCESS_TOKEN，且与调度中心一致。");
+        }
         XxlJobSpringExecutor xxlJobSpringExecutor = new XxlJobSpringExecutor();
         xxlJobSpringExecutor.setAdminAddresses(adminAddresses);
         xxlJobSpringExecutor.setAppname(appname);

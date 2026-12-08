@@ -50,17 +50,16 @@ public class ClassUtil {
         Type genType = clazz.getGenericSuperclass();
 
         // 没有泛型参数
-        if (!(genType instanceof ParameterizedType)) {
+        if (!(genType instanceof ParameterizedType genParamType)) {
             throw new RuntimeException("class " + clazz.getName() + " 没有指定父类泛型");
         } else {
-            Type[] params = ((ParameterizedType) genType).getActualTypeArguments();
+            Type[] params = genParamType.getActualTypeArguments();
 
             if (index >= params.length || index < 0) {
                 throw new RuntimeException("泛型索引不正确，index:" + index);
             }
             Type cls = params[index];
-            if (cls instanceof ParameterizedType) {
-                ParameterizedType parameterizedType = (ParameterizedType) cls;
+            if (cls instanceof ParameterizedType parameterizedType) {
                 Type rawType = parameterizedType.getRawType();
                 if (Collection.class.isAssignableFrom((Class<?>) rawType)) {
                     Type actualTypeArgument = parameterizedType.getActualTypeArguments()[0];
@@ -69,11 +68,11 @@ public class ClassUtil {
                     return (Class<?>) cls;
                 }
             }
-            if (!(params[index] instanceof Class)) {
+            if (!(params[index] instanceof Class<?> paramClass)) {
                 throw new RuntimeException(params[index] + "不是Class类型");
             }
 
-            return (Class<?>) params[index];
+            return paramClass;
         }
     }
 
@@ -81,17 +80,16 @@ public class ClassUtil {
         Type genType = clazz.getGenericSuperclass();
 
         // 没有泛型参数
-        if (!(genType instanceof ParameterizedType)) {
+        if (!(genType instanceof ParameterizedType genParamType)) {
             throw new RuntimeException("class " + clazz.getName() + " 没有指定父类泛型");
         } else {
-            Type[] params = ((ParameterizedType) genType).getActualTypeArguments();
+            Type[] params = genParamType.getActualTypeArguments();
 
             if (index >= params.length || index < 0) {
                 throw new RuntimeException("泛型索引不正确，index:" + index);
             }
             Type cls = params[index];
-            if (cls instanceof ParameterizedType) {
-                ParameterizedType parameterizedType = (ParameterizedType) cls;
+            if (cls instanceof ParameterizedType parameterizedType) {
                 Type rawType = parameterizedType.getRawType();
                 return Collection.class.isAssignableFrom((Class<?>) rawType);
             }

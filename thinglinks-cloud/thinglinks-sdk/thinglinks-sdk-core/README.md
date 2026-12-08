@@ -1,122 +1,95 @@
-# sdk-java
+# thinglinks-sdk-core —— 开放平台协议的客户端实现
 
-开放平台把接口开发完毕后，一般需要开发对应的SDK，提供给ISV。SOP提供了一个基础的SDK开发包
+ISV 侧的协议层：把业务对象拼成 `app_id / method / version / timestamp / sign / biz_content`
+这套表单，签名后发给 [sop-gateway](../../thinglinks-gateway/thinglinks-sop-gateway-server/README.md)，
+再把响应还原成业务对象。
 
-开发者可以在此基础上做开发，就拿sdk-java来说，具体步骤如下：
+**这个模块不含任何平台业务。** 具体接口的封装在
+[thinglinks-simple-sdk](../thinglinks-simple-sdk/README.md)，接口清单与新增流程见
+[sdk 总 README](../README.md)。
 
-## sdk-java
+依赖 okhttp（网络）、fastjson2（JSON）、commons-logging（日志）、commons-io、lombok，无 Spring。
 
-SDK依赖了三个jar包
+---
 
-+ okhttp.jar 用于网络请求
-+ fastjson.jar 用于json处理
-+ commons-logging.jar 日志处理
+## 1. 包一览
 
-### 接口封装步骤
+| 包 | 内容 |
+| --- | --- |
+| `client/` | [OpenClient](src/main/java/com/mqttsnet/thinglinks/sdkcore/client/OpenClient.java)（唯一入口）· `OpenRequest`（okhttp 封装）· `OpenHttp` |
+| `param/` | [BaseParam](src/main/java/com/mqttsnet/thinglinks/sdkcore/param/BaseParam.java) 请求对象父类 · `DownloadRequest` / `DownloadAware` |
+| `common/` | [OpenConfig](src/main/java/com/mqttsnet/thinglinks/sdkcore/common/OpenConfig.java) 协议字段名与超时 · `Result` / `FileResult` / `RequestForm` / `UploadFile` / `SopSdkErrors` |
+| `sign/` | [SignUtil](src/main/java/com/mqttsnet/thinglinks/sdkcore/sign/SignUtil.java) —— 签名串拼装、RSA/RSA2 签名与验签、加解密 |
+| `util/` | Base64 / Hex / MD5 / 文件 / 泛型反射（`ClassUtil`） |
+| `exception/` | `SdkException`（对外）· `SopSignException`（签名内部） |
 
-比如获取故事信息接口
+---
 
-+ 接口名：story.get
-+ 版本号：1.0
-+ 参数：id
-+ 返回信息
+## 2. 一次调用发生了什么
 
-```json
-{
-    "subCode": "",
-    "subMsg": "",
-    "code": "0",
-    "msg": "success",
-    "data": {
-        "addTime": "2024-11-08 10:21:23",
-        "name": "乌鸦喝水",
-        "id": 1
-    }
-}
+```
+XxxParam (extends BaseParam<XxxRequest, XxxResponse>)
+  │  method() 决定 method 字段；setBizModel(XxxRequest) 决定 biz_content
+  ▼
+BaseParam.createRequestForm(openConfig)   拼公共参数 + biz_content(JSON)
+  ▼
+OpenClient.execute                        补 app_id / app_auth_token
+  │  SignUtil.getSignContent(form)        按 key 字典序拼待签名串(跳过 null 值)
+  │  SignUtil.rsaSign(..., signType)      ISV 私钥签名 → sign
+  ▼
+OpenRequest.request → okhttp POST 表单
+  ▼
+OpenClient.parseResponse
+  │  ① 有 sign 且构造时给了平台公钥 → 验签，失败返回 CHECK_RESPONSE_SIGN_ERROR
+  │  ② 取根节点(见 3.2)→ 转成 param 的第二个泛型
+  ▼
+Result<XxxResponse>：isSuccess() / getData() / getSubCode() / getSubMsg()
 ```
 
-针对这个接口，封装步骤如下：
+下载类接口（`param` 实现 `DownloadAware`）走 `OpenRequest.download`，
+拿回的是 [FileResult](src/main/java/com/mqttsnet/thinglinks/sdkcore/common/FileResult.java)（字节 + 响应头），
+不解析 JSON，也不验签。
 
-1.在`model`包下新建一个类，定义业务参数
+---
+
+## 3. 三处容易踩的地方
+
+### 3.1 不传平台公钥 = 不验响应签名
+
+`OpenClient` 有四个构造，其中
 
 ```java
-@Data
-public class GetStoryModel {
-
-    private Integer id;
-}
+new OpenClient(url, appId, privateKeyIsv)                     // 只签请求，不验响应
+new OpenClient(url, appId, privateKeyIsv, publicKeyPlatform)  // 双向
 ```
 
-2.在`response`包下新建一个返回类GetStoryResponse
+少传第四个参数**不会报错、不会告警**，请求照发、结果照返，只是响应验签整段被跳过
+（`parseResponse` 里要求 `sign` 与 `publicKeyPlatform` 同时非空才验）。
+接生产一律用四参构造。
 
-里面填写返回的字段
+### 3.2 响应根节点固定是 `data`
 
-```plain
-@Data
-public class GetStoryResponse {
-    private Long id;
-    private String name;
-    private Date addTime;
-}
-```
+`OpenConfig.DATA_NAME_BUILDER` 用的是 `CustomDataNameBuilder`，`build(method)` 恒返回 `"data"`，
+对应平台的 `{"code":"0","msg":"success","data":{…},"sign":"…"}`。
 
-3.在`request`包下新建一个请求类，继承`BaseRequest`
+框架里另有一个 `DefaultDataNameBuilder`（`story.get` → `story_get_response`，支付宝那套），
+**本平台不用它**。换了根节点名的表现是 `result.getData()` 恒为 null 而 `isSuccess()` 为真 ——
+看起来像「接口返回了空数据」。
 
-BaseRequest中有个泛型参数，填`GetStoryResponse`类，表示这个请求对应的返回类。  
-重写`method()`方法，填接口名。
+### 3.3 泛型必须写实，不能擦除
 
-如果要指定版本号，可重写`version()`方法，或者后续使用`request.setVersion(version)`进行设置
+`BaseParam<Req, Resp>` 的 `Resp` 由 `ClassUtil.getSuperClassGenricType(getClass(), 1)`
+在运行期反射取，取的是**直接父类声明上的**实参。所以 Param 子类必须写成
+`extends BaseParam<XxxRequest, XxxResponse>`，中间再套一层泛型父类会取不到真实类型。
 
-```java
-public class GetStoryRequest extends BaseRequest<GetStoryResponse> {
-    @Override
-    protected String method() {
-        return "story.get";
-    }
+---
 
-}
-```
+## 4. OpenConfig 能改什么
 
-可重写`getRequestMethod()`方法指定HTTP请求method，默认是POST。
+字段名（`app_id` / `method` / `biz_content` / `sign` …）、签名算法（默认 `RSA2`）、
+字符集（`UTF-8`）、默认版本号（`1.0`）、时间戳格式（`yyyy-MM-dd HH:mm:ss`）、
+三个超时（连接 / 读 / 写，均 60 秒）都在
+[OpenConfig](src/main/java/com/mqttsnet/thinglinks/sdkcore/common/OpenConfig.java) 里。
 
-```java
-@Override
-protected RequestMethod getRequestMethod() {
-    return RequestMethod.GET;
-}
-```
-
-**建议读请求用GET，写请求用POST**，
-
-### 使用方式
-
-```java
-String url = "http://localhost:8081/api";
-String appId = "2019032617262200001";
-String privateKey = "你的私钥";
-
-// 声明一个就行
-OpenClient client = new OpenClient(url, appId, privateKey);
-
-@Test
-public void testGet() {
-    // 创建请求对象
-    GetStoryRequest request = new GetStoryRequest();
-    // 请求参数
-    GetStoryModel model = new GetStoryModel();
-    model.setId(1);
-    request.setBizModel(model);
-
-    // 发送请求
-    Result<GetStoryResponse> result = client.execute(request);
-
-    if (result.isSuccess()) {
-        GetStoryResponse response = result.getData();
-        // 返回结果
-        System.out.println(String.format("response:%s",
-                JSON.toJSONString(response)));
-    } else {
-        System.out.println("错误，subCode:" + result.getSubCode() + ", subMsg:" + result.getSubMsg());
-    }
-}
-```
+改这些等于改协议，**必须与网关侧同步改**，否则表现是验签失败而不是字段缺失。
+正常接入不需要动它，用默认即可。

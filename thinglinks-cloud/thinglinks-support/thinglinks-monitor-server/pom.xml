@@ -64,16 +64,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
+        <!--
+          Spring Boot 4 将 WebClientAutoConfiguration 从 spring-boot-autoconfigure 拆到独立的
+          spring-boot-webclient，且 starter-webflux 不再传递引入它。
+          Spring Boot Admin 的 AdminServerInstanceWebClientConfiguration 需要 WebClient.Builder，
+          缺此依赖会在启动时报「required a bean of type WebClient$Builder」。
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-undertow</artifactId>
+            <artifactId>spring-boot-webclient</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

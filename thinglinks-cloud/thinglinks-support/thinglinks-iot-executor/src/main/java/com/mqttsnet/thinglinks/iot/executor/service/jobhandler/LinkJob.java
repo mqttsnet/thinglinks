@@ -2,6 +2,7 @@ package com.mqttsnet.thinglinks.iot.executor.service.jobhandler;
 
 import java.util.function.Consumer;
 
+import cn.hutool.core.util.IdUtil;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.thinglinks.iot.executor.service.AbstractTenantJob;
@@ -38,6 +39,7 @@ public class LinkJob extends AbstractTenantJob {
 
             // ✅ 设置上下文
             ContextUtil.setTenantId(tenantId);
+            ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
 
             // ✅ 触发执行缓存刷新
             executeDeviceCacheRefresh(tenantId);
@@ -80,6 +82,7 @@ public class LinkJob extends AbstractTenantJob {
 
             // ✅ 设置上下文
             ContextUtil.setTenantId(tenantId);
+            ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
 
             // ✅ 触发执行缓存刷新
             executeProductCacheRefresh(tenantId);
@@ -122,6 +125,7 @@ public class LinkJob extends AbstractTenantJob {
 
             // ✅ 设置上下文
             ContextUtil.setTenantId(tenantId);
+            ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
 
             // ✅ 触发执行缓存刷新
             executeProductModelCacheRefresh(tenantId);
@@ -215,6 +219,7 @@ public class LinkJob extends AbstractTenantJob {
             try {
                 // ✅ 设置上下文
                 ContextUtil.setTenantId(tenantId);
+                ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
 
                 log.info("[设备连接状态同步]租户任务开始 tenantId={}", tenantId);
                 XxlJobHelper.log("[设备连接状态同步]租户任务开始 tenantId={}", tenantId);
@@ -270,6 +275,7 @@ public class LinkJob extends AbstractTenantJob {
             try {
                 // ✅ 设置上下文
                 ContextUtil.setTenantId(tenantId);
+                ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
                 log.info("[OTA升级]租户任务开始 tenantId={}", tenantId);
                 XxlJobHelper.log("[OTA升级]租户任务开始 tenantId={}", tenantId);
 

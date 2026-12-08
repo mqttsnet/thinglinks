@@ -3,9 +3,6 @@ package com.mqttsnet.thinglinks.base.executor.service;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.context.ContextConstants;
-import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
-import com.mqttsnet.basic.database.mybatis.conditions.query.LbQueryWrap;
-import com.mqttsnet.thinglinks.model.enumeration.system.DefTenantStatusEnum;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefTenant;
 import com.mqttsnet.thinglinks.system.service.tenant.DefTenantService;
 import com.xxl.job.core.context.XxlJobHelper;
@@ -27,10 +24,9 @@ public abstract class AbstractTenantJob {
         String traceId = IdUtil.fastSimpleUUID();
         MDC.put(ContextConstants.TRACE_ID_HEADER, StrUtil.isEmpty(traceId) ? StrUtil.EMPTY : traceId);
 
-        LbQueryWrap<DefTenant> wrapper = Wraps.<DefTenant>lbQ()
-                .eq(DefTenant::getStatus, DefTenantStatusEnum.NORMAL.getCode());
-
-        List<DefTenant> list = defTenantService.list(wrapper);
+        // 走 findNormalTenant 而非自己拼 wrapper：每次任务触发都全表查一次 def_tenant，
+        // 高频任务下这是打在默认库上的固定开销，统一入口才能吃到列表缓存
+        List<DefTenant> list = defTenantService.findNormalTenant();
 
         list.forEach(tenant -> {
             MDC.put(ContextConstants.TENANT_ID_KEY, tenant.getCode());

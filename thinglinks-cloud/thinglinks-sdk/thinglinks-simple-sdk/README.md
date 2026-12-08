@@ -1,132 +1,99 @@
-# sdk-java
+# thinglinks-simple-sdk —— 北向接口的业务封装
 
-开放平台把接口开发完毕后，一般需要开发对应的SDK，提供给ISV。SOP提供了一个基础的SDK开发包
+**直接给 ISV 用的那一层。** 每个开放接口在这里是三个类，协议细节由
+[thinglinks-sdk-core](../thinglinks-sdk-core/README.md) 承担。
 
-开发者可以在此基础上做开发，就拿sdk-java来说，具体步骤如下：
+接口清单与新增流程见 [sdk 总 README](../README.md)。
 
-## sdk-java
+---
 
-SDK依赖了三个jar包
+## 1. 三件套的分工（容易搞反）
 
-+ okhttp.jar 用于网络请求
-+ fastjson.jar 用于json处理
-+ commons-logging.jar 日志处理
+| 包 | 角色 | 里面写什么 |
+| --- | --- | --- |
+| `param/` | **接口声明** | 继承 `BaseParam<XxxRequest, XxxResponse>`，重写 `method()` 返回接口名；不放业务字段 |
+| `request/` | **业务入参** | 平铺的字段类，会被序列化进 `biz_content` |
+| `response/` | **业务出参** | 平铺的字段类，从响应的 `data` 节点还原 |
 
-### 接口封装步骤
-
-比如获取故事信息接口
-
-+ 接口名：story.get
-+ 版本号：1.0
-+ 参数：id
-+ 返回信息
-
-```json
-{
-    "subCode": "",
-    "subMsg": "",
-    "code": "0",
-    "msg": "success",
-    "data": {
-        "addTime": "2024-11-08 10:21:23",
-        "name": "乌鸦喝水",
-        "id": 1
-    }
-}
-```
-
-针对这个接口，封装步骤如下：
-
-1.在`model`包下新建一个类，定义业务参数
+也就是说 **`param` 是壳、`request` 是内容**，不是反过来。以设备数据上报为例：
 
 ```java
-@Data
-public class GetStoryModel {
-
-    private Integer id;
+// request/device/IotNorthboundDeviceDataReportRequest.java —— 业务字段
+@Data @Builder @NoArgsConstructor @AllArgsConstructor
+public class IotNorthboundDeviceDataReportRequest {
+    private List<DeviceData> devices;
+    // 嵌套的 DeviceData / ServiceData 也定义在同一个类里
 }
-```
 
-2.在`response`包下新建一个返回类GetStoryResponse
-
-里面填写返回的字段
-
-```plain
-@Data
-public class GetStoryResponse {
-    private Long id;
-    private String name;
-    private Date addTime;
-}
-```
-
-3.在`request`包下新建一个请求类，继承`BaseRequest`
-
-BaseRequest中有个泛型参数，填`GetStoryResponse`类，表示这个请求对应的返回类。  
-重写`method()`方法，填接口名。
-
-如果要指定版本号，可重写`version()`方法，或者后续使用`request.setVersion(version)`进行设置
-
-```java
-public class GetStoryRequest extends BaseRequest<GetStoryResponse> {
+// param/device/IotNorthboundDeviceDataReportParam.java —— 只声明接口名
+public class IotNorthboundDeviceDataReportParam
+        extends BaseParam<IotNorthboundDeviceDataReportRequest,
+                          IotNorthboundDeviceDataReportResponse> {
     @Override
     protected String method() {
-        return "story.get";
-    }
-
-}
-```
-
-可重写`getRequestMethod()`方法指定HTTP请求method，默认是POST。
-
-```java
-@Override
-protected RequestMethod getRequestMethod() {
-    return RequestMethod.GET;
-}
-```
-
-**建议读请求用GET，写请求用POST**，
-
-### 使用方式
-
-```java
-String url = System.getenv("THINGLINKS_OPENAPI_URL");
-String appId = System.getenv("THINGLINKS_OPENAPI_APP_ID");
-String privateKey = System.getenv("THINGLINKS_OPENAPI_PRIVATE_KEY");
-
-// 声明一个就行
-OpenClient client = new OpenClient(url, appId, privateKey);
-
-@Test
-public void testGet() {
-    // 创建请求对象
-    GetStoryRequest request = new GetStoryRequest();
-    // 请求参数
-    GetStoryModel model = new GetStoryModel();
-    model.setId(1);
-    request.setBizModel(model);
-
-    // 发送请求
-    Result<GetStoryResponse> result = client.execute(request);
-
-    if (result.isSuccess()) {
-        GetStoryResponse response = result.getData();
-        // 返回结果
-        System.out.println(String.format("response:%s",
-                JSON.toJSONString(response)));
-    } else {
-        System.out.println("错误，subCode:" + result.getSubCode() + ", subMsg:" + result.getSubMsg());
+        return "iot.northbound.device.dataReport";
     }
 }
 ```
 
-运行联调程序前，通过环境变量提供开放平台配置：
+`BaseParam` 的第二个泛型是运行期反射取的（见 [sdk-core 第 3.3 节](../thinglinks-sdk-core/README.md)），
+所以两个实参都必须写实。
 
-| 环境变量 | 用途 |
+---
+
+## 2. 已封装的 18 个接口
+
+方法名与服务端 [thinglinks-openapi](../../thinglinks-openapi/README.md) 的 `@Open` 一一对应，
+当前**双向无差集**。
+
+| 域 | 接口名（`iot.northbound.` 前缀省略） |
 | --- | --- |
-| `THINGLINKS_OPENAPI_URL` | 开放平台 API 入口地址 |
-| `THINGLINKS_OPENAPI_APP_ID` | 开放平台应用 ID |
-| `THINGLINKS_OPENAPI_PRIVATE_KEY` | 应用签名私钥 |
+| device（9） | `device.create` · `device.getDetail` · `device.query` · `device.updateStatus` · `device.queryShadow` · `device.dataReport` · `device.issueCommand` · `device.deleteSubDevice` · `device.updateSubDeviceConnectStatus` |
+| ota（7） | `ota.report` · `ota.pull` · `ota.readResponse` · `ota.confirmTask` · `ota.rejectTask` · `ota.getAvailableUpgradeVersions` · `ota.saveUpgradeRecord` |
+| product（2） | `product.getDetail` · `product.getThingModel` |
 
-联调配置仅存放在本机环境或密钥管理系统中，不写入源码、配置文件和日志。
+三个包的根目录下还躺着 `PayTradeWapPay*` / `DemoFileUpload*` / `DemoFileDownload*` /
+`GetBaseEmployee*` / `GetProductResponse` —— 这些是 **SOP 框架自带的样例**，
+不是平台能力，照着写没有对应的服务端接口。新增接口一律进 `device/` `ota/` `product/` 子包。
+
+---
+
+## 3. 怎么跑通一次调用
+
+用法以 [src/test](src/test/java/com/mqttsnet/thinglinks/sdk/) 下的四个类为准：
+
+| 类 | 覆盖 |
+| --- | --- |
+| `IotNorthboundDeviceManagerTest` | 设备域 |
+| `IotNorthboundProductManagerTest` | 产品域 |
+| `IotNorthboundOtaUpgradeTest` | OTA 域 |
+| `SdkTest` / `HttpPostTest` | 基础调用与裸 HTTP 对照 |
+
+调用形状固定是三步：
+
+```java
+OpenClient client = new OpenClient(url, appId, privateKeyIsv, publicKeyPlatform);
+
+IotNorthboundProductGetDetailRequest request = new IotNorthboundProductGetDetailRequest();
+request.setProductIdentification("1656177939456000");
+
+IotNorthboundProductManagerGetDetailParam param = new IotNorthboundProductManagerGetDetailParam();
+param.setBizModel(request);
+
+Result<IotNorthboundProductGetDetailResponse> result = client.execute(param);
+if (result.isSuccess()) {
+    IotNorthboundProductGetDetailResponse data = result.getData();
+} else {
+    // 业务错误看 subCode / subMsg，不是 code / msg
+    System.out.println(result.getSubCode() + " " + result.getSubMsg());
+}
+```
+
+`url` 指向 sop-gateway（本地 `http://localhost:18750/api`）；
+`appId`、ISV 私钥、平台公钥在 [thinglinks-sop-admin](../../thinglinks-sop-admin/README.md)
+的「ISV 管理 → 密钥管理」里生成。
+
+> **这四个测试不参与构建。** 它们对着真实网关发签名请求，构建机上必然失败，
+> 已在 [pom.xml](pom.xml) 的 surefire `excludes` 里排除。要跑就从 IDE 里点单个方法 ——
+> IDE 不走 surefire 的 excludes。别为了让它们跑起来去删 excludes，
+> 那会把整条流水线变红。

@@ -23,11 +23,6 @@
             <artifactId>thinglinks-system-biz</artifactId>
             <version>${revision}</version>
         </dependency>
-        <dependency>
-            <groupId>com.mqttsnet.thinglinks</groupId>
-            <artifactId>thinglinks-base-biz</artifactId>
-            <version>${revision}</version>
-        </dependency>
         <!-- boot 版本使用此实现 -->
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
@@ -36,12 +31,19 @@
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
-            <artifactId>thinglinks-oauth-boot-impl</artifactId>
+            <artifactId>thinglinks-tds-boot-impl</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!--
+          以下两个 boot-impl 并非 executor 自身调用，而是被依赖链隐式要求，缺失即启动失败：
+          - base-boot-impl  : 提供 JobFacadeImpl，rule-biz 的 RuleTimingJobSynchronizer 需要它增删改调度任务。
+                              该实现只是 HTTP 直调 job-admin，但模块整体依赖 base-biz，
+                              会一并带入文件存储与短信的第三方 SDK。
+          - oauth-boot-impl : 提供 LogFacadeImpl，thinglinks-common 的 WebConfiguration#sysLogListener 需要。
+        -->
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
-            <artifactId>thinglinks-tds-boot-impl</artifactId>
+            <artifactId>thinglinks-oauth-boot-impl</artifactId>
             <version>${revision}</version>
         </dependency>
         <dependency>
@@ -59,14 +61,28 @@
             <artifactId>thinglinks-rule-boot-impl</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!--
+          broker 用 cloud-impl(HTTP Interface) 而非 boot-impl(本地直调)：
+          executor 自身未调用任何 broker Facade，此依赖仅为满足 link-biz 中
+          DeviceCommandServiceImpl 对 MqttBrokerOpenInnerFacade 实现的需要。
+          boot-impl 会传递引入 broker-biz，其 WebSocketBrokerServiceImpl 是无条件 @Service
+          且强依赖 KafkaProducerService，而 executor 不启用 Kafka
+          （需 @EnableKafkaStarter + spring.kafka.bootstrap-servers），启动期必然注入失败。
+        -->
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
-            <artifactId>thinglinks-broker-boot-impl</artifactId>
+            <artifactId>thinglinks-broker-cloud-impl</artifactId>
             <version>${revision}</version>
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-video-boot-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 设备订阅续订必须走 video-server，executor 不装配 SIP 协议栈。 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-video-cloud-impl</artifactId>
             <version>${revision}</version>
         </dependency>
         <dependency>
@@ -123,6 +139,11 @@
             <artifactId>thinglinks-common-config</artifactId>
             <version>${revision}</version>
         </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
 
 
         <!-- 业务服务API end       -->
@@ -132,24 +153,14 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-loadbalancer</artifactId>
         </dependency>
-        <!-- spring-boot-starter-web (spring-webmvc + tomcat) -->
+        <!--
+          spring-boot-starter-web (spring-webmvc + tomcat)。
+          不排除 tomcat-embed-websocket：ws 端点已全部改用 Spring 的 WebSocketHandler 模型，
+          该模型仍需 servlet 容器提供的 websocket 升级实现（由该模块提供）。
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.apache.tomcat.embed</groupId>
-                    <artifactId>tomcat-embed-websocket</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-undertow</artifactId>
         </dependency>
         <dependency>
             <groupId>com.baomidou</groupId>
@@ -157,7 +168,7 @@
         </dependency>
         <dependency>
             <groupId>com.alibaba</groupId>
-            <artifactId>druid-spring-boot-3-starter</artifactId>
+            <artifactId>druid-spring-boot-4-starter</artifactId>
         </dependency>
         <dependency>
             <artifactId>mysql-connector-j</artifactId>
@@ -242,6 +253,33 @@
         </filters>
 
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>package-job-notices</id>
+                        <phase>process-resources</phase>
+                        <goals><goal>copy-resources</goal></goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${maven.multiModuleProjectDirectory}/../thinglinks-job</directory>
+                                    <targetPath>META-INF/third-party/thinglinks-job</targetPath>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>LICENSE</include>
+                                        <include>NOTICE</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- 执行器包含 Job 编排单测，覆盖父工程默认的跳过测试配置。 -->
+
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

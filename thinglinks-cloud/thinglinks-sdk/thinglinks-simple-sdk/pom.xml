@@ -8,7 +8,6 @@
     </parent>
     <modelVersion>4.0.0</modelVersion>
     <artifactId>thinglinks-simple-sdk</artifactId>
-    <version>${revision}</version>
 
     <dependencies>
         <!-- http请求 -->
@@ -19,9 +18,16 @@
         </dependency>
 
         <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.36</version>
+            <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
 
@@ -31,12 +37,29 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!--
+                          这些不是单元测试，是 SDK 的用法示例：直接对着 http://localhost:18750/api
+                          发真实签名请求，构建机上必然失败。保留是为了给接入方看调用姿势，
+                          需要跑就从 IDE 里点，IDE 不走 surefire 的 excludes。
+                        -->
+                        <exclude>**/sdk/SdkTest.java</exclude>
+                        <exclude>**/sdk/HttpPostTest.java</exclude>
+                        <exclude>**/sdk/IotNorthbound*Test.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <source>${maven.compiler.source}</source>
-                    <target>${maven.compiler.target}</target>
+                    <release>${maven.compiler.release}</release>
                     <encoding>UTF-8</encoding>
+                    <!-- JDK 23+ 不再自动发现 classpath 上的注解处理器，缺此项 Lombok 会静默失效 -->
+                    <proc>full</proc>
                 </configuration>
             </plugin>
             <plugin>

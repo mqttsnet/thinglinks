@@ -9,6 +9,15 @@
     <version>${revision}</version>
     <packaging>pom</packaging>
 
+    <url>https://github.com/mqttsnet/thinglinks</url>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
     <modules>
         <module>thinglinks-sdk-core</module>
         <module>thinglinks-simple-sdk</module>
@@ -16,15 +25,50 @@
 
 
     <properties>
-        <revision>1.4.0</revision>
+        <revision>1.5.0</revision>
+        <fastjson2.version>2.0.64</fastjson2.version>
         <!-- Generic properties -->
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <!--
+          SDK 交付给客户嵌入自身应用，此处的值等于强制客户的最低 JDK，调整前需评估客户侧影响。
+          必须用 release 而非 source/target：source/target 只降语法级别、仍链接构建机 JDK 的 API，
+          客户在更低版本 JDK 上运行会抛 NoSuchMethodError。
+        -->
+        <maven.compiler.release>25</maven.compiler.release>
+        <!--
+          统一 Lombok 版本，避免两个子模块各写各的（曾经是 1.18.36 与 1.18.42）。
+          Lombok 直接操作 javac 内部 API，版本落后于 JDK 会在编译期抛
+          ExceptionInInitializerError: com.sun.tools.javac.code.TypeTag :: UNKNOWN。
+          升 JDK 时这个版本必须同步跟进。
+        -->
+        <lombok.version>1.18.46</lombok.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${maven.multiModuleProjectDirectory}/..</directory>
+                <targetPath>META-INF</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${maven.multiModuleProjectDirectory}/../licenses</directory>
+                <targetPath>META-INF/third-party</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>NOTICE</include>
+                    <include>slf4j-license.txt</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
