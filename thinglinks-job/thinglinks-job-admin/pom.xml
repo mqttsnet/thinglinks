@@ -14,6 +14,10 @@
     <url>https://github.com/mqttsnet</url>
 
     <dependencies>
+        <!--
+          以下 Nacos 三项为本项目定制：调度中心需注册进 Nacos 并从 Nacos 读取配置。
+          官方 xxl-job-admin 不含此部分。
+        -->
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
@@ -44,17 +48,20 @@
                 </exclusion>
             </exclusions>
         </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- starter-web：spring-webmvc + autoconfigure + logback + yaml + tomcat -->
+        <!-- 以下与 xxl-job 3.4.2 官方 xxl-job-admin 的依赖保持一致 -->
+
+        <!-- starter-web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <!-- starter-test：junit + spring-test + mockito -->
+        <!-- starter-test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -66,20 +73,18 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-freemarker</artifactId>
         </dependency>
-
         <!-- mail-starter -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
-
         <!-- starter-actuator -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- mybatis-starter：mybatis + mybatis-spring + hikari（default） -->
+        <!-- mybatis-starter -->
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
@@ -92,17 +97,36 @@
             <version>${mysql.version}</version>
         </dependency>
 
-
-        <!-- xxl-job-core -->
+        <!-- xxl-job-core：本项目内维护的同源副本，源码与官方 3.4.2 一致 -->
         <dependency>
             <groupId>com.mqttsnet.basic</groupId>
             <artifactId>thinglinks-xxl-job-core</artifactId>
             <version>${thinglinks-util.version}</version>
         </dependency>
 
+        <!-- xxl-sso：3.x 起调度中心的登录与权限由其承担，取代 2.x 自研的 PermissionLimit 拦截器 -->
+        <dependency>
+            <groupId>com.xuxueli</groupId>
+            <artifactId>xxl-sso-core</artifactId>
+            <version>${xxl-sso.version}</version>
+        </dependency>
+
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>..</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

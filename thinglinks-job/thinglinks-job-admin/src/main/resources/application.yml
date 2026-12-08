@@ -2,9 +2,9 @@ thinglinks:
   nacos:
     ip: ${NACOS_IP:127.0.0.1}
     port: ${NACOS_PORT:18848}
-    namespace: ${NACOS_NAMESPACE:c6c2e945-c911-4afa-8f2b-abc81f5c7834}
-    username: ${NACOS_USERNAME:thinglinks-test}
-    password: ${NACOS_PASSWORD:12345678}
+    namespace: ${NACOS_NAMESPACE:}
+    username: ${NACOS_USERNAME:}
+    password: ${NACOS_PASSWORD:}
     group: DEFAULT_GROUP
     discovery:
       ip: ${NACOS_DISCOVERY_IP:127.0.0.1}

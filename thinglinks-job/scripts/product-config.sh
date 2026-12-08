@@ -205,8 +205,7 @@ check_poms() {
   assert_xml_value "$root" project/version '${revision}'
   assert_xml_value "$root" project/properties/revision "$THINGLINKS_COMPONENT_VERSION"
   assert_xml_value "$root" project/properties/thinglinks-util.version "$THINGLINKS_UTIL_VERSION"
-  assert_xml_value "$root" project/properties/maven.compiler.source "$THINGLINKS_JAVA_VERSION"
-  assert_xml_value "$root" project/properties/maven.compiler.target "$THINGLINKS_JAVA_VERSION"
+  assert_xml_value "$root" project/properties/maven.compiler.release "$THINGLINKS_JAVA_VERSION"
   assert_xml_value "$admin" project/parent/groupId "$THINGLINKS_MAVEN_GROUP_ID"
   assert_xml_value "$admin" project/parent/artifactId "$THINGLINKS_MAVEN_ARTIFACT_ID"
   assert_xml_value "$admin" project/parent/version '${revision}'
@@ -267,9 +266,8 @@ replace_poms() {
     my $artifact = ($tail =~ s{(<modelVersion>4\.0\.0</modelVersion>\s*<artifactId>)[^<]+(</artifactId>)}{$1.$ENV{THINGLINKS_ARTIFACT_VALUE}.$2}ge);
     my $revision = ($tail =~ s{(<revision>)[^<]+(</revision>)}{$1.$ENV{THINGLINKS_COMPONENT_VALUE}.$2}ge);
     my $util = ($tail =~ s{(<thinglinks-util\.version>)[^<]+(</thinglinks-util\.version>)}{$1.$ENV{THINGLINKS_UTIL_VALUE}.$2}ge);
-    my $source = ($tail =~ s{(<maven\.compiler\.source>)[^<]+(</maven\.compiler\.source>)}{$1.$ENV{THINGLINKS_JAVA_VALUE}.$2}ge);
-    my $target = ($tail =~ s{(<maven\.compiler\.target>)[^<]+(</maven\.compiler\.target>)}{$1.$ENV{THINGLINKS_JAVA_VALUE}.$2}ge);
-    die "managed root POM value count invalid\n" unless $parent_version == 1 && $artifact == 1 && $revision == 1 && $util == 1 && $source == 1 && $target == 1;
+    my $release = ($tail =~ s{(<maven\.compiler\.release>)[^<]+(</maven\.compiler\.release>)}{$1.$ENV{THINGLINKS_JAVA_VALUE}.$2}ge);
+    die "managed root POM value count invalid\n" unless $parent_version == 1 && $artifact == 1 && $revision == 1 && $util == 1 && $release == 1;
     $_ = $parent . "</parent>" . $tail;
   ' "$root" || fail "根 POM 受管配置结构不正确"
   THINGLINKS_ARTIFACT_VALUE="$THINGLINKS_MAVEN_ARTIFACT_ID" perl -0pi -e '

@@ -1,4 +1,6 @@
-Copyright (c) 2015-present, xuxueli.
+thinglinks-job
+Copyright (c) 2019-present, mqttsnet contributors.
+Derived from XXL-JOB, Copyright (c) 2015-present, xuxueli.
 
 Dependencies:
 ================================================================
@@ -27,6 +29,6 @@ Hessian:
 SLF4J:
 
   * LICENSE:
-    * http://www.apache.org/licenses/LICENSE-2.0 (Apache License 2.0)
+    * https://www.slf4j.org/license.html (MIT License)
   * HOMEPAGE:
     * http://www.slf4j.org

@@ -3,7 +3,7 @@
 	<parent>
 		<groupId>com.mqttsnet.basic</groupId>
 		<artifactId>thinglinks-parent</artifactId>
-		<version>1.0.8.3</version>
+		<version>1.5.0</version>
 		<relativePath/>
 	</parent>
 
@@ -16,39 +16,35 @@
 	<description>A distributed task scheduling framework.</description>
 	<url>https://mqttsnet.com</url>
 
-	<distributionManagement>
-		<!-- 快照版本用的仓库 -->
-		<snapshotRepository>
-			<id>rdc-snapshots</id>
-			<url>https://packages.aliyun.com/maven/repository/2446134-snapshot-FpCQNY/</url>
-		</snapshotRepository>
-		<!-- 发布版本用的仓库 -->
-		<repository>
-			<id>rdc-releases</id>
-			<url>https://packages.aliyun.com/maven/repository/2446134-release-cMMjMp/</url>
-		</repository>
-	</distributionManagement>
-
 	<modules>
 		<module>thinglinks-job-admin</module>
     </modules>
 
 	<properties>
 		<!-- 本项目的版本 -->
-		<revision>1.4.0</revision>
+		<revision>1.5.0</revision>
 		<!-- util基础库的版本 -->
-		<thinglinks-util.version>1.0.8.3</thinglinks-util.version>
+		<thinglinks-util.version>1.5.0</thinglinks-util.version>
+		<!-- 覆盖已发布 util 父 POM 中的旧版本，确保 Job 独立构建使用安全修复版。 -->
+		<fastjson2.version>2.0.64</fastjson2.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<maven.compiler.encoding>UTF-8</maven.compiler.encoding>
-		<maven.compiler.source>17</maven.compiler.source>
-		<maven.compiler.target>17</maven.compiler.target>
+		<maven.compiler.release>25</maven.compiler.release>
 		<maven.test.skip>true</maven.test.skip>
 
 		<netty-all.version>4.1.54.Final</netty-all.version>
 		<gson.version>2.8.6</gson.version>
 
-		<mybatis-spring-boot-starter.version>3.0.3</mybatis-spring-boot-starter.version>
+		<!--
+		  4.x 起适配 Spring Boot 4；3.0.x 面向 Boot 3.0，其 MybatisAutoConfiguration 在 Boot 4 下
+		  条件不成立会被整体跳过，表现为 SqlSessionFactory 缺失、所有 Mapper 无法装配
+		  （启动报 "required a bean of type ...Dao"）。上游 xxl-job 3.4.x 亦已切到 4.x。
+		-->
+		<mybatis-spring-boot-starter.version>4.1.0</mybatis-spring-boot-starter.version>
+
+		<!-- xxl-job 3.x 起调度中心的登录鉴权由 xxl-sso 承担，版本对齐官方 3.4.2 -->
+		<xxl-sso.version>2.4.0</xxl-sso.version>
 
 		<slf4j-api.version>1.7.30</slf4j-api.version>
 		<junit.version>4.21.2</junit.version>

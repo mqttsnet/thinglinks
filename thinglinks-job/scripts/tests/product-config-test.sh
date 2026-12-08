@@ -53,8 +53,7 @@ grep -Fq '<version>9.9.8</version>' "$FIXTURE/pom.xml" || fail_test '父工程�
 grep -Fq '<thinglinks-util.version>9.9.8</thinglinks-util.version>' "$FIXTURE/pom.xml" || fail_test 'Util 版本未更新'
 
 "$PRODUCT" set-java-version 21 >/dev/null
-grep -Fq '<maven.compiler.source>21</maven.compiler.source>' "$FIXTURE/pom.xml" || fail_test 'Java source 未更新'
-grep -Fq '<maven.compiler.target>21</maven.compiler.target>' "$FIXTURE/pom.xml" || fail_test 'Java target 未更新'
+grep -Fq '<maven.compiler.release>21</maven.compiler.release>' "$FIXTURE/pom.xml" || fail_test 'Java release 未更新'
 
 first_render="$(fingerprint)"
 "$PRODUCT" render >/dev/null
