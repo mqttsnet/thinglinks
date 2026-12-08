@@ -28,7 +28,6 @@ import {
   getCirclePoints,
   lon2xyz
 } from '../Utils/common'
-import gsap from 'gsap'
 import { flyArc } from '../Utils/arc'
 import earthVertex from '../shaders/earth/vertex.vs?raw'
 import earthFragment from '../shaders/earth/fragment.fs?raw'
@@ -85,6 +84,7 @@ type uniforms = {
 }
 
 export default class earth {
+  private revealStart?: number
   public group: Group
   public earthGroup: Group
 
@@ -449,16 +449,16 @@ export default class earth {
   }
 
   show() {
-    gsap.to(this.group.scale, {
-      x: 1,
-      y: 1,
-      z: 1,
-      duration: 2,
-      ease: 'Quadratic'
-    })
+    this.revealStart = performance.now()
   }
 
   render() {
+    if (this.revealStart !== undefined) {
+      const progress = Math.min(1, (performance.now() - this.revealStart) / 2000)
+      this.group.scale.setScalar(1 - (1 - progress) ** 2)
+      if (progress === 1) this.revealStart = undefined
+    }
+
     this.flyLineArcGroup?.userData['flyLineArray']?.forEach((fly: any) => {
       fly.rotation.z += this.options.flyLine.speed // 调节飞线速度
       if (fly.rotation.z >= fly.flyEndAngle) fly.rotation.z = 0

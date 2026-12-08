@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="https://avatars.githubusercontent.com/u/94173946?s=200&v=4" alt="ThingLinks" width="160"></a>
+<a href="https://mqttsnet.com"><img src="https://avatars.githubusercontent.com/u/94173946?s=200&v=4" alt="thinglinks" width="160"></a>
 
 # thinglinks-web-visualize
 
-**ThingLinks IoT Platform — Visualization Dashboard**
+**thinglinks IoT Platform — Visualization Dashboard**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -14,9 +14,9 @@
 
 ## About
 
-`thinglinks-web-visualize` is the data visualization and large-screen dashboard frontend for the [ThingLinks](https://github.com/mqttsnet/thinglinks) multi-tenant SaaS cloud IoT platform. Built with Vue 3 + TypeScript + Vite, it supports rich chart types, 3D visualization, and map displays for IoT monitoring scenarios.
+`thinglinks-web-visualize` is the data visualization and large-screen dashboard frontend for the [thinglinks](https://github.com/mqttsnet/thinglinks) multi-tenant SaaS cloud IoT platform. Built with Vue 3 + TypeScript + Vite, it supports rich chart types, 3D visualization, and map displays for IoT monitoring scenarios.
 
-Product identity, edition and component version are maintained in [`.thinglinks-product.env`](.thinglinks-product.env). See [Product Configuration Quick Operations](docs/产品配置快捷操作.md) for update and verification commands.
+Product identity and component version are maintained in [`.thinglinks-product.env`](.thinglinks-product.env). See [Product Configuration Quick Operations](docs/产品配置快捷操作.md) for update and verification commands.
 
 ## Tech Stack
 
@@ -65,6 +65,8 @@ thinglinks-web-visualize/
 
 ### Install & Run
 
+Before starting the application or building it for deployment, set `VITE_GLOB_CLIENT_SECRET` in this component’s `.env.local` to the Cloud registration value for client `thinglinks_view`. A new Cloud installation accepts this value through the SQL session variable `@thinglinks_view_client_secret`. Existing installations use their current registration. This value is included in browser assets.
+
 ```bash
 # Install dependencies
 pnpm install
@@ -98,6 +100,6 @@ pnpm lint:fix      # Lint and auto-fix
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Original project code is licensed under the [Apache License 2.0](LICENSE). Bundled third-party works retain their respective licenses. See the [distribution notices](public/licenses/NOTICE.txt).
 
 Copyright &copy; 2019-present [MqttsNet](https://mqttsnet.com)

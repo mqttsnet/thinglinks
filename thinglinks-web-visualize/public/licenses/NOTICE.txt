@@ -1,0 +1,11 @@
+thinglinks visualization
+Copyright 2019-present MqttsNet (https://mqttsnet.com)
+
+Original project code is licensed under Apache License 2.0. Third-party components retain their licenses. Map data and the map service retain the provider attribution shown on the map.
+
+GoView project components
+  Upstream: https://github.com/dromara/go-view
+  License: MIT (GoView-LICENSE.txt)
+
+Frontend dependencies included by the production build are listed with their
+package versions and upstream notices in BUNDLED-DEPENDENCIES.txt.

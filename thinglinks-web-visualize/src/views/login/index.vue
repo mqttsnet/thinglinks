@@ -41,7 +41,7 @@
       <div class="login-account">
         <div class="login-account-container">
           <n-collapse-transition :appear="true" :show="show">
-            <n-card class="login-account-card" :title="'thinglinks 大屏可视化系统'">
+            <n-card class="login-account-card" title="thinglinks">
               <div class="login-account-top">
                 <img
                   class="login-account-top-logo"

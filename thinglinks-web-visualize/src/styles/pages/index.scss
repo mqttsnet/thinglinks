@@ -1,9 +1,9 @@
 // 页面全局样式
-// 去除高德地图 logo
+// 保持地图服务商的 Logo 与版权信息可见。
 .amap-logo {
-  display: none !important;
-  opacity: 0 !important;
+  visibility: visible;
+  opacity: 1;
 }
 .amap-copyright {
-  opacity: 0 !important;
+  opacity: 1;
 }

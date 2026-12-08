@@ -10,6 +10,8 @@ import { createProxy } from './build/vite/proxy';
 import { wrapperEnv } from './build/utils';
 import { loadProductConfig, toPublicProductInfo, toViteProductEnv } from './build/productConfig';
 
+import { dependencyNotices } from './build/dependencyNotices';
+
 function pathResolve(dir: string) {
   return resolve(process.cwd(), '.', dir)
 }
@@ -74,6 +76,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       'import.meta.env.VITE_GLOB_CLIENT_ID': JSON.stringify(productEnv.VITE_GLOB_CLIENT_ID)
     },
     plugins: [
+      dependencyNotices(),
       vue(),
       monacoEditorPlugin({
         languageWorkers: ['editorWorkerService', 'typescript', 'json', 'html']

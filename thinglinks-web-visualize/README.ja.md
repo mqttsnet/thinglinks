@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="https://avatars.githubusercontent.com/u/94173946?s=200&v=4" alt="ThingLinks" width="160"></a>
+<a href="https://mqttsnet.com"><img src="https://avatars.githubusercontent.com/u/94173946?s=200&v=4" alt="thinglinks" width="160"></a>
 
 # thinglinks-web-visualize
 
-**ThingLinks IoT プラットフォーム — 可視化ダッシュボード**
+**thinglinks IoT プラットフォーム — 可視化ダッシュボード**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語 | [한국어](README.ko.md)
 
@@ -14,9 +14,9 @@
 
 ## 概要
 
-`thinglinks-web-visualize` は [ThingLinks](https://github.com/mqttsnet/thinglinks) マルチテナント SaaS クラウド IoT プラットフォームのデータ可視化・大画面ダッシュボードフロントエンドです。Vue 3 + TypeScript + Vite で構築され、多彩なチャート、3D 可視化、地図表示をサポートします。
+`thinglinks-web-visualize` は [thinglinks](https://github.com/mqttsnet/thinglinks) マルチテナント SaaS クラウド IoT プラットフォームのデータ可視化・大画面ダッシュボードフロントエンドです。Vue 3 + TypeScript + Vite で構築され、多彩なチャート、3D 可視化、地図表示をサポートします。
 
-製品情報、エディション、コンポーネントバージョンは [`.thinglinks-product.env`](.thinglinks-product.env) で一元管理します。更新と検証の手順は[製品設定クイック操作](docs/产品配置快捷操作.md)を参照してください。
+製品名とコンポーネントバージョンは [`.thinglinks-product.env`](.thinglinks-product.env) で一元管理します。更新と検証の手順は[製品設定クイック操作](docs/产品配置快捷操作.md)を参照してください。
 
 ## 技術スタック
 
@@ -46,6 +46,8 @@
 
 ### インストールと実行
 
+起動またはビルドの前に、このコンポーネントの `.env.local` で `VITE_GLOB_CLIENT_SECRET` に Cloud のクライアント `thinglinks_view` の登録値を設定してください。Cloud の新規インストールでは SQL セッション変数 `@thinglinks_view_client_secret` で指定できます。既存環境では現在の登録値を使用します。この値はブラウザーに配布されます。
+
 ```bash
 # 依存関係のインストール
 pnpm install
@@ -59,6 +61,6 @@ pnpm build
 
 ## ライセンス
 
-[Apache License 2.0](LICENSE) の下で公開されています。
+本プロジェクトの独自コードは [Apache License 2.0](LICENSE) の下で提供されます。同梱の第三者ソフトウェアについては[配布時の通知](public/licenses/NOTICE.txt)をご覧ください。
 
 Copyright &copy; 2019-present [MqttsNet](https://mqttsnet.com)

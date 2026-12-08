@@ -32,13 +32,6 @@
       </n-list-item>
 
       <n-list-item>
-        <n-space class="go-my-2" :size="20">
-          <n-text class="item-left">{{ t('global.product_edition') }}</n-text>
-          <n-text>{{ editionName }}</n-text>
-        </n-space>
-      </n-list-item>
-
-      <n-list-item>
         <n-space class="go-mt-2" :size="20">
           <n-text class="item-left">{{ t('global.license_file') }}</n-text>
           <n-text>{{ productInfo.licenseFile }}</n-text>
@@ -52,7 +45,7 @@
 import { computed, ref, watch } from 'vue'
 import { icon } from '@/plugins'
 import { useLangStore } from '@/store/modules/langStore/langStore'
-import { getProductEditionName, getProductName, productInfo } from '@/settings/productSetting'
+import { getProductName, productInfo } from '@/settings/productSetting'
 
 const props = defineProps({
   modelShow: Boolean
@@ -65,7 +58,6 @@ const modelShowRef = ref(false)
 const t = window['$t']
 const langStore = useLangStore()
 const productName = computed(() => getProductName(langStore.getLang))
-const editionName = computed(() => getProductEditionName(langStore.getLang))
 
 watch(() => props.modelShow, (newValue) => {
   modelShowRef.value = newValue
