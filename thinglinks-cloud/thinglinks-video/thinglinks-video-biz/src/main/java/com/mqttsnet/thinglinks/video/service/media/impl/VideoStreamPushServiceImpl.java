@@ -1,6 +1,7 @@
 package com.mqttsnet.thinglinks.video.service.media.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -124,6 +126,27 @@ public class VideoStreamPushServiceImpl extends SuperServiceImpl<VideoStreamPush
         return videoStreamPushResultVO;
     }
 
+    @Override
+    public boolean existsAuthorizedStream(String appId, String streamIdentification,
+                                          String mediaIdentification) {
+        if (appId == null || appId.isBlank()
+                || streamIdentification == null || streamIdentification.isBlank()
+                || mediaIdentification == null || mediaIdentification.isBlank()) {
+            return false;
+        }
+        return superManager.list(Wrappers.<VideoStreamPush>lambdaQuery()
+                .eq(VideoStreamPush::getAppId, appId)
+                .eq(VideoStreamPush::getStreamIdentification, streamIdentification)
+                .eq(VideoStreamPush::getMediaIdentification, mediaIdentification)
+                .eq(VideoStreamPush::getDeleted, 0)).stream()
+                // The tenant schema uses a case-insensitive collation. Re-check in Java so
+                // ZLM's case-sensitive app/stream tuple cannot be authorized by a near match.
+                .anyMatch(candidate -> Objects.equals(appId, candidate.getAppId())
+                        && Objects.equals(streamIdentification, candidate.getStreamIdentification())
+                        && Objects.equals(mediaIdentification, candidate.getMediaIdentification())
+                        && Objects.equals(0, candidate.getDeleted()));
+    }
+
     /**
      * 拼装推流入口地址。前端拿到后展示给用户："请用此 URL 推流到平台"。
      * <p>RTMP: {@code rtmp://<streamHost>:<rtmpPort>/<appId>/<streamIdentification>}
@@ -178,7 +201,4 @@ public class VideoStreamPushServiceImpl extends SuperServiceImpl<VideoStreamPush
     private VideoStreamPush buildUpdateVO(VideoStreamPushUpdateVO updateVO) {
         return BeanPlusUtil.toBeanIgnoreError(updateVO, VideoStreamPush.class);
     }
-
 }
-
-

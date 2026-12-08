@@ -41,6 +41,18 @@ public class RtpPortManager {
         log.info("RTP端口池初始化完成: mediaIdentification={}, size={}", mediaIdentification, portSet.size());
     }
 
+    /**
+     * 清空端口池，使其在下次分配前按当前配置重建。
+     *
+     * <p>端口范围改了而池子不重建，分配出来的仍是旧范围里的端口——ZLM 不在那些端口上收流，
+     * 设备推过去没有任何反应。
+     */
+    public void clearPool(String mediaIdentification) {
+        CacheHashKey hashKey = RtpPortPoolCacheKeyBuilder.builder(mediaIdentification);
+        cachePlusOps.del(hashKey);
+        log.info("RTP端口池已清空，等待按最新范围重建: mediaIdentification={}", mediaIdentification);
+    }
+
     public int allocate(String mediaIdentification, String usedBy) {
         CacheHashKey hashKey = RtpPortPoolCacheKeyBuilder.builder(mediaIdentification);
         Map<Object, CacheResult<Object>> entries = cachePlusOps.hGetAll(hashKey);

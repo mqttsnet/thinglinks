@@ -1,6 +1,7 @@
 package com.mqttsnet.thinglinks.video.config;
 
 import lombok.Data;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -9,15 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 配置文件 user-settings 映射的配置信息
+ * 配置文件 sip.user-settings 映射的配置信息
  *
  * @author mqttsnet
  */
 @Component
-@ConfigurationProperties(prefix = "user-settings", ignoreInvalidFields = true)
+@ConfigurationProperties(prefix = "sip.user-settings", ignoreInvalidFields = true)
 @Order(0)
 @Data
-public class UserSetting {
+public class UserSetting implements InitializingBean {
+
+    public static final int SIP_STACK_MIN_MESSAGE_SIZE_BYTES = 512 * 1024;
+    public static final int SIP_STACK_DEFAULT_MAX_MESSAGE_SIZE_BYTES = 1024 * 1024;
+    public static final int SIP_STACK_MAX_MESSAGE_SIZE_BYTES = 4 * 1024 * 1024;
+    public static final int SIP_MESSAGE_BODY_DEFAULT_MAX_SIZE_BYTES = 512 * 1024;
 
     /**
      * 是否保存位置的历史记录(轨迹)
@@ -197,6 +203,34 @@ public class UserSetting {
      * 如果为 true（默认作），则堆栈将保持套接字打开，以便以牺牲线程和内存资源为代价来最大化性能 - 使自身容易受到 DOS 攻击。
      */
     private boolean sipCacheServerConnections = true;
+
+    /**
+     * JAIN-SIP 接收的整条 SIP 报文上限（含请求行、headers 和 body），单位：字节。
+     */
+    private int sipStackMaxMessageSizeBytes = SIP_STACK_DEFAULT_MAX_MESSAGE_SIZE_BYTES;
+
+    /**
+     * 入站 SIP MESSAGE XML body 上限，单位：字节。
+     */
+    private int sipMessageBodyMaxSizeBytes = SIP_MESSAGE_BODY_DEFAULT_MAX_SIZE_BYTES;
+
+    @Override
+    public void afterPropertiesSet() {
+        if (sipStackMaxMessageSizeBytes < SIP_STACK_MIN_MESSAGE_SIZE_BYTES
+                || sipStackMaxMessageSizeBytes > SIP_STACK_MAX_MESSAGE_SIZE_BYTES) {
+            throw new IllegalStateException("sip.user-settings.sip-stack-max-message-size-bytes must be between "
+                    + SIP_STACK_MIN_MESSAGE_SIZE_BYTES + " and " + SIP_STACK_MAX_MESSAGE_SIZE_BYTES);
+        }
+        if (sipMessageBodyMaxSizeBytes <= 0
+                || sipMessageBodyMaxSizeBytes > SIP_STACK_MAX_MESSAGE_SIZE_BYTES) {
+            throw new IllegalStateException("sip.user-settings.sip-message-body-max-size-bytes must be between 1 and "
+                    + SIP_STACK_MAX_MESSAGE_SIZE_BYTES);
+        }
+        if (sipMessageBodyMaxSizeBytes > sipStackMaxMessageSizeBytes) {
+            throw new IllegalStateException("sip.user-settings.sip-message-body-max-size-bytes must not exceed "
+                    + "sip.user-settings.sip-stack-max-message-size-bytes");
+        }
+    }
 
 
 }

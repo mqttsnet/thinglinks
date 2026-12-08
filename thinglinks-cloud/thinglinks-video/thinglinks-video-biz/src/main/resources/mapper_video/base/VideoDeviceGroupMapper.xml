@@ -24,6 +24,8 @@
         <result column="updated_time" property="updatedTime"/>
         <result column="updated_by" property="updatedBy"/>
         <result column="created_org_id" property="createdOrgId"/>
+        <result column="source_device_identification" property="sourceDeviceIdentification"/>
+        <result column="source_group_identification" property="sourceGroupIdentification"/>
         <result column="deleted" property="deleted"/>
     </resultMap>
 
@@ -31,7 +33,8 @@
     <sql id="Base_Column_List">
         id, group_name, parent_id, group_type, sort_order, group_path,
         group_level, icon, enable, extend_params, remark,
-        deleted, created_time, created_by, updated_time, updated_by, created_org_id
+        deleted, created_time, created_by, updated_time, updated_by, created_org_id,
+        source_device_identification, source_group_identification
     </sql>
 
 </mapper>

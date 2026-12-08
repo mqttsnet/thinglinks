@@ -21,8 +21,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Video 模块缓存聚合 / read-through 统一出口(对齐 LinkCacheDataHelper)。
@@ -150,18 +153,34 @@ public class VideoCacheDataHelperImpl implements VideoCacheDataHelper {
         }
 
         // 策略 1：SIP 域匹配（设备编号前 10 位 = sipDomain）
+        //
+        // 必须收集完全部候选再判定，不能命中第一个就返回：SIP 域是行政区划码加行业编码，
+        // 同一个城市的两个租户天然会配出相同的十位域。Hash 的迭代顺序不保证，任选一个
+        // 的写法会把设备路由到迭代顺序里的第一个租户，且同一台设备重启后可能落到不同租户，
+        // 故障不稳定复现。出现多个候选说明配置本身有歧义，只能拒绝并让运维去消歧，不能替用户猜。
         if (StrUtil.isNotBlank(deviceIdentification) && deviceIdentification.length() >= 10) {
             String deviceDomain = deviceIdentification.substring(0, 10);
+            List<TenantSipConfigCacheVO> domainMatches = new ArrayList<>(2);
             for (CacheResult<Object> entry : allEntries.values()) {
                 if (entry == null || entry.getRawValue() == null) {
                     continue;
                 }
                 TenantSipConfigCacheVO vo = BeanPlusUtil.toBeanIgnoreError(entry.getRawValue(), TenantSipConfigCacheVO.class);
                 if (vo != null && deviceDomain.equals(vo.getSipDomain())) {
-                    log.info("[租户路由-域匹配] requestSipId={}, 设备={}, 匹配到域={}, 租户={}",
-                            requestSipId, deviceIdentification, vo.getSipDomain(), vo.getTenantId());
-                    return Optional.of(vo);
+                    domainMatches.add(vo);
                 }
+            }
+            if (domainMatches.size() > 1) {
+                log.error("[租户路由-域冲突] 同一 SIP 域被多个租户占用，拒绝路由以避免跨租户误接入: "
+                                + "requestSipId={}, 设备={}, 域={}, 候选={}",
+                        requestSipId, deviceIdentification, deviceDomain, describeDomainCandidates(domainMatches));
+                return Optional.empty();
+            }
+            if (domainMatches.size() == 1) {
+                TenantSipConfigCacheVO vo = domainMatches.get(0);
+                log.info("[租户路由-域匹配] requestSipId={}, 设备={}, 匹配到域={}, 租户={}",
+                        requestSipId, deviceIdentification, vo.getSipDomain(), vo.getTenantId());
+                return Optional.of(vo);
             }
         }
 
@@ -179,5 +198,12 @@ public class VideoCacheDataHelperImpl implements VideoCacheDataHelper {
         }
 
         return Optional.empty();
+    }
+
+    /** 域冲突日志用：列出候选的 sipId 与租户，便于运维定位是哪几个租户撞了域。 */
+    private static String describeDomainCandidates(List<TenantSipConfigCacheVO> candidates) {
+        return candidates.stream()
+                .map(vo -> vo.getSipId() + "@tenant" + vo.getTenantId())
+                .collect(Collectors.joining(", "));
     }
 }

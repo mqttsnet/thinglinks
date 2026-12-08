@@ -1,5 +1,7 @@
 package com.mqttsnet.thinglinks.video.service.device;
 
+import com.mqttsnet.thinglinks.video.device.common.DeviceKeepaliveResult;
+
 /**
  * 设备心跳超时检测服务。
  * <p>
@@ -17,5 +19,5 @@ public interface DeviceKeepaliveTimeoutService {
      *
      * @param tenantId 租户ID（调用前 ContextUtil.setTenantId 已设置）
      */
-    void checkTimeoutForTenant(Long tenantId);
+    DeviceKeepaliveResult checkTimeoutForTenant(Long tenantId);
 }

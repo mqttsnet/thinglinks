@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ThreadPoolExecutor;
@@ -39,6 +40,8 @@ import java.util.Optional;
  * @since 2026-04-08
  */
 @Component
+// 无状态分发器,加 refresh scope 让下面的 @Value 能跟随 Nacos 变更重新注入
+@RefreshScope
 @RequiredArgsConstructor
 @Slf4j
 public class VideoNotifyDispatcher {

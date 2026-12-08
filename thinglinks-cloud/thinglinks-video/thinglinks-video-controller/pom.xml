@@ -15,6 +15,12 @@
     <description>视频流-控制器模块</description>
 
     <dependencies>
+        <!-- ws 端点握手鉴权 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-data-scope-sdk</artifactId>
@@ -36,6 +42,13 @@
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-login-user-resolver</artifactId>
             <version>${revision}</version>
+        </dependency>
+
+        <!-- Test Dependencies -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

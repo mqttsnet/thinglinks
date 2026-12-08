@@ -29,6 +29,7 @@ public interface VideoRecordPlanService extends SuperService<Long, VideoRecordPl
      */
     List<VideoRecordPlan> listActivePlans();
 
+
     /**
      * 激活指定的录像计划。
      *

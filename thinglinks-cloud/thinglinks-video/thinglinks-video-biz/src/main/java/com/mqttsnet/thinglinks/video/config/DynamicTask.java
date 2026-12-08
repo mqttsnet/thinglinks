@@ -14,6 +14,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import com.mqttsnet.basic.context.ContextUtil;
+import cn.hutool.core.util.IdUtil;
 
 /**
  * 动态定时任务
@@ -140,10 +142,16 @@ public class DynamicTask {
     }
 
     /**
-     * 每五分钟检查失效的任务，并移除
+     * 每五分钟检查失效的任务，并移除。
+     *
+     * <p><b>每个副本各跑一份是预期行为，不要加分布式锁。</b>它清理的是本实例
+     * 内存里的 {@code futureMap} 与 {@code runnableMap}，别的副本清不了本副本的内存；
+     * 加锁只会让抢不到锁的副本永远泄漏。</p>
      */
     @Scheduled(cron = "0 0/5 * * * ?")
     public void execute() {
+        // 定时任务是独立执行入口，注入链路 id 以便日志串联（ContextUtil 会同步写入 MDC）
+        ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
         if (futureMap.size() > 0) {
             for (String key : futureMap.keySet()) {
                 ScheduledFuture<?> future = futureMap.get(key);

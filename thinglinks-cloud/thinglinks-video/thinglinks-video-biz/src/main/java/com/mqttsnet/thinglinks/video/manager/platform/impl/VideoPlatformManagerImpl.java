@@ -7,8 +7,10 @@ import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.basic.model.cache.CacheHashKey;
 import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
-import com.mqttsnet.thinglinks.common.cache.video.platform.PlatformRegisterCacheKeyBuilder;
-import com.mqttsnet.thinglinks.video.dto.gb28181.cache.PlatformRegisterCache;
+import com.mqttsnet.thinglinks.common.cache.video.platform.PlatformRegisterOwnerCacheKeyBuilder;
+import com.mqttsnet.thinglinks.common.cache.video.platform.PlatformRegisterRuntimeCacheKeyBuilder;
+import com.mqttsnet.thinglinks.video.dto.gb28181.cache.PlatformRegisterOwnerCache;
+import com.mqttsnet.thinglinks.video.dto.gb28181.cache.PlatformRegisterRuntimeCache;
 import com.mqttsnet.thinglinks.video.entity.platform.VideoPlatform;
 import com.mqttsnet.thinglinks.video.manager.platform.VideoPlatformManager;
 import com.mqttsnet.thinglinks.video.mapper.platform.VideoPlatformMapper;
@@ -17,9 +19,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 级联平台 Manager 实现。
@@ -42,63 +46,144 @@ public class VideoPlatformManagerImpl extends SuperManagerImpl<VideoPlatformMapp
     }
 
     @Override
-    public void putRegisterCache(Long platformId, PlatformRegisterCache cache) {
-        if (platformId == null || cache == null) {
-            return;
-        }
-        try {
-            CacheHashKey fieldKey = PlatformRegisterCacheKeyBuilder.buildHash(platformId);
-            cachePlusOps.hSet(fieldKey, cache);
-        } catch (Exception e) {
-            log.warn("[平台级联] Redis 写入失败: platformId={}", platformId, e);
-        }
+    public void putRegisterOwnerCache(Long platformId, PlatformRegisterOwnerCache cache) {
+        requireCacheWrite(platformId, cache);
+        cachePlusOps.hSet(PlatformRegisterOwnerCacheKeyBuilder.buildHash(platformId), cache);
+        // Repair an accidental legacy TTL after every owner write. Redis returns
+        // false both when the key is already persistent and when it is absent;
+        // only transport exceptions are failures here.
+        cachePlusOps.persist(PlatformRegisterOwnerCacheKeyBuilder.buildKey());
     }
 
     @Override
-    public Optional<PlatformRegisterCache> getRegisterCache(Long platformId) {
-        try {
-            CacheHashKey fieldKey = PlatformRegisterCacheKeyBuilder.buildHash(platformId);
-            CacheResult<Object> result = cachePlusOps.hGet(fieldKey);
-            if (result != null && result.getRawValue() != null) {
-                return Optional.ofNullable(BeanPlusUtil.toBeanIgnoreError(result.getRawValue(), PlatformRegisterCache.class));
-            }
-        } catch (Exception e) {
-            log.warn("[平台级联] Redis 读取失败: platformId={}", platformId, e);
+    public Optional<PlatformRegisterOwnerCache> getRegisterOwnerCache(Long platformId) {
+        requirePlatformId(platformId);
+        CacheResult<Object> result = cachePlusOps.hGet(
+                PlatformRegisterOwnerCacheKeyBuilder.buildHash(platformId));
+        return convert(result, PlatformRegisterOwnerCache.class, platformId, "owner");
+    }
+
+    @Override
+    public void removeRegisterOwnerCache(Long platformId) {
+        requirePlatformId(platformId);
+        cachePlusOps.hDel(PlatformRegisterOwnerCacheKeyBuilder.buildHash(platformId));
+    }
+
+    @Override
+    public List<PlatformRegisterOwnerCache> listAllRegisterOwners() {
+        return listAll(PlatformRegisterOwnerCacheKeyBuilder.buildKey(),
+                PlatformRegisterOwnerCache.class, "owner");
+    }
+
+    @Override
+    public void putRegisterRuntimeCache(Long platformId, PlatformRegisterRuntimeCache cache) {
+        requireCacheWrite(platformId, cache);
+        cachePlusOps.hSet(PlatformRegisterRuntimeCacheKeyBuilder.buildHash(platformId), cache);
+    }
+
+    @Override
+    public Optional<PlatformRegisterRuntimeCache> getRegisterRuntimeCache(Long platformId) {
+        requirePlatformId(platformId);
+        CacheResult<Object> result = cachePlusOps.hGet(
+                PlatformRegisterRuntimeCacheKeyBuilder.buildHash(platformId));
+        return convert(result, PlatformRegisterRuntimeCache.class, platformId, "runtime");
+    }
+
+    @Override
+    public void removeRegisterRuntimeCache(Long platformId) {
+        requirePlatformId(platformId);
+        cachePlusOps.hDel(PlatformRegisterRuntimeCacheKeyBuilder.buildHash(platformId));
+    }
+
+    @Override
+    public List<PlatformRegisterRuntimeCache> listAllRegisterRuntimes() {
+        return listAll(PlatformRegisterRuntimeCacheKeyBuilder.buildKey(),
+                PlatformRegisterRuntimeCache.class, "runtime");
+    }
+
+    @Override
+    public void touchRegisterRuntimeTtl() {
+        cachePlusOps.expire(PlatformRegisterRuntimeCacheKeyBuilder.buildKey());
+    }
+
+    private void requirePlatformId(Long platformId) {
+        if (platformId == null || platformId <= 0L) {
+            throw new IllegalArgumentException("platformId must be positive");
         }
+    }
+
+    private void requireCacheWrite(Long platformId, Object cache) {
+        requirePlatformId(platformId);
+        if (cache == null) {
+            throw new IllegalArgumentException("register cache must not be null");
+        }
+        if (!platformId.equals(platformIdOf(cache))) {
+            throw new IllegalArgumentException("register cache platformId must match hash field");
+        }
+    }
+
+    private <T> Optional<T> convert(CacheResult<Object> result, Class<T> targetType,
+                                    Object field, String cacheKind) {
+        if (result == null) {
+            return Optional.empty();
+        }
+        try {
+            Object rawValue = result.getRawValue();
+            if (rawValue == null) {
+                return Optional.empty();
+            }
+            T converted = targetType.isInstance(rawValue)
+                    ? targetType.cast(rawValue)
+                    : BeanPlusUtil.toBeanIgnoreError(rawValue, targetType);
+            Long fieldPlatformId = normalizePlatformId(field);
+            Long valuePlatformId = converted == null ? null : platformIdOf(converted);
+            if (fieldPlatformId != null && fieldPlatformId.equals(valuePlatformId)) {
+                return Optional.of(converted);
+            }
+        } catch (RuntimeException conversionFailure) {
+            log.warn("[平台级联] REGISTER {} 缓存字段转换失败: field={}, errorType={}",
+                    cacheKind, field, conversionFailure.getClass().getSimpleName());
+            return Optional.empty();
+        }
+        log.warn("[平台级联] 跳过无法解析的 REGISTER {} 缓存字段: field={}", cacheKind, field);
         return Optional.empty();
     }
 
-    @Override
-    public void removeRegisterCache(Long platformId) {
-        try {
-            CacheHashKey fieldKey = PlatformRegisterCacheKeyBuilder.buildHash(platformId);
-            cachePlusOps.hDel(fieldKey);
-        } catch (Exception e) {
-            log.warn("[平台级联] Redis 删除失败: platformId={}", platformId, e);
-        }
-    }
-
-    @Override
-    public List<PlatformRegisterCache> listAllRegisterCaches() {
-        try {
-            CacheKey hashKey = PlatformRegisterCacheKeyBuilder.buildKey();
-            Map<Object, CacheResult<Object>> entries = cachePlusOps.hGetAll(hashKey);
-            if (entries == null || entries.isEmpty()) {
-                return List.of();
-            }
-            List<PlatformRegisterCache> list = new ArrayList<>(entries.size());
-            for (CacheResult<Object> cacheResult : entries.values()) {
-                if (cacheResult != null && cacheResult.getRawValue() != null) {
-                    PlatformRegisterCache cache = BeanPlusUtil.toBeanIgnoreError(cacheResult.getRawValue(), PlatformRegisterCache.class);
-                    if (cache != null) {
-                        list.add(cache);
-                    }
-                }
-            }
-            return list;
-        } catch (Exception e) {
-            log.warn("[平台级联] Redis 查询全部失败", e);
+    private <T> List<T> listAll(CacheKey hashKey, Class<T> targetType, String cacheKind) {
+        Map<Object, CacheResult<Object>> entries = cachePlusOps.hGetAll(hashKey);
+        if (entries == null || entries.isEmpty()) {
             return List.of();
         }
+        List<T> list = new ArrayList<>(entries.size());
+        for (Map.Entry<Object, CacheResult<Object>> entry : entries.entrySet()) {
+            convert(entry.getValue(), targetType, entry.getKey(), cacheKind).ifPresent(list::add);
+        }
+        return list;
+    }
+
+    private Long platformIdOf(Object cache) {
+        if (cache instanceof PlatformRegisterOwnerCache owner) {
+            return owner.getPlatformId();
+        }
+        if (cache instanceof PlatformRegisterRuntimeCache runtime) {
+            return runtime.getPlatformId();
+        }
+        return null;
+    }
+
+    private Long normalizePlatformId(Object field) {
+        if (field instanceof Number number) {
+            long value = number.longValue();
+            return value > 0L ? value : null;
+        }
+        if (field instanceof CharSequence text) {
+            try {
+                long value = Long.parseLong(text.toString().trim());
+                return value > 0L ? value : null;
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 }

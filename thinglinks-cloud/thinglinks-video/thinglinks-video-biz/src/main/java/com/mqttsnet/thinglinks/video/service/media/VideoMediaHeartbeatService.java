@@ -1,5 +1,7 @@
 package com.mqttsnet.thinglinks.video.service.media;
 
+import com.mqttsnet.thinglinks.video.media.common.MediaHeartbeatResult;
+
 /**
  * 流媒体节点心跳检测 Service。
  *
@@ -15,15 +17,15 @@ public interface VideoMediaHeartbeatService {
     /**
      * 触发指定租户下所有 ZLMediaKit 节点的心跳检测。
      */
-    void zlmHeartbeat(Long tenantId);
+    MediaHeartbeatResult zlmHeartbeat(Long tenantId);
 
     /**
      * 触发指定租户下所有 ABLMediaServer 节点的心跳检测。
      */
-    void ablHeartbeat(Long tenantId);
+    MediaHeartbeatResult ablHeartbeat(Long tenantId);
 
     /**
      * 一次性刷新所有流媒体节点（ZLM + ABL）。
      */
-    void refreshAll(Long tenantId);
+    MediaHeartbeatResult refreshAll(Long tenantId);
 }

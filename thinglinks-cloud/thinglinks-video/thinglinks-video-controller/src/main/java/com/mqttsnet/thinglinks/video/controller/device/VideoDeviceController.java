@@ -10,10 +10,10 @@ import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.thinglinks.datascope.DataScopeHelper;
-import com.mqttsnet.thinglinks.video.enumeration.gb28181.GbProtocolVersionEnum;
 import com.mqttsnet.thinglinks.video.entity.device.VideoDevice;
 import com.mqttsnet.thinglinks.video.gb28181.cmd.QueryCommander;
-import com.mqttsnet.thinglinks.video.gb28181.session.SsrcPoolService;
+import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolVersionResolver;
+import com.mqttsnet.thinglinks.video.service.stream.SsrcPoolService;
 import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.vo.query.device.VideoDevicePageQuery;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceBatchResultVO;
@@ -35,6 +35,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Optional;
+import com.mqttsnet.thinglinks.video.vo.result.device.DeviceCapabilityResultVO;
+import com.mqttsnet.thinglinks.video.protocol.DeviceAccessProtocol;
+import com.mqttsnet.thinglinks.video.protocol.DeviceProtocolResolver;
+import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * 前端控制器 - 统一设备管理
@@ -53,7 +57,10 @@ public class VideoDeviceController extends SuperController<VideoDeviceService, L
 
     private final EchoService echoService;
     private final QueryCommander queryCommander;
+    private final GbProtocolVersionResolver gbProtocolVersionResolver;
     private final SsrcPoolService ssrcPoolService;
+
+    private final DeviceProtocolResolver deviceProtocolResolver;
 
     @Override
     public EchoService getEchoService() {
@@ -86,6 +93,31 @@ public class VideoDeviceController extends SuperController<VideoDeviceService, L
     }
 
     /**
+     * 查询设备接入协议的能力。
+     */
+    @GetMapping("/capability")
+    @Operation(summary = "查询设备能力", description = "返回平台对该设备接入协议已实现到什么程度，供前端决定要不要给出对应入口")
+    @ApiResponse(responseCode = "200", description = "查询成功")
+    public R<DeviceCapabilityResultVO> capability(
+            @Parameter(description = "设备标识", required = true) @RequestParam String deviceIdentification) {
+        // 能力查询会告诉前端这台设备支持哪些操作入口，等于泄露设备存在与形态，
+        // 所以这一查也要走数据范围；查出来的设备直接用于解析协议，不再按编号回查一次。
+        DataScopeHelper.startDataScope("video_device");
+        VideoDeviceResultVO device = Optional.ofNullable(superService.getByDeviceIdentification(deviceIdentification))
+                .orElseThrow(() -> BizException.wrap("设备不存在或无权访问: " + deviceIdentification));
+        DeviceAccessProtocol protocol = deviceProtocolResolver.resolve(device);
+        return R.success(DeviceCapabilityResultVO.builder()
+                .deviceIdentification(deviceIdentification)
+                .accessProtocol(device.getAccessProtocol())
+                .realPlay(protocol.supportsRealPlay())
+                .playback(protocol.supportsPlayback(deviceIdentification))
+                .deviceRecordSearch(protocol.supportsDeviceRecordSearch(deviceIdentification))
+                .ptz(protocol.supportsPtz())
+                .broadcast(protocol.supportsBroadcast())
+                .build());
+    }
+
+    /**
      * 手动触发设备目录同步
      */
     @PostMapping("/syncCatalog")
@@ -99,7 +131,8 @@ public class VideoDeviceController extends SuperController<VideoDeviceService, L
             throw BizException.wrap("设备离线，无法同步: " + deviceIdentification);
         }
         String transport = StrUtil.blankToDefault(device.getTransport(), "UDP");
-        queryCommander.catalogQuery(deviceIdentification, device.getHost(), device.getPort(), transport, GbProtocolVersionEnum.GB2016);
+        queryCommander.catalogQuery(deviceIdentification, device.getHost(), device.getPort(), transport,
+                gbProtocolVersionResolver.resolveAdapter(device));
         log.info("手动触发目录同步: deviceIdentification={}", deviceIdentification);
         return R.success(true);
     }
@@ -136,7 +169,7 @@ public class VideoDeviceController extends SuperController<VideoDeviceService, L
                 }
                 String transport = StrUtil.blankToDefault(device.getTransport(), "UDP");
                 queryCommander.catalogQuery(deviceId, device.getHost(), device.getPort(), transport,
-                        GbProtocolVersionEnum.GB2016);
+                        gbProtocolVersionResolver.resolveAdapter(device));
                 result.addSuccess(deviceId);
             } catch (Exception e) {
                 result.addFailed(deviceId, e.getMessage());

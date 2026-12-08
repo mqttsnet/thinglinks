@@ -2,6 +2,7 @@ package com.mqttsnet.thinglinks.video.mapper.device;
 
 import com.mqttsnet.basic.base.mapper.SuperMapper;
 import com.mqttsnet.thinglinks.video.entity.device.VideoDevice;
+import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -12,4 +13,10 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface VideoDeviceMapper extends SuperMapper<VideoDevice> {
+
+    /**
+     * 读取并锁定设备当前行，锁持续到调用方事务提交/回滚。
+     */
+    VideoDevice selectOneByDeviceIdentificationForUpdate(
+            @Param("deviceIdentification") String deviceIdentification);
 }

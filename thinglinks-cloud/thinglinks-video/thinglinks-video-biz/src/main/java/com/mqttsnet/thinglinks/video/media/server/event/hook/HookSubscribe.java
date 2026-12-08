@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.mqttsnet.basic.context.ContextUtil;
+import cn.hutool.core.util.IdUtil;
 
 /**
  * ZLM Hook 事件订阅管理（双层模式）。
@@ -110,9 +112,15 @@ public class HookSubscribe {
     /**
      * 定期清理本地回调注册表中已过期的订阅（Redis key 已被 TTL 自动删除）。
      * 防止本地 ConcurrentHashMap 内存泄漏。
+     *
+     * <p><b>每个副本各跑一份是预期行为，不要加分布式锁。</b>{@code allSubscribes}
+     * 装的是本进程的回调对象，别的副本既看不到也清不掉；加锁只会让抢不到锁的副本
+     * 一直泄漏内存。</p>
      */
     @Scheduled(fixedRate = 5 * 60 * 1000)
     public void cleanExpiredLocalSubscribes() {
+        // 定时任务是独立执行入口，注入链路 id 以便日志串联（ContextUtil 会同步写入 MDC）
+        ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
         for (String hookKey : allSubscribes.keySet()) {
             if (!hookSubscribeManager.exists(hookKey)) {
                 allSubscribes.remove(hookKey);

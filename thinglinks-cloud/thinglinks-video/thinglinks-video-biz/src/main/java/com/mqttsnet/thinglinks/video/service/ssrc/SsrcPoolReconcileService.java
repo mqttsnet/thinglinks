@@ -2,17 +2,25 @@ package com.mqttsnet.thinglinks.video.service.ssrc;
 
 import cn.hutool.core.collection.CollUtil;
 import com.mqttsnet.basic.cache.lock.DistributedLock;
+import com.mqttsnet.basic.context.ContextConstants;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.thinglinks.common.lock.video.VideoLockKeyBuilder;
 import com.mqttsnet.thinglinks.video.dto.gb28181.sip.SsrcTransaction;
+import com.mqttsnet.thinglinks.video.dto.gb28181.SendRtpInfo;
+import com.mqttsnet.thinglinks.video.dto.gb28181.audio.AudioBroadcastSession;
 import com.mqttsnet.thinglinks.video.dto.media.VideoMediaServerResultDTO;
+import com.mqttsnet.thinglinks.video.manager.audio.AudioBroadcastManager;
 import com.mqttsnet.thinglinks.video.manager.ssrc.SsrcPoolManager;
 import com.mqttsnet.thinglinks.video.manager.ssrc.SsrcTransactionManager;
+import com.mqttsnet.thinglinks.video.manager.stream.OutboundRtpLeaseValueCodec;
+import com.mqttsnet.thinglinks.video.manager.stream.SendRtpInfoManager;
+import com.mqttsnet.thinglinks.video.manager.stream.SendRtpPortManager;
 import com.mqttsnet.thinglinks.video.service.media.VideoMediaServerService;
 import com.mqttsnet.thinglinks.video.vo.query.media.VideoMediaServerPageQuery;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -20,17 +28,19 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
 /**
- * SSRC 池孤儿对账服务（biz 层）。
+ * 入站 SSRC 与出站 RTP 资源孤儿对账服务（biz 层）。
  * <p>
  * 解决场景：页面关闭 / 网络中断 / 进程崩溃 等未走正常 stop 流程的情况下，
  * SSRC 被占用但对应 SsrcTransaction 已不存在或已销毁，导致 SSRC 池耗尽。
  * <p>
- * 核心算法：
+ * 入站算法：
  * <ol>
  *   <li>扫描流媒体服务器的 SSRC 池，取出所有非 free 的 {ssrc → usedBy} 映射。</li>
  *   <li>按 usedBy 中的 deviceIdentification 聚合，批量加载每个设备的 SsrcTransaction 列表。</li>
@@ -38,8 +48,13 @@ import java.util.stream.Collectors;
  *   <li>孤儿 SSRC 直接通过 {@link SsrcPoolManager#release} 释放，回归池中。</li>
  * </ol>
  * <p>
- * 集群安全：通过 {@link DistributedLock} 以 mediaIdentification 为粒度加锁，
- * 保证同一时刻只有一个节点对单个流媒体服务器执行对账。
+ * 出站分支在入站 media 锁释放后执行：Hash 是 SSRC/端口租约权威，Set 只是候选索引；
+ * 每个过期候选先在单资源锁内写 RECONCILING，锁外分别精确反查级联与对讲 durable 会话，
+ * 只有双 ABSENT 才再次按 exact marker 回收。FOUND、CONFLICT、UNAVAILABLE 与损坏值均保留并计失败。
+ * 非 RECONCILING 租约至少保护 165 秒；已有 marker 不受时钟回拨影响并由下一轮继续。
+ * <p>
+ * 集群安全：入站通过 {@link DistributedLock} 以 mediaIdentification 为粒度互斥；
+ * 出站只使用单 SSRC/端口资源锁，不嵌套在 media 锁内。
  * <p>
  * 宽限期：基于 {@link SsrcTransaction#getCreatedAt()} 判断，默认 {@value #GRACE_MILLIS}
  * 毫秒以内创建的事务即便 ssrc 不在匹配集合中也跳过（防止 INVITE 协商阶段误判）。
@@ -56,7 +71,6 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SsrcPoolReconcileService {
 
     /** 事务创建后宽限期，不作为孤儿判定（毫秒） */
@@ -66,6 +80,41 @@ public class SsrcPoolReconcileService {
     private final SsrcTransactionManager ssrcTransactionManager;
     private final VideoMediaServerService videoMediaServerService;
     private final DistributedLock distributedLock;
+    private final SendRtpPortManager sendRtpPortManager;
+    private final SendRtpInfoManager sendRtpInfoManager;
+    private final AudioBroadcastManager audioBroadcastManager;
+    private final LongSupplier clock;
+
+    @Autowired
+    public SsrcPoolReconcileService(SsrcPoolManager ssrcPoolManager,
+                                    SsrcTransactionManager ssrcTransactionManager,
+                                    VideoMediaServerService videoMediaServerService,
+                                    DistributedLock distributedLock,
+                                    SendRtpPortManager sendRtpPortManager,
+                                    SendRtpInfoManager sendRtpInfoManager,
+                                    AudioBroadcastManager audioBroadcastManager) {
+        this(ssrcPoolManager, ssrcTransactionManager, videoMediaServerService,
+                distributedLock, sendRtpPortManager, sendRtpInfoManager,
+                audioBroadcastManager, System::currentTimeMillis);
+    }
+
+    SsrcPoolReconcileService(SsrcPoolManager ssrcPoolManager,
+                             SsrcTransactionManager ssrcTransactionManager,
+                             VideoMediaServerService videoMediaServerService,
+                             DistributedLock distributedLock,
+                             SendRtpPortManager sendRtpPortManager,
+                             SendRtpInfoManager sendRtpInfoManager,
+                             AudioBroadcastManager audioBroadcastManager,
+                             LongSupplier clock) {
+        this.ssrcPoolManager = ssrcPoolManager;
+        this.ssrcTransactionManager = ssrcTransactionManager;
+        this.videoMediaServerService = videoMediaServerService;
+        this.distributedLock = distributedLock;
+        this.sendRtpPortManager = sendRtpPortManager;
+        this.sendRtpInfoManager = sendRtpInfoManager;
+        this.audioBroadcastManager = audioBroadcastManager;
+        this.clock = clock;
+    }
 
     /**
      * 对指定流媒体服务器执行一次对账。
@@ -99,34 +148,357 @@ public class SsrcPoolReconcileService {
      *
      * @param tenantId 租户ID
      */
-    public void reconcileForTenant(Long tenantId) {
-        if (tenantId == null) {
-            log.warn("[SSRC对账] tenantId 为空，跳过");
-            return;
-        }
+    public TenantReconcileResult reconcileForTenant(Long tenantId) {
+        requirePositive(tenantId, "tenantId");
+        Map<String, String> originalContext = new HashMap<>(ContextUtil.getLocalMap());
+        Map<String, String> originalMdc = MDC.getCopyOfContextMap();
         try {
-            ContextUtil.setTenantId(tenantId);
-            List<VideoMediaServerResultDTO> servers =
-                    videoMediaServerService.getVideoMediaServerResultDTOList(new VideoMediaServerPageQuery());
-            if (CollUtil.isEmpty(servers)) {
-                log.debug("[SSRC对账] 租户 {} 没有流媒体服务器，跳过", tenantId);
-                return;
+            installTenantOnlyContext(tenantId);
+            TenantReconcileAccumulator result = new TenantReconcileAccumulator();
+            reconcileTenantMedia(tenantId, result);
+            return result.toResult();
+        } finally {
+            restoreContext(originalContext, originalMdc);
+        }
+    }
+
+    private void reconcileTenantMedia(Long tenantId, TenantReconcileAccumulator result) {
+        installTenantOnlyContext(tenantId);
+        try {
+            List<VideoMediaServerResultDTO> servers = videoMediaServerService
+                    .getVideoMediaServerResultDTOList(new VideoMediaServerPageQuery());
+            if (servers == null) {
+                throw new IllegalStateException("media server query returned null");
             }
             for (VideoMediaServerResultDTO server : servers) {
+                if (server == null) {
+                    result.failed++;
+                    continue;
+                }
                 String mediaId = server.getMediaIdentification();
                 if (mediaId == null || mediaId.isBlank()) {
                     continue;
                 }
-                try {
-                    reconcile(mediaId);
-                } catch (Exception e) {
-                    log.error("[SSRC对账] 单服务器对账异常: tenantId={}, mediaIdentification={}, error={}",
-                            tenantId, mediaId, e.getMessage(), e);
-                }
+                result.mediaProcessed++;
+                reconcileMedia(tenantId, mediaId, result);
             }
-        } catch (Exception e) {
-            log.error("[SSRC对账] 租户对账失败: tenantId={}, error={}", tenantId, e.getMessage(), e);
+        } catch (RuntimeException tenantFailure) {
+            result.failed++;
+            log.warn("[SSRC对账] 媒体列表处理失败: tenantId={}, errorType={}",
+                    tenantId, tenantFailure.getClass().getSimpleName());
         }
+    }
+
+    private void reconcileMedia(Long tenantId, String mediaId,
+                                TenantReconcileAccumulator result) {
+        installTenantOnlyContext(tenantId);
+        try {
+            ReconcileResult inbound = reconcile(mediaId);
+            result.inboundReleased += inbound.orphanReleasedCount();
+        } catch (RuntimeException inboundFailure) {
+            result.failed++;
+            log.warn("[SSRC对账] 单服务器入站对账异常: tenantId={}, mediaIdentification={}, errorType={}",
+                    tenantId, mediaId, inboundFailure.getClass().getSimpleName());
+        }
+
+        // 入站的媒体锁此时已释放。出站只用按资源的锁，并重新装一次干净的租户上下文，
+        // 避免失败的协作方污染它或下一台媒体服务器。
+        installTenantOnlyContext(tenantId);
+        try {
+            OutboundReconcileResult outbound = reconcileOutbound(mediaId);
+            result.outboundSsrcReleased += outbound.outboundSsrcReleased();
+            result.sendPortReleased += outbound.sendPortReleased();
+            result.failed += outbound.failed();
+        } catch (RuntimeException outboundFailure) {
+            result.failed++;
+            log.warn("[SSRC对账] 单服务器出站对账异常: tenantId={}, mediaIdentification={}, errorType={}",
+                    tenantId, mediaId, outboundFailure.getClass().getSimpleName());
+        }
+    }
+
+    private static void installTenantOnlyContext(Long tenantId) {
+        ContextUtil.remove();
+        MDC.clear();
+        ContextUtil.setTenantId(tenantId);
+        MDC.put(ContextConstants.TENANT_ID_HEADER, String.valueOf(tenantId));
+    }
+
+    private static void restoreContext(Map<String, String> originalContext,
+                                       Map<String, String> originalMdc) {
+        ContextUtil.remove();
+        if (!originalContext.isEmpty()) {
+            ContextUtil.setLocalMap(new HashMap<>(originalContext));
+        }
+        if (originalMdc == null) {
+            MDC.clear();
+        } else {
+            MDC.setContextMap(new HashMap<>(originalMdc));
+        }
+    }
+
+    private static void requirePositive(Long value, String name) {
+        if (value == null || value <= 0L) {
+            throw new IllegalArgumentException(name + " must be positive");
+        }
+    }
+
+    private static final class TenantReconcileAccumulator {
+        private int mediaProcessed;
+        private int inboundReleased;
+        private int outboundSsrcReleased;
+        private int sendPortReleased;
+        private int failed;
+
+        private TenantReconcileResult toResult() {
+            return new TenantReconcileResult(mediaProcessed, inboundReleased,
+                    outboundSsrcReleased, sendPortReleased, failed);
+        }
+    }
+
+    OutboundReconcileResult reconcileOutbound(String mediaIdentification) {
+        long now = clock.getAsLong();
+        if (now <= 0L) throw new IllegalStateException("reconcile clock must be positive");
+        int ssrcReleased = 0;
+        int portReleased = 0;
+        int failed = 0;
+
+        List<SsrcPoolManager.OutboundLeaseCandidate> ssrcCandidates;
+        try {
+            SsrcPoolManager.OutboundLeaseScan scan =
+                    ssrcPoolManager.scanOutboundLeaseCandidates(mediaIdentification);
+            ssrcCandidates = scan.candidates();
+            failed += scan.failed();
+        } catch (RuntimeException listingFailure) {
+            failed++;
+            ssrcCandidates = List.of();
+            log.warn("[SSRC对账] 出站SSRC候选枚举失败，继续端口分支: media={}, errorType={}",
+                    mediaIdentification, listingFailure.getClass().getSimpleName());
+        }
+        for (SsrcPoolManager.OutboundLeaseCandidate candidate : ssrcCandidates) {
+            if (candidate.state() != OutboundRtpLeaseValueCodec.State.RECONCILING
+                    && !orphanWindowElapsed(candidate.claim().claimedAtEpochMillis(), now)) continue;
+            SsrcPoolManager.OutboundReconcileToken token = null;
+            try {
+                SsrcPoolManager.OutboundReconcileBeginResult begin =
+                        ssrcPoolManager.beginOutboundReconcile(candidate);
+                if (begin.status() == SsrcPoolManager.ReconcileBeginStatus.LOCK_UNAVAILABLE
+                        || begin.status() == SsrcPoolManager.ReconcileBeginStatus.FAILED) {
+                    failed++;
+                    continue;
+                }
+                token = begin.token();
+                if (token == null) continue;
+                LeasePresence presence = presence(
+                        OutboundRtpLeaseValueCodec.decodeSsrcOwner(token.claim().owner())
+                                .resourceLeaseId(),
+                        OutboundRtpLeaseValueCodec.decodeSsrcOwner(token.claim().owner())
+                                .callId(),
+                        token.claim().mediaIdentification(), token.claim().ssrc(), null);
+                boolean release = presence == LeasePresence.ABSENT;
+                SsrcPoolManager.OutboundReconcileFinishResult finish =
+                        ssrcPoolManager.finishOutboundReconcile(token, release);
+                boolean finished = release
+                        ? finish.status() == SsrcPoolManager.ReconcileFinishStatus.RELEASED
+                        : finish.status() == SsrcPoolManager.ReconcileFinishStatus.RESTORED;
+                if (!finished || presence == LeasePresence.CONFLICT
+                        || presence == LeasePresence.UNAVAILABLE) {
+                    failed++;
+                }
+                if (finish.status() == SsrcPoolManager.ReconcileFinishStatus.RELEASED) {
+                    ssrcReleased++;
+                }
+            } catch (RuntimeException failure) {
+                failed++;
+                restoreSsrc(token);
+                log.warn("[SSRC对账] 出站SSRC候选处理失败并保留: media={}, ssrc={}, errorType={}",
+                        mediaIdentification, candidate.claim().ssrc(),
+                        failure.getClass().getSimpleName());
+            }
+        }
+
+        List<SendRtpPortManager.PortLeaseCandidate> portCandidates;
+        try {
+            SendRtpPortManager.PortLeaseScan scan =
+                    sendRtpPortManager.scanLeaseCandidates(mediaIdentification);
+            portCandidates = scan.candidates();
+            failed += scan.failed();
+        } catch (RuntimeException listingFailure) {
+            failed++;
+            portCandidates = List.of();
+            log.warn("[SSRC对账] 发送端口候选枚举失败: media={}, errorType={}",
+                    mediaIdentification, listingFailure.getClass().getSimpleName());
+        }
+        for (SendRtpPortManager.PortLeaseCandidate candidate : portCandidates) {
+            if (candidate.state() != OutboundRtpLeaseValueCodec.State.RECONCILING
+                    && !orphanWindowElapsed(candidate.claim().claimedAtEpochMillis(), now)) continue;
+            SendRtpPortManager.PortReconcileToken token = null;
+            try {
+                SendRtpPortManager.PortReconcileBeginResult begin =
+                        sendRtpPortManager.beginReconcile(candidate);
+                if (begin.status() == SendRtpPortManager.ReconcileBeginStatus.LOCK_UNAVAILABLE
+                        || begin.status() == SendRtpPortManager.ReconcileBeginStatus.FAILED) {
+                    failed++;
+                    continue;
+                }
+                token = begin.token();
+                if (token == null) continue;
+                OutboundRtpLeaseValueCodec.PortOwner owner =
+                        OutboundRtpLeaseValueCodec.decodePortOwner(token.claim().owner());
+                LeasePresence presence = presence(owner.resourceLeaseId(), owner.callId(),
+                        token.claim().mediaIdentification(), owner.ssrc(), token.claim().port());
+                boolean release = presence == LeasePresence.ABSENT;
+                SendRtpPortManager.PortReconcileFinishResult finish =
+                        sendRtpPortManager.finishReconcile(token, release);
+                boolean finished = release
+                        ? finish.status() == SendRtpPortManager.ReconcileFinishStatus.RELEASED
+                        : finish.status() == SendRtpPortManager.ReconcileFinishStatus.RESTORED;
+                if (!finished || presence == LeasePresence.CONFLICT
+                        || presence == LeasePresence.UNAVAILABLE) {
+                    failed++;
+                }
+                if (finish.status() == SendRtpPortManager.ReconcileFinishStatus.RELEASED) {
+                    portReleased++;
+                }
+            } catch (RuntimeException failure) {
+                failed++;
+                restorePort(token);
+                log.warn("[SSRC对账] 发送端口候选处理失败并保留: media={}, port={}, errorType={}",
+                        mediaIdentification, candidate.claim().port(),
+                        failure.getClass().getSimpleName());
+            }
+        }
+        return new OutboundReconcileResult(ssrcReleased, portReleased, failed);
+    }
+
+    private LeasePresence presence(String resourceLeaseId, String callId,
+                                   String mediaIdentification, String ssrc,
+                                   Integer expectedPort) {
+        LeasePresence cascade = cascadePresence(
+                resourceLeaseId, callId, mediaIdentification, ssrc, expectedPort);
+        LeasePresence talk = talkPresence(
+                resourceLeaseId, callId, mediaIdentification, ssrc, expectedPort);
+        if (cascade == LeasePresence.UNAVAILABLE || talk == LeasePresence.UNAVAILABLE) {
+            return LeasePresence.UNAVAILABLE;
+        }
+        if (cascade == LeasePresence.CONFLICT || talk == LeasePresence.CONFLICT) {
+            return LeasePresence.CONFLICT;
+        }
+        if (cascade == LeasePresence.FOUND || talk == LeasePresence.FOUND) {
+            return LeasePresence.FOUND;
+        }
+        return LeasePresence.ABSENT;
+    }
+
+    private LeasePresence cascadePresence(String resourceLeaseId, String callId,
+                                          String mediaIdentification, String ssrc,
+                                          Integer expectedPort) {
+        try {
+            SendRtpInfo byTuple = sendRtpInfoManager.getBySsrc(mediaIdentification, ssrc);
+            if (byTuple == null) return LeasePresence.ABSENT;
+            boolean sameGeneration = Objects.equals(
+                    resourceLeaseId, byTuple.getResourceLeaseId());
+            boolean knownDifferentGeneration = hasText(byTuple.getResourceLeaseId())
+                    && !sameGeneration;
+            return classifyReference(sameGeneration, knownDifferentGeneration,
+                    matchesCascadeIdentity(
+                            byTuple, resourceLeaseId, callId, mediaIdentification, ssrc),
+                    byTuple.getLocalPort(), expectedPort);
+        } catch (RuntimeException unavailable) {
+            return LeasePresence.UNAVAILABLE;
+        }
+    }
+
+    private LeasePresence talkPresence(String resourceLeaseId, String callId,
+                                       String mediaIdentification, String ssrc,
+                                       Integer expectedPort) {
+        try {
+            AudioBroadcastManager.OwnerSessionLookup lookup =
+                    audioBroadcastManager.lookupSessionBySender(mediaIdentification, ssrc);
+            if (lookup == null || lookup.status()
+                    == AudioBroadcastManager.OwnerSessionLookupStatus.UNAVAILABLE) {
+                return LeasePresence.UNAVAILABLE;
+            }
+            if (lookup.status() == AudioBroadcastManager.OwnerSessionLookupStatus.ABSENT) {
+                return LeasePresence.ABSENT;
+            }
+            AudioBroadcastSession session = lookup.session();
+            if (session == null) return LeasePresence.UNAVAILABLE;
+            boolean exactIdentity = Objects.equals(resourceLeaseId, session.getSessionId())
+                    && Objects.equals(callId, session.getInviteCallId())
+                    && Objects.equals(mediaIdentification, session.getMediaIdentification())
+                    && Objects.equals(ssrc, session.getSsrc());
+            boolean sameGeneration = Objects.equals(resourceLeaseId, session.getSessionId());
+            boolean knownDifferentGeneration = hasText(session.getSessionId())
+                    && !sameGeneration;
+            return classifyReference(sameGeneration, knownDifferentGeneration, exactIdentity,
+                    session.getLocalRtpPort(), expectedPort);
+        } catch (RuntimeException unavailable) {
+            return LeasePresence.UNAVAILABLE;
+        }
+    }
+
+    private boolean matchesCascadeIdentity(SendRtpInfo session, String resourceLeaseId,
+                                           String callId, String mediaIdentification,
+                                           String ssrc) {
+        return Objects.equals(resourceLeaseId, session.getResourceLeaseId())
+                && Objects.equals(callId, session.getCallId())
+                && Objects.equals(mediaIdentification, session.getMediaIdentification())
+                && Objects.equals(ssrc, session.getSsrc());
+    }
+
+    private LeasePresence classifyReference(boolean sameGeneration,
+                                            boolean knownDifferentGeneration,
+                                            boolean exactIdentity, int actualPort,
+                                            Integer expectedPort) {
+        if (expectedPort == null) {
+            return exactIdentity ? LeasePresence.FOUND : LeasePresence.CONFLICT;
+        }
+        if (sameGeneration) {
+            return exactIdentity && actualPort == expectedPort
+                    ? LeasePresence.FOUND : LeasePresence.CONFLICT;
+        }
+        if (!knownDifferentGeneration) return LeasePresence.CONFLICT;
+        return actualPort != expectedPort ? LeasePresence.ABSENT : LeasePresence.CONFLICT;
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private boolean orphanWindowElapsed(long claimedAtEpochMillis, long now) {
+        try {
+            return now >= Math.addExact(claimedAtEpochMillis,
+                    OutboundRtpLeaseValueCodec.CLAIM_WINDOW_MILLIS
+                            - OutboundRtpLeaseValueCodec.PERSIST_WRITE_BUDGET_MILLIS
+                            + OutboundRtpLeaseValueCodec.PERSIST_OUTCOME_WINDOW_MILLIS);
+        } catch (ArithmeticException overflow) {
+            return false;
+        }
+    }
+
+    private void restoreSsrc(SsrcPoolManager.OutboundReconcileToken token) {
+        if (token == null) return;
+        try {
+            ssrcPoolManager.finishOutboundReconcile(token, false);
+        } catch (RuntimeException ignored) {
+            // The durable RECONCILING marker remains visible to the next cycle.
+        }
+    }
+
+    private void restorePort(SendRtpPortManager.PortReconcileToken token) {
+        if (token == null) return;
+        try {
+            sendRtpPortManager.finishReconcile(token, false);
+        } catch (RuntimeException ignored) {
+            // The durable RECONCILING marker remains visible to the next cycle.
+        }
+    }
+
+    private enum LeasePresence {
+        ABSENT,
+        FOUND,
+        CONFLICT,
+        UNAVAILABLE
     }
 
     // ---------------- 内部实现 ----------------
@@ -134,6 +506,10 @@ public class SsrcPoolReconcileService {
     private ReconcileResult doReconcile(String mediaIdentification) {
         Map<String, String> allocations = ssrcPoolManager.getAllAllocations(mediaIdentification);
         if (allocations.isEmpty()) {
+            // 池里一个已分配的都没有，仍然要重建一次空闲索引：
+            // 进程在 SPOP 之后、写 Hash 之前挂掉时，那个 SSRC 会既不在索引里、Hash 里又还是 free，
+            // 单看分配记录发现不了它。重建是这类漂移唯一的收敛点。
+            ssrcPoolManager.rebuildFreeIndex(mediaIdentification);
             return ReconcileResult.of(mediaIdentification, 0, 0, 0);
         }
 
@@ -179,6 +555,10 @@ public class SsrcPoolReconcileService {
             }
         }
 
+        // 释放完孤儿之后重建索引：一次全量读换掉所有累积的漂移，
+        // 顺带把上面 release 进去的 SSRC 落进索引（release 本身也会加，这里是幂等兜底）。
+        ssrcPoolManager.rebuildFreeIndex(mediaIdentification);
+
         int allocatedCount = allocations.size();
         int matchedCount = allocatedCount - orphanCount;
         if (orphanCount > 0) {
@@ -207,6 +587,19 @@ public class SsrcPoolReconcileService {
         }
         int idx = usedBy.indexOf(':');
         return idx <= 0 ? usedBy : usedBy.substring(0, idx);
+    }
+
+    /** 对账结果 */
+    public record OutboundReconcileResult(int outboundSsrcReleased,
+                                          int sendPortReleased,
+                                          int failed) {
+    }
+
+    public record TenantReconcileResult(int mediaProcessed,
+                                        int inboundReleased,
+                                        int outboundSsrcReleased,
+                                        int sendPortReleased,
+                                        int failed) {
     }
 
     /** 对账结果 */

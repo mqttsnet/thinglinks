@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -26,7 +27,10 @@ import java.util.Optional;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AlarmWebSocketPusher {
+
+    private final VideoWebSocketSessionHolder sessionHolder;
 
     @EventListener
     public void onDeviceAlarm(DeviceAlarmEvent event) {
@@ -46,7 +50,7 @@ public class AlarmWebSocketPusher {
                 .alarmTime(Optional.ofNullable(event.getAlarmTime()).map(DateUtil::formatLocalDateTime).orElse(""))
                 .build();
 
-        VideoWebSocketSessionHolder.pushAlarm(tenantId, msg);
+        sessionHolder.pushAlarm(tenantId, msg);
         log.debug("[WS-告警推送] 推送: tenantId={}, alarmId={}, device={}",
                 tenantId, event.getAlarmId(), event.getDeviceIdentification());
     }

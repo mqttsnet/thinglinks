@@ -54,6 +54,10 @@ public class VideoRecordFileManagerImpl extends SuperManagerImpl<VideoRecordFile
         queryWrap.lambda()
                 .eq(VideoRecordFile::getDeviceIdentification, deviceIdentification)
                 .eq(VideoRecordFile::getChannelIdentification, channelIdentification)
+                // 只回可回放的片段。file_id 为空说明这段还没进对象存储（上传失败、等补传），
+                // 取播放地址必然拿到空，列出来只会让用户点一次弹一次"回放失败"。
+                // 管理视角要看失败片段走 listByPlanId，那边不做这个过滤。
+                .isNotNull(VideoRecordFile::getFileId)
                 .ge(VideoRecordFile::getStartTime, dayStart)
                 .le(VideoRecordFile::getStartTime, dayEnd)
                 .orderByAsc(VideoRecordFile::getStartTime);
@@ -68,6 +72,9 @@ public class VideoRecordFileManagerImpl extends SuperManagerImpl<VideoRecordFile
         queryWrap.lambda()
                 .eq(VideoRecordFile::getDeviceIdentification, deviceIdentification)
                 .eq(VideoRecordFile::getChannelIdentification, channelIdentification)
+                // 与 listByDate 同一口径：日历上打点的那天必须真的点得开，
+                // 否则用户点进去看到的是空列表。
+                .isNotNull(VideoRecordFile::getFileId)
                 .ge(VideoRecordFile::getStartTime, monthStart)
                 .le(VideoRecordFile::getStartTime, monthEnd)
                 .select(VideoRecordFile::getStartTime);

@@ -107,6 +107,23 @@ public class VideoMediaServerController extends SuperController<VideoMediaServer
     }
 
     /**
+     * 设为默认节点
+     *
+     * @param id 多媒体节点信息ID
+     * @return 设置结果
+     */
+    @Operation(summary = "设为默认节点",
+            description = "将指定节点设为当前租户的默认流媒体节点；新注册的设备会从默认节点里挑一台心跳最近的绑定")
+    @Parameters({@Parameter(name = "id", description = "多媒体节点信息ID", required = true),})
+    @PostMapping("/{id}/setDefault")
+    @WebLog(value = "设置默认多媒体节点", request = false)
+    public R<Boolean> setDefault(@PathVariable("id") Long id) {
+        log.info("setDefault id:{}", id);
+        superService.setDefault(id);
+        return R.success(true);
+    }
+
+    /**
      * 批量删除多媒体节点信息
      *
      * @param ids 多媒体节点信息ID列表

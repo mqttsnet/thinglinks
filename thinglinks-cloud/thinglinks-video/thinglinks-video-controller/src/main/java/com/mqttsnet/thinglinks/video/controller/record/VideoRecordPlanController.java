@@ -1,12 +1,18 @@
 package com.mqttsnet.thinglinks.video.controller.record;
 
+import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.controller.SuperController;
 import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
+import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.thinglinks.datascope.DataScopeHelper;
 import com.mqttsnet.thinglinks.video.entity.record.VideoRecordPlan;
+import com.mqttsnet.thinglinks.video.protocol.DeviceAccessProtocol;
+import com.mqttsnet.thinglinks.video.protocol.DeviceProtocolResolver;
+import com.mqttsnet.thinglinks.video.record.common.RecordScheduleRule;
+import com.mqttsnet.thinglinks.video.controller.device.VideoDeviceAccessGuard;
 import com.mqttsnet.thinglinks.video.service.record.VideoRecordPlanService;
 import com.mqttsnet.thinglinks.video.vo.query.record.VideoRecordPlanPageQuery;
 import com.mqttsnet.thinglinks.video.vo.result.record.VideoRecordPlanResultVO;
@@ -44,7 +50,17 @@ import java.util.List;
 public class VideoRecordPlanController extends SuperController<VideoRecordPlanService, Long, VideoRecordPlan,
         VideoRecordPlanSaveVO, VideoRecordPlanUpdateVO, VideoRecordPlanPageQuery, VideoRecordPlanResultVO> {
 
+    /**
+     * 计划类型：云端录像。其余取值按设备端录像处理，与调度侧
+     * {@code VideoRecordPlanScheduleServiceImpl} 保持同一判据。
+     */
+    private static final int PLAN_TYPE_CLOUD = 1;
+
     private final EchoService echoService;
+
+    private final DeviceProtocolResolver deviceProtocolResolver;
+
+    private final VideoDeviceAccessGuard videoDeviceAccessGuard;
 
     @Override
     public EchoService getEchoService() {
@@ -74,6 +90,12 @@ public class VideoRecordPlanController extends SuperController<VideoRecordPlanSe
     @Operation(summary = "激活录像计划", description = "启用录像计划")
     public R<Boolean> activate(
             @Parameter(description = "计划ID", required = true) @PathVariable Long id) {
+        VideoRecordPlan plan = superService.getById(id);
+        if (plan != null) {
+            requireValidScheduleRule(plan.getScheduleRule());
+            requireDeviceRecordSupported(
+                    plan.getPlanType(), plan.getDeviceIdentification(), plan.getChannelIdentification());
+        }
         superService.activatePlan(id);
         return R.success(true);
     }
@@ -87,5 +109,66 @@ public class VideoRecordPlanController extends SuperController<VideoRecordPlanSe
             @Parameter(description = "计划ID", required = true) @PathVariable Long id) {
         superService.deactivatePlan(id);
         return R.success(true);
+    }
+
+    /**
+     * 保存前校验调度规则与设备端录像的可行性，其余仍走默认新增。
+     */
+    @Override
+    public R<VideoRecordPlan> handlerSave(VideoRecordPlanSaveVO saveVO) {
+        requireValidScheduleRule(saveVO.getScheduleRule());
+        requireDeviceRecordSupported(saveVO.getPlanType(),
+                saveVO.getDeviceIdentification(), saveVO.getChannelIdentification());
+        return R.successDef();
+    }
+
+    /**
+     * 更新前校验调度规则与设备端录像的可行性，其余仍走默认更新。
+     */
+    @Override
+    public R<VideoRecordPlan> handlerUpdate(VideoRecordPlanUpdateVO updateVO) {
+        requireValidScheduleRule(updateVO.getScheduleRule());
+        requireDeviceRecordSupported(updateVO.getPlanType(),
+                updateVO.getDeviceIdentification(), updateVO.getChannelIdentification());
+        return R.successDef();
+    }
+
+    /**
+     * 设备端录像要求设备的接入协议真能下发录像开关，并且计划绑定了具体通道。
+     * <p>放在保存/激活这一步挡，而不是留到调度时跳过：计划列表显示"已启用"却一条命令都不发，
+     * 是最难排查的一种失败。云端录像不走这条校验，它靠流媒体节点录，与设备能力无关。
+     *
+     * @param planType              计划类型
+     * @param deviceIdentification  设备国标编号
+     * @param channelIdentification 通道国标编号
+     */
+    private void requireDeviceRecordSupported(Integer planType,
+                                              String deviceIdentification,
+                                              String channelIdentification) {
+        if (planType != null && planType == PLAN_TYPE_CLOUD) {
+            return;
+        }
+        if (StrUtil.isBlank(deviceIdentification) || StrUtil.isBlank(channelIdentification)) {
+            throw BizException.wrap("设备端录像计划必须绑定设备与通道");
+        }
+        // 也要过设备闸门：否则可以给别的组织的摄像头建录像计划，还能顺带探出那台设备存不存在
+        DeviceAccessProtocol protocol = deviceProtocolResolver.resolve(
+                videoDeviceAccessGuard.requireAccessible(deviceIdentification));
+        if (!protocol.supportsDeviceRecordControl()) {
+            throw BizException.wrap("设备接入协议不支持设备端录像: " + protocol.getProtocolType().getValue());
+        }
+    }
+
+    /**
+     * 调度规则写错时在保存或启用这一步挡下：调度侧遇到无效规则只会不录，计划列表却显示已启用。
+     *
+     * @param scheduleRule 调度规则 JSON
+     */
+    private static void requireValidScheduleRule(String scheduleRule) {
+        try {
+            RecordScheduleRule.validate(scheduleRule);
+        } catch (IllegalArgumentException invalidRule) {
+            throw BizException.wrap("调度规则无效: " + invalidRule.getMessage());
+        }
     }
 }

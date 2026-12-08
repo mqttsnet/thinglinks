@@ -1,6 +1,7 @@
 package com.mqttsnet.thinglinks.video.media.common;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.mqttsnet.thinglinks.video.dto.gb28181.SendRtpInfo;
 import com.mqttsnet.thinglinks.video.enumeration.media.MediaServerCapabilityEnum;
 import com.mqttsnet.thinglinks.video.entity.media.VideoMediaServer;
 import com.mqttsnet.thinglinks.video.vo.result.media.VideoMediaServerMetricsResultVO;
@@ -128,6 +129,17 @@ public interface MediaNodeService {
      */
     boolean updateRtpServerSsrc(VideoMediaServer mediaServer, String streamId, String ssrc);
 
+    /**
+     * TCP 主动模式下连接设备的媒体端口。
+     *
+     * @param mediaServer 流媒体服务器信息
+     * @param streamId    流标识
+     * @param dstHost     设备媒体地址
+     * @param dstPort     设备媒体端口
+     * @return true=连接成功
+     */
+    boolean connectRtpServer(VideoMediaServer mediaServer, String streamId, String dstHost, int dstPort);
+
     // ======================== 流操作 ========================
 
     /**
@@ -171,7 +183,109 @@ public interface MediaNodeService {
      */
     boolean isStreamReady(VideoMediaServer mediaServer, String app, String stream);
 
+    /**
+     * Fail-closed readiness probe used before a direct audio-talk sender is created.
+     * Unsupported adapters must return UNKNOWN and must not invent a remote API contract.
+     */
+    default MediaSourceState inspectMediaSource(VideoMediaServer mediaServer,
+                                                String app,
+                                                String stream) {
+        return MediaSourceState.UNKNOWN;
+    }
+
+    enum MediaSourceState {
+        READY,
+        ABSENT,
+        UNKNOWN
+    }
+
     // ======================== RTP 推流 ========================
+
+    /**
+     * 按类型化参数启动 RTP 推流。
+     *
+     * <p>当 {@link SendRtpInfo#isTcpActive()} 为 true 时，表示对端在 SDP 中声明
+     * {@code setup:active}，本端应使用 TCP 被动发送接口等待对端连接。</p>
+     *
+     * @param mediaServer 流媒体服务器信息
+     * @param sendRtpInfo 推流参数
+     * @return 操作结果；被动模式成功响应中可读取 {@code local_port}
+     */
+    MediaApiResult startSendRtp(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo);
+
+    /**
+     * Starts one exact RTP sender with no transport retry.
+     *
+     * <p>A parsed remote response is definite even when its business code is negative. UNKNOWN
+     * means that no trustworthy remote response was parsed, so the caller must probe the exact
+     * sender before deciding whether cleanup is safe.</p>
+     */
+    default OneShotRtpStartResult startSendRtpOnce(VideoMediaServer mediaServer,
+                                                   SendRtpInfo sendRtpInfo) {
+        return OneShotRtpStartResult.unknown();
+    }
+
+    enum OneShotRtpStartProvenance {
+        REMOTE_RESPONSE,
+        OUTCOME_UNKNOWN
+    }
+
+    record OneShotRtpStartResult(OneShotRtpStartProvenance provenance,
+                                 MediaApiResult response) {
+        public OneShotRtpStartResult {
+            if (provenance == null) {
+                throw new IllegalArgumentException("one-shot provenance is required");
+            }
+            if (provenance == OneShotRtpStartProvenance.REMOTE_RESPONSE && response == null) {
+                throw new IllegalArgumentException("parsed one-shot response is required");
+            }
+        }
+
+        public static OneShotRtpStartResult parsed(MediaApiResult response) {
+            return new OneShotRtpStartResult(OneShotRtpStartProvenance.REMOTE_RESPONSE, response);
+        }
+
+        public static OneShotRtpStartResult unknown() {
+            return new OneShotRtpStartResult(OneShotRtpStartProvenance.OUTCOME_UNKNOWN, null);
+        }
+
+        public boolean isParsedResponse() {
+            return provenance == OneShotRtpStartProvenance.REMOTE_RESPONSE;
+        }
+    }
+
+    /**
+     * 使用 TCP 被动模式启动 RTP 推流。
+     *
+     * @param mediaServer 流媒体服务器信息
+     * @param sendRtpInfo 推流参数
+     * @return 操作结果；成功响应中可读取 {@code local_port}
+     */
+    MediaApiResult startSendRtpPassive(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo);
+
+    /**
+     * 停止类型化 RTP 推流会话。
+     *
+     * @param mediaServer 流媒体服务器信息
+     * @param sendRtpInfo 推流参数
+     * @return true=成功
+     */
+    boolean stopSendRtp(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo);
+
+    /**
+     * Precisely probes whether the sender identified by app/stream/SSRC exists.
+     * UNKNOWN must retain every lease; only ABSENT is safe for idempotent stop recovery.
+     */
+    default OutboundSenderState inspectSendRtp(VideoMediaServer mediaServer,
+                                               SendRtpInfo sendRtpInfo) {
+        return OutboundSenderState.UNKNOWN;
+    }
+
+    enum OutboundSenderState {
+        ACTIVE,
+        ABSENT,
+        UNKNOWN
+    }
 
     /**
      * 主动 RTP 推流（连接远端地址）
@@ -179,7 +293,9 @@ public interface MediaNodeService {
      * @param mediaServer 流媒体服务器信息
      * @param params      推流参数
      * @return 操作结果
+     * @deprecated 使用 {@link #startSendRtp(VideoMediaServer, SendRtpInfo)}
      */
+    @Deprecated(since = "1.0.9")
     MediaApiResult startSendRtp(VideoMediaServer mediaServer, JSONObject params);
 
     /**
@@ -188,7 +304,9 @@ public interface MediaNodeService {
      * @param mediaServer 流媒体服务器信息
      * @param params      推流参数
      * @return 操作结果（含分配的本地端口）
+     * @deprecated 使用 {@link #startSendRtpPassive(VideoMediaServer, SendRtpInfo)}
      */
+    @Deprecated(since = "1.0.9")
     MediaApiResult startSendRtpPassive(VideoMediaServer mediaServer, JSONObject params);
 
     /**
@@ -197,7 +315,9 @@ public interface MediaNodeService {
      * @param mediaServer 流媒体服务器信息
      * @param params      停止参数
      * @return true=成功
+     * @deprecated 使用 {@link #stopSendRtp(VideoMediaServer, SendRtpInfo)}
      */
+    @Deprecated(since = "1.0.9")
     boolean stopSendRtp(VideoMediaServer mediaServer, JSONObject params);
 
     // ======================== 拉流代理 ========================
@@ -241,6 +361,24 @@ public interface MediaNodeService {
      */
     String getSnapshot(VideoMediaServer mediaServer, String app, String stream,
                        int timeoutSec, String targetPath, String fileName);
+
+    /**
+     * 取一张正在推的流的截图，返回图片字节。
+     *
+     * <p>与 {@link #getSnapshot} 的区别是**语义**不是实现：{@code getSnapshot} 按
+     * 「媒体服务端把图写到指定路径」设计（ABL 的接口就是这样），而 ZLM 的 {@code getSnap}
+     * 是把图片内联返回。两种语义不该挤在一个签名里——挤在一起的后果就是
+     * ZLM 那份实现拼一个根本不存在的路径回给调用方。</p>
+     *
+     * @param mediaServer 目标节点
+     * @param app         流的 app
+     * @param stream      流 id
+     * @param timeoutSec  等待关键帧的秒数
+     * @return 图片字节；取不到返回空
+     * @throws UnsupportedOperationException 该节点类型不支持内联截图
+     */
+    java.util.Optional<byte[]> getSnapshotImage(VideoMediaServer mediaServer, String app,
+                                                String stream, int timeoutSec);
 
     // ======================== 回放控制 ========================
 
@@ -311,6 +449,24 @@ public interface MediaNodeService {
      */
     JSONObject queryRecordList(VideoMediaServer mediaServer, String app, String stream,
                                String startTime, String endTime);
+
+    /**
+     * 删除流媒体节点上的一段录像。
+     * <p>
+     * 只在录像已经确认上传到对象存储之后调用：对象存储那份是权威副本，节点本地那份是中间产物。
+     * 上传没成功就删，等于把录像直接丢了。
+     * <p>
+     * {@code period} 是节点录像根目录下的相对路径，精确到单个文件（形如
+     * {@code 2026-09-09/10-00-00.mp4}）。**不要传只到日期的前缀**——那会连带删掉同一天里
+     * 还没来得及上传的其他分片。
+     *
+     * @param mediaServer 流媒体服务器信息
+     * @param app         应用名
+     * @param stream      流名称
+     * @param period      录像文件相对路径，精确到文件
+     * @return true=节点确认删除成功
+     */
+    boolean deleteRecordFile(VideoMediaServer mediaServer, String app, String stream, String period);
 
     // ======================== 构建流地址 ========================
 

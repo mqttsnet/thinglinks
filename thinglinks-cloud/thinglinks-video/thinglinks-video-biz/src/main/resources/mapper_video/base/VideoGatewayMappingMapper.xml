@@ -18,8 +18,6 @@
         <result column="enable" property="enable"/>
         <result column="auto_push" property="autoPush"/>
         <result column="mapping_config" property="mappingConfig" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
-        <result column="register_status" property="registerStatus"/>
-        <result column="last_register_time" property="lastRegisterTime"/>
         <result column="remark" property="remark"/>
         <result column="created_org_id" property="createdOrgId"/>
         <result column="deleted" property="deleted"/>
@@ -33,7 +31,7 @@
     <sql id="Base_Column_List">
         id, src_protocol, src_device_identification, src_channel_identification,
         gb_device_id, gb_channel_id, gb_platform_id,
-        enable, auto_push, mapping_config, register_status, last_register_time,
+        enable, auto_push, mapping_config,
         remark, created_org_id,
         deleted, created_by, created_time, updated_by, updated_time
     </sql>

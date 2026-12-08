@@ -46,4 +46,13 @@ public interface VideoDeviceGroupRelationManager extends SuperManager<VideoDevic
      * @param groupId 分组主键 ID，不能为 {@code null}
      */
     void removeByGroupId(Long groupId);
+
+    /**
+     * 删除某台设备的全部分组绑定关系。
+     *
+     * <p>设备删除时用：绑定关系不断，分组永远不为空，后续分组回收会一条都删不掉。
+     *
+     * @param deviceIdentification 设备国标编号
+     */
+    void removeByDeviceIdentification(String deviceIdentification);
 }

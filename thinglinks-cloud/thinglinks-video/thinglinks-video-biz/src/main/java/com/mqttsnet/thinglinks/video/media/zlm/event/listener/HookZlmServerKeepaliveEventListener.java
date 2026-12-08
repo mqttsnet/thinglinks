@@ -31,8 +31,11 @@ import java.util.concurrent.ThreadPoolExecutor;
 @RequiredArgsConstructor
 public class HookZlmServerKeepaliveEventListener {
 
+    private static final String HOOK_NAME = "心跳";
+
     private final VideoMediaServerService videoMediaServerService;
     private final MediaNodeServiceFactory mediaNodeServiceFactory;
+    private final ZlmHookOnlineStateWriter onlineStateWriter;
     private final ContextAwareExecutor contextAwareExecutor;
     @Qualifier("videoDefaultExecutor") private final ThreadPoolExecutor videoDefaultExecutor;
 
@@ -51,6 +54,10 @@ public class HookZlmServerKeepaliveEventListener {
 
             log.debug("[ZLM-HOOK事件-心跳] ID：{}, tenantId：{}", mediaId, tenantId);
 
+            // 先落在线状态，再采集指标：指标要走平台 → ZLM 的反向 HTTP，
+            // 而在线判定不能被它的成败绑架（见 ZlmHookOnlineStateWriter）。
+            onlineStateWriter.markOnline(serverItem, HOOK_NAME);
+
             try {
                 VideoMediaServer entity = toEntity(serverItem);
                 VideoMediaServerMetricsResultVO metrics = mediaNodeServiceFactory
@@ -66,6 +73,9 @@ public class HookZlmServerKeepaliveEventListener {
                         metrics.getNetworkOutSpeed());
             } catch (Exception e) {
                 log.debug("[ZLM-HOOK事件-心跳] 指标采集失败: mediaId={}, error={}", mediaId, e.getMessage());
+                // 指标那条更新顺带刷的存活时间也没写成。状态已经是在线了，
+                // 存活时间不补上就会显示成"在线但很久没心跳"，自相矛盾。
+                onlineStateWriter.touchAlive(mediaId, HOOK_NAME);
             }
             return null;
         }, videoDefaultExecutor);

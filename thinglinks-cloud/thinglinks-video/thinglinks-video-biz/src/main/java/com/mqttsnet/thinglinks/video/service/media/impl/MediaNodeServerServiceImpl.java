@@ -237,10 +237,13 @@ public class MediaNodeServerServiceImpl implements MediaNodeServerService {
             throw BizException.wrap("流媒体服务器连接失败: {}", Objects.nonNull(result) ? result.getMsg() : "未知错误");
         }
 
-        JSONObject jsonObject = Optional.ofNullable(result.getData())
-                .orElseThrow(() -> BizException.wrap("流媒体服务器返回数据为空"));
-
-        return Optional.ofNullable(jsonObject.getString("key"))
+        // ZlmRestClient.parseResponse 把整个响应塞进 data，真正的载荷在响应的 data 字段里，
+        // 与本类读 getServerConfig / getMediaList 时的 getJSONArray("data") 是同一套取法。
+        // 少钻这一层就会在顶层找不到 key：ZLM 其实已经把代理建好了，平台却当成失败中断，
+        // 那路流因为没有消费者又被 ZLM 以"无人观看"回收，现象是能建流但前端永远拿不到地址。
+        return Optional.ofNullable(result.getData())
+                .map(body -> body.getJSONObject("data"))
+                .map(payload -> payload.getString("key"))
                 .orElseThrow(() -> BizException.wrap("代理结果中缺少key"));
 
     }
@@ -261,10 +264,13 @@ public class MediaNodeServerServiceImpl implements MediaNodeServerService {
             throw BizException.wrap("流媒体服务器连接失败: {}", Objects.nonNull(result) ? result.getMsg() : "未知错误");
         }
 
-        JSONObject jsonObject = Optional.ofNullable(result.getData())
-                .orElseThrow(() -> BizException.wrap("流媒体服务器返回数据为空"));
-
-        return Optional.ofNullable(jsonObject.getString("key"))
+        // ZlmRestClient.parseResponse 把整个响应塞进 data，真正的载荷在响应的 data 字段里，
+        // 与本类读 getServerConfig / getMediaList 时的 getJSONArray("data") 是同一套取法。
+        // 少钻这一层就会在顶层找不到 key：ZLM 其实已经把代理建好了，平台却当成失败中断，
+        // 那路流因为没有消费者又被 ZLM 以"无人观看"回收，现象是能建流但前端永远拿不到地址。
+        return Optional.ofNullable(result.getData())
+                .map(body -> body.getJSONObject("data"))
+                .map(payload -> payload.getString("key"))
                 .orElseThrow(() -> BizException.wrap("代理结果中缺少key"));
     }
 

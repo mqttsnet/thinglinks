@@ -3,6 +3,8 @@ package com.mqttsnet.thinglinks.video.service.media.impl;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
 import com.mqttsnet.thinglinks.video.media.abl.ABLMediaServerStatusManager;
+import com.mqttsnet.thinglinks.video.media.common.MediaHeartbeatExecutionException;
+import com.mqttsnet.thinglinks.video.media.common.MediaHeartbeatResult;
 import com.mqttsnet.thinglinks.video.media.zlm.ZLMMediaServerStatusManager;
 import com.mqttsnet.thinglinks.video.service.media.VideoMediaHeartbeatService;
 import lombok.RequiredArgsConstructor;
@@ -29,20 +31,39 @@ public class VideoMediaHeartbeatServiceImpl implements VideoMediaHeartbeatServic
 
     @DS(DsConstant.BASE_TENANT)
     @Override
-    public void zlmHeartbeat(Long tenantId) {
-        zlmMediaServerStatusManager.executeForTenant(tenantId);
+    public MediaHeartbeatResult zlmHeartbeat(Long tenantId) {
+        try {
+            return zlmMediaServerStatusManager.executeForTenant(tenantId);
+        } catch (MediaHeartbeatExecutionException partialFailure) {
+            return partialFailure.result();
+        }
     }
 
     @DS(DsConstant.BASE_TENANT)
     @Override
-    public void ablHeartbeat(Long tenantId) {
-        ablMediaServerStatusManager.executeForTenant(tenantId);
+    public MediaHeartbeatResult ablHeartbeat(Long tenantId) {
+        try {
+            return ablMediaServerStatusManager.executeForTenant(tenantId);
+        } catch (MediaHeartbeatExecutionException partialFailure) {
+            return partialFailure.result();
+        }
     }
 
     @DS(DsConstant.BASE_TENANT)
     @Override
-    public void refreshAll(Long tenantId) {
-        zlmMediaServerStatusManager.executeForTenant(tenantId);
-        ablMediaServerStatusManager.executeForTenant(tenantId);
+    public MediaHeartbeatResult refreshAll(Long tenantId) {
+        MediaHeartbeatResult zlmResult;
+        try {
+            zlmResult = zlmMediaServerStatusManager.executeForTenant(tenantId);
+        } catch (MediaHeartbeatExecutionException partialFailure) {
+            zlmResult = partialFailure.result();
+        }
+        MediaHeartbeatResult ablResult;
+        try {
+            ablResult = ablMediaServerStatusManager.executeForTenant(tenantId);
+        } catch (MediaHeartbeatExecutionException partialFailure) {
+            ablResult = partialFailure.result();
+        }
+        return zlmResult.plus(ablResult);
     }
 }

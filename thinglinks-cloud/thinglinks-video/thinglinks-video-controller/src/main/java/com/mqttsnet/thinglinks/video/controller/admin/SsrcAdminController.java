@@ -1,7 +1,7 @@
 package com.mqttsnet.thinglinks.video.controller.admin;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.thinglinks.video.gb28181.session.SsrcPoolService;
+import com.mqttsnet.thinglinks.video.service.stream.SsrcPoolService;
 import com.mqttsnet.thinglinks.video.service.ssrc.SsrcPoolReconcileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

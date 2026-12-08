@@ -34,6 +34,15 @@ public class VideoDeviceGroupManagerImpl extends SuperManagerImpl<VideoDeviceGro
     }
 
     @Override
+    public List<VideoDeviceGroup> listBySourceDeviceIdentification(String sourceDeviceIdentification) {
+        QueryWrap<VideoDeviceGroup> queryWrap = new QueryWrap<>();
+        queryWrap.lambda()
+                .eq(VideoDeviceGroup::getSourceDeviceIdentification, sourceDeviceIdentification)
+                .orderByAsc(VideoDeviceGroup::getGroupLevel);
+        return list(queryWrap);
+    }
+
+    @Override
     public List<VideoDeviceGroup> listAllEnabled() {
         QueryWrap<VideoDeviceGroup> queryWrap = new QueryWrap<>();
         queryWrap.lambda()

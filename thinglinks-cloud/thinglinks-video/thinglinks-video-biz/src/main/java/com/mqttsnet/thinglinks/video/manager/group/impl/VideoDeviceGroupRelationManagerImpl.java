@@ -46,4 +46,11 @@ public class VideoDeviceGroupRelationManagerImpl extends SuperManagerImpl<VideoD
         queryWrap.lambda().eq(VideoDeviceGroupRelation::getGroupId, groupId);
         remove(queryWrap);
     }
+
+    @Override
+    public void removeByDeviceIdentification(String deviceIdentification) {
+        QueryWrap<VideoDeviceGroupRelation> queryWrap = new QueryWrap<>();
+        queryWrap.lambda().eq(VideoDeviceGroupRelation::getDeviceIdentification, deviceIdentification);
+        remove(queryWrap);
+    }
 }

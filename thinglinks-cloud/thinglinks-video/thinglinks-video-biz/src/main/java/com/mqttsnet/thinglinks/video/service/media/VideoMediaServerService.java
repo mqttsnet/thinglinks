@@ -11,6 +11,7 @@ import com.mqttsnet.thinglinks.video.vo.update.media.VideoMediaServerUpdateVO;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 
 /**
@@ -86,19 +87,84 @@ public interface VideoMediaServerService extends SuperService<Long, VideoMediaSe
     List<VideoMediaServerResultDTO> getVideoMediaServerResultDTOList(VideoMediaServerPageQuery query);
 
     /**
+     * 设为默认节点（自动取消同租户下的旧默认）。
+     *
+     * <p>与 {@code VideoSipConfigService#setDefault} 同一套语义：每租户仅一条为默认。
+     *
+     * @param id 节点主键
+     */
+    void setDefault(Long id);
+
+    /**
+     * 挑一个默认节点用于绑定：默认节点里心跳最近的一台。
+     *
+     * <p>给设备注册用——注册时就把设备绑到具体节点上，而不是一律写占位值 auto。
+     * 没有配置默认节点、或默认节点全都不可用时返回空，调用方自行回退。
+     *
+     * @return 可用的默认节点；没有则 {@link Optional#empty()}
+     */
+    Optional<VideoMediaServerResultDTO> pickDefaultForBinding();
+
+    /**
+     * 建档时给设备绑一个节点标识：默认节点里心跳最近的那台。
+     *
+     * <p>{@link #pickDefaultForBinding()} 的兜底版，给建档路径直接用：选不到就返回占位值
+     * {@code auto}（还没配默认节点、默认节点全不可用、或查询本身失败），点播时再现选。
+     * <b>绝不抛异常</b>——设备能不能建档，和平台有没有流媒体节点是两回事，
+     * 注册链路尤其不能被这一步拖垮。
+     *
+     * @return 节点标识，或占位值 {@code auto}
+     */
+    String resolveBindingMediaIdentification();
+
+    /**
+     * 取流用的选节点：设备上记的标识优先，占位值 auto 则现选。
+     *
+     * <p>实时点播、回放、下载、JT1078 取流共用这一份，避免各写一份后逐渐分叉——
+     * 之前回放和下载就漏了 auto 占位判断，新注册设备一律不可用。
+     *
+     * @param mediaIdentification 设备上记录的节点标识，可能是 auto 或空
+     * @return 可用节点
+     * @throws com.mqttsnet.basic.exception.BizException 指定的节点不存在，或一个可用节点都没有
+     */
+    VideoMediaServerResultDTO resolveForStreaming(String mediaIdentification);
+
+    /**
      * 流媒体服务上线
      *
+     * <p>上线有多个并发写入方：ZLM 的 keepalive hook（每 hook_alive_interval 一次）
+     * 与心跳任务。返回值来自条件更新真正影响的行数，而不是调用方手里的快照，
+     * 因此可以直接当作「本次调用把它从离线翻成了在线」的唯一判据——
+     * 并发调用中只会有一个拿到 {@code true}，据此发上线事件不会重复。
+     *
      * @param mediaServer 流媒体服务器信息
+     * @return true 表示本次调用发生了状态翻转；false 表示此前已是在线（重复调用）
      */
-    void serverOnline(VideoMediaServerResultDTO mediaServer);
+    boolean serverOnline(VideoMediaServerResultDTO mediaServer);
 
 
     /**
      * 流媒体服务下线
      *
+     * <p>与 {@link #serverOnline} 同一套判据：返回值取自条件更新真正影响的行数。
+     * 下线同样有多路并发（单类型心跳与 refreshAll 是两个调度入口），
+     * 照调用方的快照判会让同一次下线发出多个离线事件。
+     *
      * @param mediaServer 流媒体服务器信息
+     * @return true 表示本次调用发生了状态翻转；false 表示此前已是离线（重复调用）
      */
-    void serverOffline(VideoMediaServerResultDTO mediaServer);
+    boolean serverOffline(VideoMediaServerResultDTO mediaServer);
+
+    /**
+     * 只刷新最后存活时间，不动在线状态。
+     *
+     * <p>给「hook 到了、但平台反向探测不通」这条路用：这时 {@link #updateServerMetrics} 拿不到指标、
+     * 顺带也刷不了存活时间，节点就会显示成「在线，但最后存活时间停在很久以前」。
+     * hook 报文本身就是存活证据，存活时间该跟着它走。
+     *
+     * @param mediaIdentification 媒体唯一标识
+     */
+    void touchAliveTime(String mediaIdentification);
 
     /**
      * 更新流媒体服务器性能指标（心跳上报时调用）

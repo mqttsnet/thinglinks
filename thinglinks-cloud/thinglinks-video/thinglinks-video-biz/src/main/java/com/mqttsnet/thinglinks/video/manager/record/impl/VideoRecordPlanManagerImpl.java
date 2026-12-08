@@ -24,10 +24,13 @@ import java.util.List;
 @Service
 public class VideoRecordPlanManagerImpl extends SuperManagerImpl<VideoRecordPlanMapper, VideoRecordPlan> implements VideoRecordPlanManager {
 
+    private final VideoRecordPlanMapper videoRecordPlanMapper;
+
     @Override
     public List<VideoRecordPlan> listActivePlans() {
         QueryWrap<VideoRecordPlan> queryWrap = new QueryWrap<>();
         queryWrap.lambda().eq(VideoRecordPlan::getPlanStatus, 1);
         return list(queryWrap);
     }
+
 }

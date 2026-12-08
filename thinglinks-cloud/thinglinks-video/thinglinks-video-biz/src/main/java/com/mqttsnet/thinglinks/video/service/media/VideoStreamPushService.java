@@ -58,6 +58,11 @@ public interface VideoStreamPushService extends SuperService<Long, VideoStreamPu
      * @return {@link VideoStreamPushResultVO} 包含播放地址信息
      */
     VideoStreamPushResultVO getPlayUrl(Long id);
-}
 
+    /**
+     * 当前租户/组织下是否登记了精确的未删除推流三元组。
+     */
+    boolean existsAuthorizedStream(String appId, String streamIdentification,
+                                   String mediaIdentification);
+}
 

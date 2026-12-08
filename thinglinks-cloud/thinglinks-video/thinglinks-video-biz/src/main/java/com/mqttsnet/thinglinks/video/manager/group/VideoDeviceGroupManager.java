@@ -30,6 +30,17 @@ public interface VideoDeviceGroupManager extends SuperManager<VideoDeviceGroup> 
     List<VideoDeviceGroup> listByParentId(Long parentId);
 
     /**
+     * 查询某台设备目录同步出来的全部分组。
+     *
+     * <p>只返回 {@code source_device_identification} 命中的行，也就是目录同步自己建的那些；
+     * 用户自建分组（该列为空）不在结果里。</p>
+     *
+     * @param sourceDeviceIdentification 目录来源设备国标编号，不能为空
+     * @return 该设备名下的 {@link VideoDeviceGroup} 列表，按层级升序；无记录返回空列表
+     */
+    List<VideoDeviceGroup> listBySourceDeviceIdentification(String sourceDeviceIdentification);
+
+    /**
      * 查询所有处于启用状态的分组。
      *
      * <p>返回全部启用的 {@link VideoDeviceGroup} 记录，

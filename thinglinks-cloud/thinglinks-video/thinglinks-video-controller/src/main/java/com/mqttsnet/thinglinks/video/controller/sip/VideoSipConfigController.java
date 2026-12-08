@@ -6,13 +6,12 @@ import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
-import com.mqttsnet.thinglinks.datascope.DataScopeHelper;
 import com.mqttsnet.thinglinks.video.config.gb28181.SipConfig;
 import com.mqttsnet.thinglinks.video.entity.device.VideoSipConfig;
 import com.mqttsnet.thinglinks.video.gb28181.SipLayer;
-import com.mqttsnet.thinglinks.video.gb28181.TenantSipConfigProvider;
 import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.service.device.VideoSipConfigService;
+import com.mqttsnet.thinglinks.video.service.sip.VideoSipConfigWriteOrchestrator;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
 import com.mqttsnet.thinglinks.video.vo.query.device.VideoSipConfigPageQuery;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoSipConfigResultVO;
@@ -24,6 +23,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
+import com.mqttsnet.thinglinks.video.cache.SipServerInfoCacheVO;
+import com.mqttsnet.thinglinks.video.manager.sip.SipServerInfoManager;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -53,33 +54,38 @@ public class VideoSipConfigController extends SuperController<VideoSipConfigServ
         VideoSipConfigSaveVO, VideoSipConfigUpdateVO, VideoSipConfigPageQuery, VideoSipConfigResultVO> {
 
     private final EchoService echoService;
-    private final TenantSipConfigProvider tenantSipConfigProvider;
     private final SipConfig sipConfig;
     private final SipLayer sipLayer;
     private final VideoDeviceService videoDeviceService;
+    /** DEFAULTS central claim + tenant-DB saga; Redis is projection only. */
+    private final VideoSipConfigWriteOrchestrator writeOrchestrator;
+
+    /** 集群节点视图数据源：各实例心跳注册的物理节点信息 */
+    private final SipServerInfoManager sipServerInfoManager;
 
     @Override
     public EchoService getEchoService() {
         return echoService;
     }
 
+    /**
+     * 不启用数据权限：SIP 接入配置是租户级数据，租户隔离已由数据源完成
+     * （请求路由到 thinglinks_base_&#123;tenantId&#125;），不再按组织/部门做二级过滤。
+     */
     @Override
     public QueryWrap<VideoSipConfig> handlerWrapper(VideoSipConfig model, PageParams<VideoSipConfigPageQuery> params) {
-        QueryWrap<VideoSipConfig> queryWrap = super.handlerWrapper(model, params);
-        DataScopeHelper.startDataScope("video_sip_config");
-        return queryWrap;
+        return super.handlerWrapper(model, params);
     }
 
     /**
-     * 新增前校验 sipId 全局唯一 + 不与已接入设备的国标编号冲突。
+     * 新增前校验编号格式，并挡掉与已接入设备国标编号相同的取值。
+     * <p>跨租户唯一性由 {@code writeOrchestrator} 在默认库的 claim 表上保证，不在这里做。
      */
     @Override
     public R<VideoSipConfig> handlerSave(VideoSipConfigSaveVO saveVO) {
         validateSipId(saveVO.getSipId());
-        R<VideoSipConfig> result = super.handlerSave(saveVO);
-        // 保存后刷缓存
-        superService.refreshTenantCache(com.mqttsnet.basic.context.ContextUtil.getTenantId());
-        return result;
+        // R.success is deliberately non-default: SaveController must not perform a second write.
+        return R.success(writeOrchestrator.create(saveVO));
     }
 
     /**
@@ -88,16 +94,16 @@ public class VideoSipConfigController extends SuperController<VideoSipConfigServ
     @Override
     public R<VideoSipConfig> handlerUpdate(VideoSipConfigUpdateVO updateVO) {
         validateSipId(updateVO.getSipId());
-        R<VideoSipConfig> result = super.handlerUpdate(updateVO);
-        superService.refreshTenantCache(com.mqttsnet.basic.context.ContextUtil.getTenantId());
-        return result;
+        return R.success(writeOrchestrator.update(updateVO));
     }
 
     /**
-     * 校验"SIP 服务器编号"：格式合法 + 全局唯一 + 不与本租户已接入设备的国标编号冲突。
-     * <p>第三条是关键：摄像头默认会把"SIP 服务器编号"和"设备编号"都设成同一个值（比如 44010200492000000001），
+     * 校验"SIP 服务器编号"：格式合法 + 不与本租户已接入设备的国标编号冲突。
+     * <p>第二条是关键：摄像头默认会把"SIP 服务器编号"和"设备编号"都设成同一个值（比如 44010200492000000001），
      * 用户照搬填到平台 SIP 配置里，就会出现"INVITE From URI 用户名 = 设备自己的 deviceId"
      * 的自冲突，设备 200 OK 后立即 BYE，前端无限转圈。这里在保存前就拦掉，比让用户跑一遍 INVITE 再排错友好得多。
+     * <p>跨租户唯一性不在这里判——它由默认库的 claim 表加 sipId 粒度的锁保证，
+     * 见 {@code VideoSipConfigWriteOrchestrator}。
      */
     private void validateSipId(String sipId) {
         if (sipId == null) {
@@ -105,11 +111,6 @@ public class VideoSipConfigController extends SuperController<VideoSipConfigServ
         }
         if (!sipId.matches("\\d{20}")) {
             throw BizException.wrap("SIP 服务器编号必须为 20 位数字");
-        }
-        if (tenantSipConfigProvider.isSipIdExists(sipId)) {
-            // 全局唯一性校验：保存时前端可能没传 ID（新增），或者改成另一个已被占用的值（编辑）
-            // 这里粗判一下，若该 sipId 在 Hash 中已存在，提示冲突
-            throw BizException.wrap("SIP 服务器编号 [" + sipId + "] 已被其他租户使用");
         }
         VideoDeviceResultVO conflictDevice = videoDeviceService.getByDeviceIdentification(sipId);
         if (conflictDevice != null) {
@@ -124,9 +125,7 @@ public class VideoSipConfigController extends SuperController<VideoSipConfigServ
      */
     @Override
     public R<Boolean> handlerDelete(List<Long> ids) {
-        R<Boolean> result = super.handlerDelete(ids);
-        superService.refreshTenantCache(com.mqttsnet.basic.context.ContextUtil.getTenantId());
-        return result;
+        return R.success(writeOrchestrator.delete(ids));
     }
 
     /**
@@ -153,12 +152,26 @@ public class VideoSipConfigController extends SuperController<VideoSipConfigServ
      * 获取 SIP 服务器物理节点信息（全局，只读）
      */
     @GetMapping("/serverInfo")
-    @Operation(summary = "服务器信息", description = "获取 SIP 服务器物理节点信息（监听端口、网卡列表）")
+    @Operation(summary = "服务节点状态",
+            description = "获取 SIP 集群当前在线的节点，含每个实例的对外可达地址与端口"
+                    + "（publicHost / publicPort，即摄像头要填的值）。"
+                    + "这两个值由运维在编排里按实例注入，不在「SIP 接入配置」页面维护")
     public R<Map<String, Object>> serverInfo() {
+        // 只返回在线节点：本接口是运行态视图，心跳过期的实例属于历史噪音，不展示。
+        // 需要排查"某台什么时候掉的"时看日志，不靠这个接口留存。
+        List<SipServerInfoCacheVO> onlineNodes = sipServerInfoManager.listAll().stream()
+                .filter(node -> Boolean.TRUE.equals(node.getOnlineStatus()))
+                .toList();
         return R.success(Map.of(
+                // 容器内监听端口，全集群一致。注意这不是设备要填的端口——
+                // 做了宿主机端口映射时，设备填的是各节点的 publicPort，见 nodes。
                 "port", sipConfig.getPort(),
-                "monitorIps", sipLayer.getMonitorIps(),
-                "timeout", sipConfig.getTimeout()
+                "timeout", sipConfig.getTimeout(),
+                "nodes", onlineNodes,
+                "nodeCount", onlineNodes.size(),
+                // 兼容旧前端：当前处理本次请求的这个实例的网卡。
+                // 新前端请改用 nodes，本字段在集群下只代表随机一个实例，不是集群全貌。
+                "monitorIps", sipLayer.getMonitorIps()
         ));
     }
 }

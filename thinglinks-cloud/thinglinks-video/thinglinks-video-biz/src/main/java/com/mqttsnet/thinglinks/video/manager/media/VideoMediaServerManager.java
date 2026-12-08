@@ -23,22 +23,14 @@ public interface VideoMediaServerManager extends SuperManager<VideoMediaServer> 
      */
     VideoMediaServer getOneByMediaIdentification(String mediaIdentification);
 
+    /** 在当前租户数据源里按流媒体标识精确查找归属行。 */
+    VideoMediaServer getOwnerByMediaIdentification(String mediaIdentification);
+
+
     /**
      * 分页查询流媒体服务器列表
      * @param query 分页查询参数
      * @return {@link List<VideoMediaServer>} 流媒体服务器列表
      */
     List<VideoMediaServer> getVideoMediaServerList(VideoMediaServerPageQuery query);
-
-    /**
-     * 心跳 / Hook 在线缓存写入（按 mediaServerType + mediaIdentification 存储）。
-     */
-    void putOnlineHookCache(String mediaServerType, String mediaIdentification, VideoMediaServerResultDTO server);
-
-    /**
-     * 节点离线时清理 Hook 在线缓存。
-     */
-    void removeOnlineHookCache(String mediaServerType, String mediaIdentification);
 }
-
-

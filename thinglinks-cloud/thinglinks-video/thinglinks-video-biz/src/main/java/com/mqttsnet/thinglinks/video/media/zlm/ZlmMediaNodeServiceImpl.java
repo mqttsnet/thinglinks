@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -13,6 +14,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
+import com.mqttsnet.thinglinks.video.dto.gb28181.SendRtpInfo;
 import com.mqttsnet.thinglinks.video.enumeration.media.MediaServerCapabilityEnum;
 import com.mqttsnet.thinglinks.video.enumeration.media.VideoMediaServerTypeEnum;
 import com.mqttsnet.thinglinks.video.entity.media.VideoMediaServer;
@@ -43,9 +45,30 @@ public class ZlmMediaNodeServiceImpl implements MediaNodeService {
     private final ZlmRestClient zlmRestClient;
 
     /**
-     * ZLM 支持的全部能力
+     * ZLM 已由当前适配器明确实现的能力。
      */
-    private static final Set<MediaServerCapabilityEnum> CAPABILITIES = EnumSet.allOf(MediaServerCapabilityEnum.class);
+    private static final Set<MediaServerCapabilityEnum> CAPABILITIES = Set.copyOf(EnumSet.of(
+            MediaServerCapabilityEnum.RTP_SERVER,
+            MediaServerCapabilityEnum.CLOSE_RTP_SERVER,
+            MediaServerCapabilityEnum.SSRC_UPDATE,
+            MediaServerCapabilityEnum.RTP_SEND_ACTIVE,
+            MediaServerCapabilityEnum.RTP_SEND_TALK,
+            MediaServerCapabilityEnum.RTP_SEND_PASSIVE,
+            MediaServerCapabilityEnum.STOP_SEND_RTP,
+            MediaServerCapabilityEnum.STREAM_PROXY,
+            MediaServerCapabilityEnum.MEDIA_LIST,
+            MediaServerCapabilityEnum.MEDIA_INFO,
+            MediaServerCapabilityEnum.PLAYBACK_SPEED,
+            MediaServerCapabilityEnum.PLAYBACK_SEEK,
+            MediaServerCapabilityEnum.LOAD_MP4,
+            MediaServerCapabilityEnum.RTP_CHECK_CONTROL,
+            MediaServerCapabilityEnum.SERVER_CONFIG,
+            MediaServerCapabilityEnum.SERVER_RESTART,
+            MediaServerCapabilityEnum.CONNECT_RTP_SERVER,
+            MediaServerCapabilityEnum.LIST_RTP_SERVER,
+            // RECORD_QUERY 不打开：本类只声明已验证可用的能力。
+            MediaServerCapabilityEnum.RECORD_DELETE
+    ));
 
     @Override
     public Set<MediaServerCapabilityEnum> getSupportedCapabilities() {
@@ -215,6 +238,9 @@ public class ZlmMediaNodeServiceImpl implements MediaNodeService {
         );
 
         var result = zlmRestClient.get(mediaServer, "openRtpServer", params);
+        log.info("[ZLM] openRtpServer 请求端口={}, 目标={}:{}, success={}, msg={}, data={}",
+                port, mediaServer.getHost(), mediaServer.getHttpPort(),
+                result.isSuccess(), result.getMsg(), result.getData());
         if (result.isSuccess() && result.getData() != null) {
             return result.getData().getIntValue("port", -1);
         }
@@ -242,6 +268,21 @@ public class ZlmMediaNodeServiceImpl implements MediaNodeService {
     public boolean updateRtpServerSsrc(VideoMediaServer mediaServer, String streamId, String ssrc) {
         var params = Map.<String, Object>of("stream_id", streamId, "ssrc", ssrc);
         var result = zlmRestClient.get(mediaServer, "updateRtpServerSSRC", params);
+        return result.isSuccess();
+    }
+
+    @Override
+    public boolean connectRtpServer(VideoMediaServer mediaServer, String streamId, String dstHost, int dstPort) {
+        var params = Map.<String, Object>of(
+                "stream_id", streamId,
+                "dst_url", dstHost,
+                "dst_port", dstPort
+        );
+        var result = zlmRestClient.get(mediaServer, "connectRtpServer", params);
+        if (!result.isSuccess()) {
+            log.warn("连接RTP服务器失败 streamId={}, dst={}:{}, code={}",
+                    streamId, dstHost, dstPort, result.getCode());
+        }
         return result.isSuccess();
     }
 
@@ -292,19 +333,141 @@ public class ZlmMediaNodeServiceImpl implements MediaNodeService {
         return data != null && !data.isEmpty();
     }
 
+    @Override
+    public MediaSourceState inspectMediaSource(VideoMediaServer mediaServer,
+                                               String app,
+                                               String stream) {
+        if (StrUtil.hasBlank(app, stream)) {
+            throw new IllegalArgumentException("media source app and stream are required");
+        }
+        Map<String, Object> params = Map.of("app", app, "stream", stream);
+        MediaApiResult result = zlmRestClient.get(mediaServer, "getMediaList", params);
+        if (result == null) return MediaSourceState.UNKNOWN;
+        if (result.getCode() == -500) return MediaSourceState.ABSENT;
+        if (!result.isSuccess() || result.getData() == null) return MediaSourceState.UNKNOWN;
+        JSONArray data = result.getData().getJSONArray("data");
+        if (data == null) return MediaSourceState.UNKNOWN;
+        return data.isEmpty() ? MediaSourceState.ABSENT : MediaSourceState.READY;
+    }
+
     // ======================== RTP 推流 ========================
 
     @Override
+    public MediaApiResult startSendRtp(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo) {
+        if (sendRtpInfo.isTcpActive()) {
+            return startSendRtpPassive(mediaServer, sendRtpInfo);
+        }
+        JSONObject params = buildSendRtpParams(sendRtpInfo);
+        params.put("is_udp", sendRtpInfo.isTcp() ? 0 : 1);
+        params.put("dst_url", sendRtpInfo.getHost());
+        params.put("dst_port", sendRtpInfo.getPort());
+        if (!sendRtpInfo.isTcp()) {
+            params.put("udp_rtcp_timeout", sendRtpInfo.isRtcp() ? 1 : 0);
+        }
+        return zlmRestClient.post(mediaServer, "startSendRtp", params);
+    }
+
+    @Override
+    public OneShotRtpStartResult startSendRtpOnce(VideoMediaServer mediaServer,
+                                                  SendRtpInfo sendRtpInfo) {
+        if (sendRtpInfo.isTcpActive()) {
+            return zlmRestClient.postOneShot(mediaServer, "startSendRtpPassive",
+                    buildSendRtpParams(sendRtpInfo));
+        }
+        JSONObject params = buildSendRtpParams(sendRtpInfo);
+        params.put("is_udp", sendRtpInfo.isTcp() ? 0 : 1);
+        params.put("dst_url", sendRtpInfo.getHost());
+        params.put("dst_port", sendRtpInfo.getPort());
+        if (!sendRtpInfo.isTcp()) {
+            params.put("udp_rtcp_timeout", sendRtpInfo.isRtcp() ? 1 : 0);
+        }
+        return zlmRestClient.postOneShot(mediaServer, "startSendRtp", params);
+    }
+
+    @Override
+    public MediaApiResult startSendRtpPassive(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo) {
+        if (!sendRtpInfo.isTcp()) {
+            throw new IllegalArgumentException("仅支持TCP被动RTP推流");
+        }
+        return zlmRestClient.post(mediaServer, "startSendRtpPassive", buildSendRtpParams(sendRtpInfo));
+    }
+
+    @Override
+    public boolean stopSendRtp(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo) {
+        if (sendRtpInfo == null
+                || StrUtil.isBlank(sendRtpInfo.getApp())
+                || StrUtil.isBlank(sendRtpInfo.getStream())
+                || StrUtil.isBlank(sendRtpInfo.getSsrc())) {
+            throw new IllegalArgumentException("停止RTP推流必须提供app、stream和ssrc");
+        }
+        JSONObject params = new JSONObject();
+        params.put("vhost", "__defaultVhost__");
+        params.put("app", sendRtpInfo.getApp());
+        params.put("stream", sendRtpInfo.getStream());
+        params.put("ssrc", sendRtpInfo.getSsrc());
+        return zlmRestClient.post(mediaServer, "stopSendRtp", params).isSuccess();
+    }
+
+    @Override
+    public OutboundSenderState inspectSendRtp(VideoMediaServer mediaServer,
+                                              SendRtpInfo sendRtpInfo) {
+        if (sendRtpInfo == null || StrUtil.hasBlank(
+                sendRtpInfo.getApp(), sendRtpInfo.getStream(), sendRtpInfo.getSsrc())) {
+            throw new IllegalArgumentException("查询RTP推流必须提供app、stream和ssrc");
+        }
+        JSONObject params = new JSONObject();
+        params.put("vhost", "__defaultVhost__");
+        params.put("app", sendRtpInfo.getApp());
+        params.put("stream", sendRtpInfo.getStream());
+        MediaApiResult result = zlmRestClient.get(mediaServer, "listRtpSender", params);
+        if (result == null) {
+            return OutboundSenderState.UNKNOWN;
+        }
+        if (result.getCode() == -500) {
+            return OutboundSenderState.ABSENT;
+        }
+        if (!result.isSuccess() || result.getData() == null) {
+            return OutboundSenderState.UNKNOWN;
+        }
+        var senders = result.getData().getJSONArray("data");
+        if (senders == null) {
+            return OutboundSenderState.ABSENT;
+        }
+        for (int index = 0; index < senders.size(); index++) {
+            if (Objects.equals(sendRtpInfo.getSsrc(), senders.getString(index))) {
+                return OutboundSenderState.ACTIVE;
+            }
+        }
+        return OutboundSenderState.ABSENT;
+    }
+
+    private JSONObject buildSendRtpParams(SendRtpInfo sendRtpInfo) {
+        JSONObject params = new JSONObject();
+        params.put("vhost", "__defaultVhost__");
+        params.put("app", sendRtpInfo.getApp());
+        params.put("stream", sendRtpInfo.getStream());
+        params.put("ssrc", sendRtpInfo.getSsrc());
+        params.put("src_port", sendRtpInfo.getLocalPort());
+        params.put("pt", sendRtpInfo.getPt());
+        params.put("use_ps", sendRtpInfo.isUsePs() ? 1 : 0);
+        params.put("only_audio", sendRtpInfo.isOnlyAudio() ? 1 : 0);
+        return params;
+    }
+
+    @Override
+    @Deprecated(since = "1.0.9")
     public MediaApiResult startSendRtp(VideoMediaServer mediaServer, JSONObject params) {
         return zlmRestClient.post(mediaServer, "startSendRtp", params);
     }
 
     @Override
+    @Deprecated(since = "1.0.9")
     public MediaApiResult startSendRtpPassive(VideoMediaServer mediaServer, JSONObject params) {
         return zlmRestClient.post(mediaServer, "startSendRtpPassive", params);
     }
 
     @Override
+    @Deprecated(since = "1.0.9")
     public boolean stopSendRtp(VideoMediaServer mediaServer, JSONObject params) {
         var result = zlmRestClient.post(mediaServer, "stopSendRtp", params);
         return result.isSuccess();
@@ -341,17 +504,33 @@ public class ZlmMediaNodeServiceImpl implements MediaNodeService {
 
     // ======================== 截图 ========================
 
+    /**
+     * ZLM 不支持「写到指定路径」这种截图语义，请改用 {@link #getSnapshotImage}。
+     *
+     * <p>这个签名是按 ABL 的接口设计的。ZLM 若照抄同一形状，会把 {@code getSnap} 的响应当 JSON 解析
+     * （实际是 JPEG 字节，必然解析失败）而恒返回 null；就算成功，回的也是一个 ZLM 从没写过的路径。
+     * 与其静默返回 null，不如当场说清楚。</p>
+     */
     @Override
     public String getSnapshot(VideoMediaServer mediaServer, String app, String stream,
                               int timeoutSec, String targetPath, String fileName) {
-        var streamUrl = MediaUrlUtils.buildStreamUrl("rtsp", "127.0.0.1", mediaServer.getRtspPort(), app + "/" + stream);
+        throw new UnsupportedOperationException(
+                "ZLM 的 getSnap 内联返回图片，不写入 targetPath，请改用 getSnapshotImage");
+    }
+
+    @Override
+    public Optional<byte[]> getSnapshotImage(VideoMediaServer mediaServer, String app,
+                                             String stream, int timeoutSec) {
+        // 让 ZLM 自己回环拉这一路流来截图：它一定连得上自己，不受对外地址与网络分区影响。
+        var streamUrl = MediaUrlUtils.buildStreamUrl("rtsp", "127.0.0.1",
+                mediaServer.getRtspPort(), app + "/" + stream);
         var params = Map.<String, Object>of(
                 "url", streamUrl,
                 "timeout_sec", timeoutSec,
+                // 不让 ZLM 缓存截图：调用方要的是「此刻」的画面。
                 "expire_sec", 1
         );
-        var result = zlmRestClient.get(mediaServer, "getSnap", params);
-        return result.isSuccess() ? targetPath + "/" + fileName : null;
+        return zlmRestClient.getBinary(mediaServer, "getSnap", params);
     }
 
     // ======================== 回放控制 ========================
@@ -410,12 +589,59 @@ public class ZlmMediaNodeServiceImpl implements MediaNodeService {
         return result.isSuccess();
     }
 
+    /**
+     * 查询录像文件列表。
+     * <p>调用的是查询接口，不能误用 {@code deleteRecordDirectory}：后者会删除整个录像目录。
+     * <p>ZLM 的 {@code period} 只接受单个日期，跨天查询由调用方按天多次调用。
+     * 传了跨天区间时取起始日期，并留一行日志说明只查了这一天。
+     */
     @Override
     public JSONObject queryRecordList(VideoMediaServer mediaServer, String app, String stream,
                                       String startTime, String endTime) {
-        var params = Map.<String, Object>of("app", app, "stream", stream);
-        var result = zlmRestClient.get(mediaServer, "deleteRecordDirectory", params);
+        var params = new java.util.HashMap<String, Object>();
+        params.put("vhost", "__defaultVhost__");
+        params.put("app", app);
+        params.put("stream", stream);
+        String period = toRecordPeriod(startTime);
+        if (StrUtil.isNotBlank(period)) {
+            params.put("period", period);
+            String endPeriod = toRecordPeriod(endTime);
+            if (StrUtil.isNotBlank(endPeriod) && !period.equals(endPeriod)) {
+                log.info("[ZLM录像查询] 只支持按单日查询，本次按起始日期查: app={}, stream={}, period={}, 请求区间={}~{}",
+                        app, stream, period, startTime, endTime);
+            }
+        }
+        var result = zlmRestClient.get(mediaServer, "getMp4RecordFile", params);
         return result.isSuccess() ? result.getData() : null;
+    }
+
+    /** 取日期部分作为 ZLM 的 period；解析不出来返回 null，由调用方决定退化为全量查询。 */
+    private String toRecordPeriod(String time) {
+        if (StrUtil.isBlank(time)) {
+            return null;
+        }
+        String trimmed = time.trim();
+        return trimmed.length() >= 10 ? trimmed.substring(0, 10) : null;
+    }
+
+    @Override
+    public boolean deleteRecordFile(VideoMediaServer mediaServer, String app, String stream, String period) {
+        if (StrUtil.hasBlank(app, stream, period)) {
+            log.warn("[ZLM录像删除] 入参不全，跳过: app={}, stream={}, period={}", app, stream, period);
+            return false;
+        }
+        var params = Map.<String, Object>of(
+                "vhost", "__defaultVhost__",
+                "app", app,
+                "stream", stream,
+                "period", period
+        );
+        var result = zlmRestClient.get(mediaServer, "deleteRecordDirectory", params);
+        if (!result.isSuccess()) {
+            log.warn("[ZLM录像删除] 节点未确认删除: app={}, stream={}, period={}", app, stream, period);
+            return false;
+        }
+        return true;
     }
 
     // ======================== 构建流地址 ========================

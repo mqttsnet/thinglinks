@@ -8,7 +8,7 @@ import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.thinglinks.video.dto.media.stream.StreamInfo;
 import com.mqttsnet.thinglinks.video.entity.device.VideoDevice;
-import com.mqttsnet.thinglinks.video.gb28181.session.StreamInfoService;
+import com.mqttsnet.thinglinks.video.service.stream.StreamInfoService;
 import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.vo.result.stream.ActiveStreamResultVO;
 import com.mqttsnet.thinglinks.video.vo.result.stream.StreamOverviewResultVO;

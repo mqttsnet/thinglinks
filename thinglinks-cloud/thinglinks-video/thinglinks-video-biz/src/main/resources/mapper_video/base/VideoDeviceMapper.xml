@@ -32,11 +32,11 @@
         <result column="keepalive_interval" property="keepaliveInterval"/>
         <result column="keepalive_timeout_count" property="keepaliveTimeoutCount"/>
         <result column="auth_type" property="authType"/>
-        <result column="auth_secret" property="authSecret"/>
+        <result column="auth_secret" property="authSecret" typeHandler="com.mqttsnet.basic.mybatis.typehandler.EncryptTypeHandler"/>
         <result column="media_identification" property="mediaIdentification"/>
         <result column="channel_count" property="channelCount"/>
         <result column="ability" property="ability"/>
-        <result column="protocol_config" property="protocolConfig" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"/>
+        <result column="protocol_config" property="protocolConfig" typeHandler="com.baomidou.mybatisplus.extension.handlers.Fastjson2TypeHandler"/>
         <result column="extend_params" property="extendParams"/>
         <result column="remark" property="remark"/>
         <result column="created_org_id" property="createdOrgId"/>
@@ -57,5 +57,14 @@
         protocol_config, extend_params, remark, created_org_id,
         deleted, created_by, created_time, updated_by, updated_time
     </sql>
+
+    <!-- protocol_config 等复合列必须在事务内基于提交期最新值合并，防止读改写覆盖。 -->
+    <select id="selectOneByDeviceIdentificationForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM video_device
+        WHERE device_identification = #{deviceIdentification}
+          AND deleted = 0
+        FOR UPDATE
+    </select>
 
 </mapper>

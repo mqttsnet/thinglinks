@@ -60,7 +60,7 @@ public class VideoStreamProxyServiceImpl extends SuperServiceImpl<VideoStreamPro
 
     @Override
     public VideoStreamProxySaveVO saveStreamProxy(VideoStreamProxySaveVO saveVO) {
-        log.info("saveStreamProxy saveVO:{}", saveVO);
+        log.info("saveStreamProxy requested");
 
         // 校验参数
         checkSaveVO(saveVO);
@@ -84,7 +84,7 @@ public class VideoStreamProxyServiceImpl extends SuperServiceImpl<VideoStreamPro
 
     @Override
     public VideoStreamProxyUpdateVO updateStreamProxy(VideoStreamProxyUpdateVO updateVO) {
-        log.info("updateStreamProxy updateVO:{}", updateVO);
+        log.info("updateStreamProxy requested");
 
         // 校验参数
         checkUpdateVO(updateVO);
@@ -120,7 +120,8 @@ public class VideoStreamProxyServiceImpl extends SuperServiceImpl<VideoStreamPro
         try {
             removeStreamProxyToZlm(BeanPlusUtil.toBeanIgnoreError(videoStreamProxy, VideoStreamProxyResultVO.class));
         } catch (BizException e) {
-            log.error("deleteStreamProxy removeStreamProxyToZlm error", e);
+            log.error("deleteStreamProxy removeStreamProxyToZlm failed, errorType={}",
+                    e.getClass().getName());
         }
         return superManager.removeById(id);
     }
@@ -154,7 +155,7 @@ public class VideoStreamProxyServiceImpl extends SuperServiceImpl<VideoStreamPro
             List<ZlmMediaServerStreamInfoResultVO> mediaServerStreamInfoList = zlmMediaServerOpenAnyTenantService.getMediaServerStreamInfoList(videoMediaServerResultDTO, videoStreamProxyResultVO.getAppId(), videoStreamProxyResultVO.getStreamIdentification());
             videoStreamProxyResultVO.setZlmMediaServerStreamInfoList(mediaServerStreamInfoList);
         } catch (Exception e) {
-            log.warn("[getPlayUrl] 获取播放地址失败, mediaIdentification={}, error={}", videoStreamProxyResultVO.getMediaIdentification(), e.getMessage());
+            log.warn("[getPlayUrl] 获取播放地址失败, errorType={}", e.getClass().getName());
             videoStreamProxyResultVO.setZlmMediaServerStreamInfoList(Collections.emptyList());
         }
 
@@ -359,8 +360,8 @@ public class VideoStreamProxyServiceImpl extends SuperServiceImpl<VideoStreamPro
             throw BizException.wrap("拉流代理添加到 ZLM 失败，请检查源地址与媒体服务器状态");
         }
         videoStreamProxyResultVO.setStreamKey(streamKey);
-        log.info("[拉流代理] 添加流成功: proxyType={}, dstUrl={}, streamKey={}",
-                videoStreamProxyResultVO.getProxyType(), dstUrl, streamKey);
+        log.info("[拉流代理] 添加流成功: ffmpegMode={}, streamKeyPresent={}",
+                isFfmpeg, StringUtils.isNotBlank(streamKey));
 
         return videoStreamProxyResultVO;
     }
@@ -418,5 +419,3 @@ public class VideoStreamProxyServiceImpl extends SuperServiceImpl<VideoStreamPro
 
 
 }
-
-

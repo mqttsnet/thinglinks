@@ -31,6 +31,7 @@ public class VideoRecordPlanServiceImpl extends SuperServiceImpl<VideoRecordPlan
         return superManager.listActivePlans();
     }
 
+
     @Override
     public void activatePlan(Long planId) {
         VideoRecordPlan plan = superManager.getById(planId);

@@ -12,10 +12,11 @@
         <result column="plan_name" property="planName"/>
         <result column="plan_type" property="planType"/>
         <result column="media_identification" property="mediaIdentification"/>
+        <result column="device_identification" property="deviceIdentification"/>
+        <result column="channel_identification" property="channelIdentification"/>
         <result column="record_format" property="recordFormat"/>
         <result column="segment_duration" property="segmentDuration"/>
         <result column="retention_days" property="retentionDays"/>
-        <result column="storage_path" property="storagePath"/>
         <result column="plan_status" property="planStatus"/>
         <result column="schedule_rule" property="scheduleRule"/>
         <result column="extend_params" property="extendParams"/>
@@ -30,8 +31,10 @@
 
     <!-- 通用查询结果列 -->
     <sql id="Base_Column_List">
-        id, plan_name, plan_type, media_identification, record_format, segment_duration,
-        retention_days, storage_path, plan_status, schedule_rule, extend_params, remark,
+        id, plan_name, plan_type, media_identification,
+        device_identification, channel_identification,
+        record_format, segment_duration,
+        retention_days, plan_status, schedule_rule, extend_params, remark,
         deleted, created_time, created_by, updated_time, updated_by, created_org_id
     </sql>
 

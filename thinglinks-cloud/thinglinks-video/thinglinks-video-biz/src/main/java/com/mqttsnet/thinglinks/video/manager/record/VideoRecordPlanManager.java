@@ -30,4 +30,5 @@ public interface VideoRecordPlanManager extends SuperManager<VideoRecordPlan> {
      * @return 启用状态的 {@link VideoRecordPlan} 列表，若无匹配记录则返回空列表
      */
     List<VideoRecordPlan> listActivePlans();
+
 }

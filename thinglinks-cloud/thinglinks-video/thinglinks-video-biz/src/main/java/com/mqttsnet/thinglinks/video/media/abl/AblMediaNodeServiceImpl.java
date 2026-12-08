@@ -13,6 +13,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
+import com.mqttsnet.thinglinks.video.dto.gb28181.SendRtpInfo;
 import com.mqttsnet.thinglinks.video.enumeration.media.MediaServerCapabilityEnum;
 import com.mqttsnet.thinglinks.video.enumeration.media.VideoMediaServerTypeEnum;
 import com.mqttsnet.thinglinks.video.entity.media.VideoMediaServer;
@@ -44,15 +45,12 @@ public class AblMediaNodeServiceImpl implements MediaNodeService {
     private final AblRestClient ablRestClient;
 
     /**
-     * ABL 支持的能力子集（不支持 SSRC_UPDATE、RTP_SEND_ACTIVE、RTP_SEND_PASSIVE、RTP_SEND_TALK、
-     * MEDIA_INFO、LOAD_MP4、SESSION_MANAGE、SERVER_RESTART、RECORD_DELETE、CONNECT_RTP_SERVER、LIST_RTP_SERVER）
+     * ABL 已由当前适配器明确实现的能力子集。
      */
-    private static final Set<MediaServerCapabilityEnum> CAPABILITIES = EnumSet.of(
+    private static final Set<MediaServerCapabilityEnum> CAPABILITIES = Set.copyOf(EnumSet.of(
         MediaServerCapabilityEnum.RTP_SERVER,
         MediaServerCapabilityEnum.CLOSE_RTP_SERVER,
-        MediaServerCapabilityEnum.STOP_SEND_RTP,
         MediaServerCapabilityEnum.STREAM_PROXY,
-        MediaServerCapabilityEnum.FFMPEG_PROXY,
         MediaServerCapabilityEnum.MEDIA_LIST,
         MediaServerCapabilityEnum.SNAPSHOT,
         MediaServerCapabilityEnum.PLAYBACK_SPEED,
@@ -60,7 +58,7 @@ public class AblMediaNodeServiceImpl implements MediaNodeService {
         MediaServerCapabilityEnum.RTP_CHECK_CONTROL,
         MediaServerCapabilityEnum.SERVER_CONFIG,
         MediaServerCapabilityEnum.RECORD_QUERY
-    );
+    ));
 
     @Override
     public Set<MediaServerCapabilityEnum> getSupportedCapabilities() {
@@ -237,6 +235,11 @@ public class AblMediaNodeServiceImpl implements MediaNodeService {
         return false;
     }
 
+    @Override
+    public boolean connectRtpServer(VideoMediaServer mediaServer, String streamId, String dstHost, int dstPort) {
+        throw new UnsupportedOperationException("ABLMediaServer不支持TCP主动连接");
+    }
+
     // ======================== 流操作 ========================
 
     @Override
@@ -283,19 +286,36 @@ public class AblMediaNodeServiceImpl implements MediaNodeService {
     // ======================== RTP 推流（ABL 不支持） ========================
 
     @Override
+    public MediaApiResult startSendRtp(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo) {
+        throw new UnsupportedOperationException("ABLMediaServer不支持主动RTP推流");
+    }
+
+    @Override
+    public MediaApiResult startSendRtpPassive(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo) {
+        throw new UnsupportedOperationException("ABLMediaServer不支持被动RTP推流");
+    }
+
+    @Override
+    public boolean stopSendRtp(VideoMediaServer mediaServer, SendRtpInfo sendRtpInfo) {
+        throw new UnsupportedOperationException("ABLMediaServer不支持停止RTP推流");
+    }
+
+    @Override
+    @Deprecated(since = "1.0.9")
     public MediaApiResult startSendRtp(VideoMediaServer mediaServer, JSONObject params) {
         throw new UnsupportedOperationException("ABLMediaServer不支持主动RTP推流");
     }
 
     @Override
+    @Deprecated(since = "1.0.9")
     public MediaApiResult startSendRtpPassive(VideoMediaServer mediaServer, JSONObject params) {
         throw new UnsupportedOperationException("ABLMediaServer不支持被动RTP推流");
     }
 
     @Override
+    @Deprecated(since = "1.0.9")
     public boolean stopSendRtp(VideoMediaServer mediaServer, JSONObject params) {
-        var result = ablRestClient.post(mediaServer, "stopSendRtp", params);
-        return result.isSuccess();
+        throw new UnsupportedOperationException("ABLMediaServer不支持停止RTP推流");
     }
 
     // ======================== 拉流代理 ========================
@@ -340,6 +360,15 @@ public class AblMediaNodeServiceImpl implements MediaNodeService {
         );
         var result = ablRestClient.get(mediaServer, "getSnap", params);
         return result.isSuccess() ? targetPath + "/" + fileName : null;
+    }
+
+    /**
+     * ABL 的截图接口是「服务端写到指定路径」，没有内联返回图片的形态。
+     */
+    @Override
+    public Optional<byte[]> getSnapshotImage(VideoMediaServer mediaServer, String app,
+                                             String stream, int timeoutSec) {
+        throw new UnsupportedOperationException("ABL 不支持内联截图，请使用 getSnapshot 的路径写入形态");
     }
 
     // ======================== 回放控制 ========================
@@ -402,6 +431,11 @@ public class AblMediaNodeServiceImpl implements MediaNodeService {
         );
         var result = ablRestClient.get(mediaServer, "queryRecordList", params);
         return result.isSuccess() ? result.getData() : null;
+    }
+
+    @Override
+    public boolean deleteRecordFile(VideoMediaServer mediaServer, String app, String stream, String period) {
+        throw new UnsupportedOperationException("ABLMediaServer不支持删除录像文件");
     }
 
     // ======================== 构建流地址 ========================

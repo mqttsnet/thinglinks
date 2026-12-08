@@ -92,7 +92,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
             ZlmMediaServerStreamInfo mediaInfo = mediaNodeServerService.getMediaInfo(videoMediaServerResultDTO, appId, streamIdentification);
             return Objects.nonNull(mediaInfo);
         } catch (Exception e) {
-            log.error("An error occurred while checking if the stream is ready", e);
+            logSensitiveDownstreamFailure("check stream readiness", e);
             return false;
         }
     }
@@ -102,7 +102,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.closeStreams(videoMediaServerResultDTO, appId, streamIdentification);
         } catch (Exception e) {
-            log.error("An error occurred while closing streams", e);
+            logSensitiveDownstreamFailure("close streams", e);
             return false;
         }
     }
@@ -112,7 +112,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.getFfmpegCmd(videoMediaServerResultDTO);
         } catch (Exception e) {
-            log.error("An error occurred while getting FFmpeg command", e);
+            logSensitiveDownstreamFailure("get FFmpeg command", e);
             return null;
         }
     }
@@ -122,7 +122,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.delFFmpegSource(videoMediaServerResultDTO, streamKey);
         } catch (Exception e) {
-            log.error("An error occurred while deleting FFmpeg source", e);
+            logSensitiveDownstreamFailure("delete FFmpeg source", e);
             return false;
         }
     }
@@ -132,7 +132,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.delStreamProxy(videoMediaServerResultDTO, streamKey);
         } catch (Exception e) {
-            log.error("An error occurred while deleting stream proxy", e);
+            logSensitiveDownstreamFailure("delete stream proxy", e);
             return false;
         }
     }
@@ -152,7 +152,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.startRecord(videoMediaServerResultDTO, appId, streamIdentification, fileFormat, maxSecond);
         } catch (Exception e) {
-            log.error("开始录制异常: appId={}, stream={}", appId, streamIdentification, e);
+            logSensitiveDownstreamFailure("start recording", e);
             return false;
         }
     }
@@ -162,7 +162,7 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.stopRecord(videoMediaServerResultDTO, appId, streamIdentification);
         } catch (Exception e) {
-            log.error("停止录制异常: appId={}, stream={}", appId, streamIdentification, e);
+            logSensitiveDownstreamFailure("stop recording", e);
             return false;
         }
     }
@@ -172,8 +172,12 @@ public class ZlmMediaServerOpenAnyTenantServiceImpl implements ZlmMediaServerOpe
         try {
             return mediaNodeServerService.isRecording(videoMediaServerResultDTO, appId, streamIdentification);
         } catch (Exception e) {
-            log.error("查询录制状态异常: appId={}, stream={}", appId, streamIdentification, e);
+            logSensitiveDownstreamFailure("query recording status", e);
             return false;
         }
+    }
+
+    private static void logSensitiveDownstreamFailure(String operation, Exception failure) {
+        log.error("ZLM {} failed, errorType={}", operation, failure.getClass().getName());
     }
 }

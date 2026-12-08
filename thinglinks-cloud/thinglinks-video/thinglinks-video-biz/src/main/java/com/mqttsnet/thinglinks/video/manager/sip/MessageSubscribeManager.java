@@ -1,7 +1,6 @@
 package com.mqttsnet.thinglinks.video.manager.sip;
 
 import com.mqttsnet.basic.cache.repository.CachePlusOps;
-import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.thinglinks.common.cache.video.sip.MsgSubscribeCacheKeyBuilder;
 import com.mqttsnet.thinglinks.video.dto.gb28181.cache.MsgSubscribeCache;
@@ -23,11 +22,11 @@ public class MessageSubscribeManager {
 
     private final CachePlusOps cachePlusOps;
 
-    public void writePending(String key, String cmdType, String sn, String deviceId) {
+    public void writePending(Long tenantId, String deviceId, String cmdType, String sn) {
         try {
-            CacheKey cacheKey = MsgSubscribeCacheKeyBuilder.build(key);
+            CacheKey cacheKey = MsgSubscribeCacheKeyBuilder.build(tenantId, deviceId, cmdType, sn);
             MsgSubscribeCache cache = MsgSubscribeCache.builder()
-                    .tenantId(ContextUtil.getTenantId())
+                    .tenantId(tenantId)
                     .cmdType(cmdType)
                     .sn(sn)
                     .deviceIdentification(deviceId)
@@ -35,31 +34,35 @@ public class MessageSubscribeManager {
                     .build();
             cachePlusOps.set(cacheKey, cache);
         } catch (Exception e) {
-            log.warn("[MESSAGE 订阅] 写入 Redis PENDING 失败: key={}", key, e);
+            log.warn("[MESSAGE 订阅] 写入 Redis PENDING 失败: tenantId={}, deviceId={}, cmdType={}, sn={}",
+                    tenantId, deviceId, cmdType, sn, e);
         }
     }
 
-    public void writeResult(String key, int code, String msg) {
+    public void writeResult(Long tenantId, String deviceId, String cmdType, String sn,
+                            int code, String msg) {
         try {
-            CacheKey cacheKey = MsgSubscribeCacheKeyBuilder.build(key);
+            CacheKey cacheKey = MsgSubscribeCacheKeyBuilder.build(tenantId, deviceId, cmdType, sn);
             MsgSubscribeCache cache = MsgSubscribeCache.builder()
-                    .tenantId(ContextUtil.getTenantId())
+                    .tenantId(tenantId)
                     .resultCode(code)
                     .resultMsg(msg)
                     .createdAt(System.currentTimeMillis())
                     .build();
             cachePlusOps.set(cacheKey, cache);
         } catch (Exception e) {
-            log.warn("[MESSAGE 订阅] 写入 Redis 结果失败: key={}", key, e);
+            log.warn("[MESSAGE 订阅] 写入 Redis 结果失败: tenantId={}, deviceId={}, cmdType={}, sn={}",
+                    tenantId, deviceId, cmdType, sn, e);
         }
     }
 
-    public void delete(String key) {
+    public void delete(Long tenantId, String deviceId, String cmdType, String sn) {
         try {
-            CacheKey cacheKey = MsgSubscribeCacheKeyBuilder.build(key);
+            CacheKey cacheKey = MsgSubscribeCacheKeyBuilder.build(tenantId, deviceId, cmdType, sn);
             cachePlusOps.del(cacheKey);
         } catch (Exception e) {
-            log.warn("[MESSAGE 订阅] 删除 Redis 失败: key={}", key, e);
+            log.warn("[MESSAGE 订阅] 删除 Redis 失败: tenantId={}, deviceId={}, cmdType={}, sn={}",
+                    tenantId, deviceId, cmdType, sn, e);
         }
     }
 }

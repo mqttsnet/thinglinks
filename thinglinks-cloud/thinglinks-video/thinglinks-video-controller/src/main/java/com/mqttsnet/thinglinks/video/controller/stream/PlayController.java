@@ -1,12 +1,15 @@
 package com.mqttsnet.thinglinks.video.controller.stream;
 
+import com.mqttsnet.basic.annotation.log.WebLog;
+import com.mqttsnet.thinglinks.video.service.stream.SnapshotService;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.thinglinks.video.dto.media.stream.StreamInfo;
 import com.mqttsnet.thinglinks.video.protocol.DeviceAccessProtocol;
-import com.mqttsnet.thinglinks.video.protocol.DeviceAccessProtocolFactory;
-import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
+import com.mqttsnet.thinglinks.video.protocol.DeviceProtocolResolver;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
+import com.mqttsnet.thinglinks.video.controller.device.VideoDeviceAccessGuard;
 import com.mqttsnet.thinglinks.video.vo.result.stream.PlayResultVO;
 import com.mqttsnet.thinglinks.video.vo.save.stream.PlaySaveVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,19 +49,10 @@ import java.util.Optional;
 @Tag(name = "实时视频播放")
 public class PlayController {
 
-    private final DeviceAccessProtocolFactory deviceAccessProtocolFactory;
-    private final VideoDeviceService videoDeviceService;
+    private final DeviceProtocolResolver deviceProtocolResolver;
 
-    /**
-     * 按设备 accessProtocol 字段路由到对应协议实现，业务层无需关心 GB28181 / RTSP / ONVIF 差异。
-     */
-    private DeviceAccessProtocol resolveProtocol(String deviceIdentification) {
-        VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
-        if (device == null) {
-            throw BizException.wrap("设备不存在: " + deviceIdentification);
-        }
-        return deviceAccessProtocolFactory.getProtocol(device.getAccessProtocol());
-    }
+    private final VideoDeviceAccessGuard videoDeviceAccessGuard;
+    private final SnapshotService snapshotService;
 
     /**
      * 发起实时点播
@@ -72,7 +66,7 @@ public class PlayController {
     public R<PlayResultVO> play(@Valid @RequestBody PlaySaveVO saveVO) {
         log.info("发起实时点播: deviceIdentification={}, channelIdentification={}",
                 saveVO.getDeviceIdentification(), saveVO.getChannelIdentification());
-        DeviceAccessProtocol protocol = resolveProtocol(saveVO.getDeviceIdentification());
+        DeviceAccessProtocol protocol = deviceProtocolResolver.resolve(requireAccessible(saveVO.getDeviceIdentification()));
         StreamInfo streamInfo = protocol.startRealPlay(saveVO.getDeviceIdentification(), saveVO.getChannelIdentification());
         return R.success(convertToResultVO(streamInfo));
     }
@@ -91,7 +85,7 @@ public class PlayController {
             @Parameter(description = "设备编号", required = true) @RequestParam String deviceIdentification,
             @Parameter(description = "通道编号", required = true) @RequestParam String channelIdentification) {
         log.info("停止播放: deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
-        DeviceAccessProtocol protocol = resolveProtocol(deviceIdentification);
+        DeviceAccessProtocol protocol = deviceProtocolResolver.resolve(requireAccessible(deviceIdentification));
         protocol.stopRealPlay(deviceIdentification, channelIdentification);
         return R.success(true);
     }
@@ -109,7 +103,7 @@ public class PlayController {
     public R<PlayResultVO> getStreamInfo(
             @Parameter(description = "设备编号", required = true) @RequestParam String deviceIdentification,
             @Parameter(description = "通道编号", required = true) @RequestParam String channelIdentification) {
-        DeviceAccessProtocol protocol = resolveProtocol(deviceIdentification);
+        DeviceAccessProtocol protocol = deviceProtocolResolver.resolve(requireAccessible(deviceIdentification));
         Optional<StreamInfo> streamInfo = protocol.getStreamInfo(deviceIdentification, channelIdentification);
         return streamInfo.map(info -> R.success(convertToResultVO(info)))
                 .orElse(R.success(null));
@@ -121,13 +115,14 @@ public class PlayController {
     private PlayResultVO convertToResultVO(StreamInfo streamInfo) {
         return PlayResultVO.builder()
                 .deviceIdentification(streamInfo.getDeviceIdentification())
-                .channelIdentification(streamInfo.getStream())
+                .channelIdentification(streamInfo.getChannelIdentification())
                 .app(streamInfo.getApp())
                 .stream(streamInfo.getStream())
                 .mediaServerIp(streamInfo.getHost())
                 .flv(streamInfo.getFlv())
                 .httpsFlv(streamInfo.getHttps_flv())
                 .wsFlv(streamInfo.getWs_flv())
+                .wssFlv(streamInfo.getWss_flv())
                 .hls(streamInfo.getHls())
                 .httpsHls(streamInfo.getHttps_hls())
                 .rtmp(streamInfo.getRtmp())
@@ -138,5 +133,35 @@ public class PlayController {
                 .rtcs(streamInfo.getRtcs())
                 .callId(streamInfo.getCallId())
                 .build();
+    }
+    /**
+     * 控制类接口的统一闸门：先确认这台设备在当前登录人的数据范围内。
+     *
+     * @param deviceIdentification 设备国标编号
+     * @return 当前登录人可见的设备
+     */
+    private VideoDeviceResultVO requireAccessible(String deviceIdentification) {
+        return videoDeviceAccessGuard.requireAccessible(deviceIdentification);
+    }
+
+    /**
+     * 通道截图。
+     *
+     * <p>只对正在推的流截图，不做按需拉流：那会把一次截图变成一次完整点播，
+     * 代价与副作用都不透明。流不在推时直接报错。</p>
+     */
+    @GetMapping(value = "/snapshot", produces = MediaType.IMAGE_JPEG_VALUE)
+    @WebLog(value = "通道截图", response = false)
+    @Operation(summary = "通道截图", description = "取该通道当前画面的截图，要求该通道正在推流")
+    public ResponseEntity<byte[]> snapshot(
+        @Parameter(description = "设备国标编号", required = true) @RequestParam String deviceIdentification,
+        @Parameter(description = "通道国标编号", required = true) @RequestParam String channelIdentification) {
+        // 走一遍准入闸门：不能因为「只是取张图」就绕开设备可达性与数据范围校验
+        VideoDeviceResultVO device = requireAccessible(deviceIdentification);
+        byte[] image = snapshotService.snapshot(
+                device.getDeviceIdentification(), channelIdentification);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_JPEG)
+                .body(image);
     }
 }

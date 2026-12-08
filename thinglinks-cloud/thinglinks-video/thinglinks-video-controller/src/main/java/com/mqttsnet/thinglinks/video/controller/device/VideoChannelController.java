@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.video.controller.device;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mqttsnet.basic.base.controller.SuperController;
 import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
@@ -45,5 +46,13 @@ public class VideoChannelController extends SuperController<VideoChannelService,
         QueryWrap<VideoChannel> queryWrap = super.handlerWrapper(model, params);
         DataScopeHelper.startDataScope("video_channel");
         return queryWrap;
+    }
+
+    @Override
+    public void handlerResult(IPage<VideoChannelResultVO> page) {
+        if (page != null) {
+            superService.enrichAccessProtocols(page.getRecords());
+        }
+        super.handlerResult(page);
     }
 }

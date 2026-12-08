@@ -1,5 +1,7 @@
 package com.mqttsnet.thinglinks.video.service.record;
 
+import com.mqttsnet.thinglinks.video.record.common.RecordScheduleResult;
+
 /**
  * 录像计划调度服务。
  * <p>
@@ -24,5 +26,5 @@ public interface VideoRecordPlanScheduleService {
      *
      * @param tenantId 租户ID
      */
-    void executeSchedule(Long tenantId);
+    RecordScheduleResult executeSchedule(Long tenantId);
 }

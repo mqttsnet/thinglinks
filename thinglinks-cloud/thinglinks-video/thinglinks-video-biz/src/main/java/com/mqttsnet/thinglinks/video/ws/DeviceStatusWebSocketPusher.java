@@ -10,6 +10,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,9 @@ import java.util.Optional;
  * 设备状态 WebSocket 推送器。
  * <p>
  * 监听 DeviceInfoOnlineEvent / DeviceInfoOfflineEvent → 推送到前端。
+ * <p>
+ * 通道状态、拉流代理与推流清单不走这里：它们由 {@code DeviceStatusWebSocketHandler}
+ * 的定时快照统一下发，不必为每类资源单独铺一套事件。
  *
  * @author mqttsnet
  * @version 1.0.0
@@ -28,7 +32,10 @@ import java.util.Optional;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DeviceStatusWebSocketPusher {
+
+    private final VideoWebSocketSessionHolder sessionHolder;
 
     @EventListener
     public void onDeviceOnline(DeviceInfoOnlineEvent event) {
@@ -57,7 +64,7 @@ public class DeviceStatusWebSocketPusher {
                 .build();
 
         String tenantId = String.valueOf(tid);
-        VideoWebSocketSessionHolder.pushDeviceStatus(tenantId, msg);
+        sessionHolder.pushDeviceStatus(tenantId, msg);
         log.debug("[WS-设备状态] 推送: tenantId={}, type={}, device={}", tenantId, type, device.getDeviceIdentification());
     }
 

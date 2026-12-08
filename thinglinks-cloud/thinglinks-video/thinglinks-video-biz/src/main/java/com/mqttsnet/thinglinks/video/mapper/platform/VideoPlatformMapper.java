@@ -4,6 +4,7 @@ import com.mqttsnet.basic.base.mapper.SuperMapper;
 import com.mqttsnet.thinglinks.video.entity.platform.VideoPlatform;
 import org.springframework.stereotype.Repository;
 
+
 /**
  * Description:
  * 级联平台 Mapper 接口。
@@ -14,4 +15,5 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface VideoPlatformMapper extends SuperMapper<VideoPlatform> {
+
 }

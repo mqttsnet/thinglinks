@@ -31,6 +31,7 @@ import java.util.Optional;
 public class Jt1078ConnectionManager {
 
     private final CachePlusOps cachePlusOps;
+    private final VideoInstanceIdentity instanceIdentity;
 
     public void online(Jt1078ConnectionInfo connectionInfo) {
         try {
@@ -42,6 +43,8 @@ public class Jt1078ConnectionManager {
                     .ip(connectionInfo.ip())
                     .port(connectionInfo.port())
                     .loginTime(connectionInfo.loginTime())
+                    // 记下持有者：别的副本靠它区分「设备真离线」与「连在别处」
+                    .instanceId(instanceIdentity.nodeId())
                     .build();
             cachePlusOps.hSet(fieldKey, cache);
             log.info("[JT1078] 终端上线: simNumber={}, plateNumber={}, ip={}:{}",
@@ -60,6 +63,18 @@ public class Jt1078ConnectionManager {
         } catch (Exception e) {
             log.error("[JT1078] 终端下线删除Redis失败: simNumber={}", simNumber, e);
         }
+    }
+
+    /**
+     * 心跳续期：把已有登记原样写回，刷新这条连接的生存时间。
+     *
+     * <p>登记项带 2 小时 TTL，而车载终端挂着不动几小时是常态。不续期的话，
+     * 连接明明还在，起播却会因为登记过期而被判成「终端不在线」。
+     *
+     * @param simNumber 终端手机号
+     */
+    public void refresh(String simNumber) {
+        getConnection(simNumber).ifPresent(this::online);
     }
 
     public Optional<Jt1078ConnectionInfo> getConnection(String simNumber) {
@@ -116,7 +131,8 @@ public class Jt1078ConnectionManager {
                 cache.getChannelCount(),
                 cache.getIp(),
                 cache.getPort(),
-                cache.getLoginTime()
+                cache.getLoginTime(),
+                cache.getInstanceId()
         );
     }
 }

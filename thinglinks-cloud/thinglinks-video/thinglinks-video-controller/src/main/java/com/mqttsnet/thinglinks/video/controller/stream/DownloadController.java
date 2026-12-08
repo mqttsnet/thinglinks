@@ -84,7 +84,7 @@ public class DownloadController {
     private PlaybackResultVO convertToResultVO(StreamInfo streamInfo) {
         return PlaybackResultVO.builder()
                 .deviceIdentification(streamInfo.getDeviceIdentification())
-                .channelIdentification(streamInfo.getStream())
+                .channelIdentification(streamInfo.getChannelIdentification())
                 .app(streamInfo.getApp())
                 .stream(streamInfo.getStream())
                 .mediaServerIp(streamInfo.getHost())
@@ -93,6 +93,7 @@ public class DownloadController {
                 .flv(streamInfo.getFlv())
                 .httpsFlv(streamInfo.getHttps_flv())
                 .wsFlv(streamInfo.getWs_flv())
+                .wssFlv(streamInfo.getWss_flv())
                 .hls(streamInfo.getHls())
                 .httpsHls(streamInfo.getHttps_hls())
                 .rtmp(streamInfo.getRtmp())

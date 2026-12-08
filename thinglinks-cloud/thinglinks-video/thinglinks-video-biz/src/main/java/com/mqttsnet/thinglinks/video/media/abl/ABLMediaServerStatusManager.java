@@ -1,14 +1,16 @@
 package com.mqttsnet.thinglinks.video.media.abl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import cn.hutool.core.collection.CollUtil;
 import com.mqttsnet.basic.context.ContextUtil;
-import com.mqttsnet.thinglinks.video.cache.CacheSuperAbstract;
 import com.mqttsnet.thinglinks.video.dto.media.VideoMediaServerResultDTO;
 import com.mqttsnet.thinglinks.video.enumeration.media.VideoMediaServerTypeEnum;
 import com.mqttsnet.thinglinks.video.entity.media.VideoMediaServer;
-import com.mqttsnet.thinglinks.video.manager.media.VideoMediaServerManager;
+import com.mqttsnet.thinglinks.video.media.common.MediaHeartbeatExecutionException;
+import com.mqttsnet.thinglinks.video.media.common.MediaHeartbeatResult;
 import com.mqttsnet.thinglinks.video.media.common.MediaNodeServiceFactory;
 import com.mqttsnet.thinglinks.video.media.server.event.publisher.MediaEventPublisher;
 import com.mqttsnet.thinglinks.video.vo.result.media.VideoMediaServerMetricsResultVO;
@@ -18,6 +20,7 @@ import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 /**
@@ -37,11 +40,10 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @DS(DsConstant.BASE_TENANT)
-public class ABLMediaServerStatusManager extends CacheSuperAbstract {
+public class ABLMediaServerStatusManager {
 
     private final String mediaServerType = VideoMediaServerTypeEnum.ABL.getValue();
     private final VideoMediaServerService videoMediaServerService;
-    private final VideoMediaServerManager videoMediaServerManager;
     private final MediaEventPublisher eventPublisher;
     private final MediaNodeServiceFactory mediaNodeServiceFactory;
 
@@ -50,43 +52,88 @@ public class ABLMediaServerStatusManager extends CacheSuperAbstract {
      *
      * @param tenantId 租户ID
      */
-    public void executeForTenant(Long tenantId) {
+    public MediaHeartbeatResult executeForTenant(Long tenantId) {
+        requirePositive(tenantId, "tenantId");
+        Map<String, String> originalContext = new HashMap<>(ContextUtil.getLocalMap());
+        Map<String, String> originalMdc = MDC.getCopyOfContextMap();
         try {
+            ContextUtil.remove();
+            MDC.clear();
             ContextUtil.setTenantId(tenantId);
-            executeMediaServerCacheRefresh(String.valueOf(tenantId));
-        } catch (Exception e) {
-            log.warn("[ABL-心跳检测] 租户ID: {} ,执行缓存刷新异常", tenantId, e);
+            MDC.put(com.mqttsnet.basic.context.ContextConstants.TENANT_ID_HEADER,
+                    String.valueOf(tenantId));
+            return executeMediaServerCacheRefresh(String.valueOf(tenantId));
+        } finally {
+            ContextUtil.remove();
+            if (!originalContext.isEmpty()) {
+                ContextUtil.setLocalMap(new HashMap<>(originalContext));
+            }
+            if (originalMdc == null) {
+                MDC.clear();
+            } else {
+                MDC.setContextMap(new HashMap<>(originalMdc));
+            }
         }
     }
 
-    private void executeMediaServerCacheRefresh(String tenantId) {
+    private MediaHeartbeatResult executeMediaServerCacheRefresh(String tenantId) {
         VideoMediaServerPageQuery query = new VideoMediaServerPageQuery()
                 .setType(mediaServerType);
         List<VideoMediaServerResultDTO> serverList = videoMediaServerService.getVideoMediaServerResultDTOList(query);
 
         if (CollUtil.isEmpty(serverList)) {
             log.debug("[ABL-心跳检测] tenantId: {} ,未找到ABL媒体服务器", tenantId);
-            return;
+            return MediaHeartbeatResult.empty();
         }
 
-        // 每次心跳都对每个节点做真实探测——cache 不再决定走不走业务，仅作为最近心跳快照（业务侧可读）
-        serverList.forEach(this::heartbeatOne);
+        // 每次心跳都对每个节点做真实探测
+        int succeeded = 0;
+        int failed = 0;
+        RuntimeException firstFailure = null;
+        for (VideoMediaServerResultDTO server : serverList) {
+            try {
+                heartbeatOne(server);
+                succeeded++;
+            } catch (RuntimeException nodeFailure) {
+                failed++;
+                if (firstFailure == null) {
+                    firstFailure = nodeFailure;
+                }
+                log.warn("[ABL-心跳检测] 单节点处理失败: mediaIdentification={}, errorType={}",
+                        server == null ? null : server.getMediaIdentification(),
+                        nodeFailure.getClass().getSimpleName());
+            }
+        }
+        MediaHeartbeatResult result = new MediaHeartbeatResult(succeeded + failed, succeeded, failed);
+        if (failed > 0) {
+            throw new MediaHeartbeatExecutionException(
+                    "ABL media heartbeat failed for " + failed + " node(s)",
+                    result,
+                    firstFailure);
+        }
+        return result;
+    }
+
+    private static void requirePositive(Long value, String name) {
+        if (value == null || value <= 0L) {
+            throw new IllegalArgumentException(name + " must be positive");
+        }
     }
 
     /**
-     * 单节点心跳：探测 → 落库（幂等）→ 状态翻转才发事件 → 顺手刷新 cache。
+     * 单节点心跳：探测 → 落库（幂等）→ 真正翻转了才发事件。
      */
     private void heartbeatOne(VideoMediaServerResultDTO server) {
         String mediaId = server.getMediaIdentification();
-        boolean wasOnline = Boolean.TRUE.equals(server.getOnlineStatus());
         VideoMediaServerMetricsResultVO metrics = probeMetrics(server);
         boolean reachable = metrics != null;
 
         if (reachable) {
             log.info("[ABL-心跳成功] ID={}, 地址={}:{}", mediaId, server.getHost(), server.getHttpPort());
             server.setOnlineStatus(true);
-            // 直接落库（幂等）
-            videoMediaServerService.serverOnline(server);
+            // 直接落库（幂等）；翻转与否以真正写到的行为准，不看 server 里那份快照——
+            // 心跳任务不止一个调度入口（单类型心跳与 refreshAll），并发进来时两边的快照可能都是"离线"。
+            boolean flippedToOnline = videoMediaServerService.serverOnline(server);
             // 顺手把指标也写一次
             try {
                 videoMediaServerService.updateServerMetrics(mediaId,
@@ -95,34 +142,31 @@ public class ABLMediaServerStatusManager extends CacheSuperAbstract {
             } catch (Exception e) {
                 log.debug("[ABL-指标更新] 失败（忽略）: mediaId={}, error={}", mediaId, e.getMessage());
             }
-            if (!wasOnline) {
+            if (flippedToOnline) {
                 log.info("[ABL-状态翻转] OFFLINE → ONLINE: ID={}", mediaId);
                 eventPublisher.mediaServerOnlineEventPublish(server);
             }
-            videoMediaServerManager.putOnlineHookCache(mediaServerType, mediaId, server);
         } else {
             log.warn("[ABL-心跳失败] ID={}, 地址={}:{}", mediaId, server.getHost(), server.getHttpPort());
             server.setOnlineStatus(false);
-            videoMediaServerService.serverOffline(server);
-            if (wasOnline) {
+            if (videoMediaServerService.serverOffline(server)) {
                 log.warn("[ABL-状态翻转] ONLINE → OFFLINE: ID={}", mediaId);
                 eventPublisher.mediaServerOfflineEventPublish(server);
             }
-            videoMediaServerManager.removeOnlineHookCache(mediaServerType, mediaId);
         }
     }
 
     /**
-     * 探测 ABL 服务器指标；不可达或返回异常都返回 null（由调用方判定离线）。
+     * 探测 ABL 服务器指标；不可达或失败响应返回 null（由调用方判定离线）。
+     * 客户端契约之外的处理异常继续向上抛出，由组织级聚合记录失败。
      */
     private VideoMediaServerMetricsResultVO probeMetrics(VideoMediaServerResultDTO server) {
-        try {
-            VideoMediaServer entity = toEntity(server);
-            return mediaNodeServiceFactory.getService(entity).getServerMetrics(entity);
-        } catch (Exception e) {
-            log.warn("[ABL-探测异常] ID={}, error={}", server.getMediaIdentification(), e.getMessage());
+        VideoMediaServer entity = toEntity(server);
+        var mediaNodeService = mediaNodeServiceFactory.getService(entity);
+        if (!mediaNodeService.checkServerOnline(entity)) {
             return null;
         }
+        return mediaNodeService.getServerMetrics(entity);
     }
 
     private void collectAndUpdateMetrics(VideoMediaServerResultDTO server) {

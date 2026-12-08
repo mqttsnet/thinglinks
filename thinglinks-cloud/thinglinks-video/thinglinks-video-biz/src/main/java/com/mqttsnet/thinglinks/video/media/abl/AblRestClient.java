@@ -77,7 +77,7 @@ public class AblRestClient implements MediaRestClient {
      */
     private UriComponentsBuilder buildUrlWithSecret(VideoMediaServer mediaServer, String api) {
         var url = buildUrl(mediaServer, api);
-        var builder = UriComponentsBuilder.fromHttpUrl(url);
+        var builder = UriComponentsBuilder.fromUriString(url);
         if (StrUtil.isNotBlank(mediaServer.getSecret())) {
             builder.queryParam("secret", mediaServer.getSecret());
         }

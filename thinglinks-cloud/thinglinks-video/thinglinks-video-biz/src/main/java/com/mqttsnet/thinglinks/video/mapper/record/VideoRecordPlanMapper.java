@@ -1,8 +1,12 @@
 package com.mqttsnet.thinglinks.video.mapper.record;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.mqttsnet.basic.base.mapper.SuperMapper;
 import com.mqttsnet.thinglinks.video.entity.record.VideoRecordPlan;
+import org.apache.ibatis.annotations.Select;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 /**
  * Description:
@@ -14,4 +18,5 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface VideoRecordPlanMapper extends SuperMapper<VideoRecordPlan> {
+
 }
