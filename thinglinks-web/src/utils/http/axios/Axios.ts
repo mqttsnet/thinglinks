@@ -222,6 +222,11 @@ export class VAxios {
     if (config.cancelToken) {
       conf.cancelToken = config.cancelToken;
     }
+    // AbortSignal is a native host object. cloneDeep turns it into a plain object, which makes
+    // Axios fail before transport when it calls signal.addEventListener.
+    if (config.signal) {
+      conf.signal = config.signal;
+    }
 
     const transform = this.getTransform();
 

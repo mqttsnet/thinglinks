@@ -5,7 +5,13 @@
         <template #tab>
           <div class="flex items-center">
             <span>{{ item.appName }}</span>
+            <EditOutlined
+              v-hasAnyPermission="[permCode.editApp]"
+              style="margin: 0; margin-left: 12px"
+              @click.stop="handleEditApp(item)"
+            />
             <DeleteOutlined
+              v-hasAnyPermission="[permCode.deleteApp]"
               style="margin: 0; margin-left: 12px"
               @click.stop="handleDeleteApp(item)"
             />
@@ -114,7 +120,7 @@
 </template>
 <script lang="ts">
   import { Empty, TabPane, Tabs } from 'ant-design-vue';
-  import { DeleteOutlined } from '@ant-design/icons-vue';
+  import { DeleteOutlined, EditOutlined } from '@ant-design/icons-vue';
   import { defineComponent, onMounted, ref } from 'vue';
   import { useTabs } from '/@/hooks/web/useTabs';
   import { useI18n } from '/@/hooks/web/useI18n';
@@ -127,8 +133,10 @@
   import EditModal from './Edit.vue';
   import { useLoading } from '/@/components/Loading';
   import { PermCode } from '/@/enums/perm';
+  import { ActionEnum } from '/@/enums/commonEnum';
   import { query, remove } from '/@/api/devOperation/sop/sopDocApp';
   import { SopDocInfoResultVO } from '/@/api/devOperation/sop/model/sopDocInfoModel';
+  import { SopDocAppResultVO } from '/@/api/devOperation/sop/model/sopDocAppModel';
 
   export default defineComponent({
     // 若需要开启页面缓存，请将此参数跟菜单名保持一致
@@ -142,6 +150,7 @@
       TabPane,
       Tabs,
       DeleteOutlined,
+      EditOutlined,
     },
     setup() {
       const { refreshPage } = useTabs();
@@ -288,9 +297,9 @@
         const length = tabsData.value.length;
         if (length > 0) {
           let targetId;
-          for (const id of tabsData.value) {
-            if (id === appId) {
-              targetId = id;
+          for (const app of tabsData.value) {
+            if (app.id === appId) {
+              targetId = app.id;
               break;
             }
           }
@@ -393,7 +402,13 @@
       };
 
       function handleAddApp() {
-        openModal(true, {});
+        openModal(true, { type: ActionEnum.ADD });
+      }
+
+      // 修改应用绑定的 Torna token：应用名称由后端从 Torna 回填，所以弹窗里只让改 token。
+      // 把当前应用列表一并传进去，弹窗才能判断新 token 是否已经被别的应用占用。
+      function handleEditApp(record: SopDocAppResultVO) {
+        openModal(true, { type: ActionEnum.EDIT, record, apps: tabsData.value });
       }
 
       function handleAddSuccess(appId: string) {
@@ -421,6 +436,7 @@
         permCode,
         handleSyncAppDoc,
         handleAddApp,
+        handleEditApp,
         handleClick,
         handlePublishOrOffline,
         handleFolderOffline,

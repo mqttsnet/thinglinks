@@ -237,4 +237,7 @@ export default {
   },
   editHint:
     '基本情報と有効時間帯を設定し、保存後に詳細ページでトリガー条件と実行アクションを編成します',
+  enterEdit: '編集',
+  exitEdit: '編集を終了',
+  exitEditConfirm: '編集を終了すると未保存の変更は破棄されます。よろしいですか？',
 };

@@ -10,17 +10,16 @@ import {
 // 404 on a page
 export const PAGE_NOT_FOUND_ROUTE: AppRouteRecordRaw = {
   path: '/:path(.*)*',
-  name: PAGE_NOT_FOUND_NAME,
+  name: 'PageNotFoundLayout',
   component: LAYOUT,
   meta: {
     title: 'ErrorPage',
     hideBreadcrumb: true,
     hideMenu: true,
   },
-  // TODO vue-router@4.5.0不支持父子name相同
   children: [
     {
-      path: '/:path(.*)*',
+      path: '',
       name: PAGE_NOT_FOUND_NAME,
       component: EXCEPTION_COMPONENT,
       meta: {

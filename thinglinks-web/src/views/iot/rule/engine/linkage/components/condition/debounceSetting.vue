@@ -1,5 +1,20 @@
 <template>
   <span class="detail-title-info">
+    <a-tooltip :title="t('iot.link.engine.executionLog.triggerModeTip')">
+      <a-radio-group
+        :disabled="disabled"
+        size="small"
+        v-model:value="triggerMode"
+        button-style="solid"
+      >
+        <a-radio-button value="LEVEL">{{
+          t('iot.link.engine.executionLog.triggerModeLevel')
+        }}</a-radio-button>
+        <a-radio-button value="EDGE">{{
+          t('iot.link.engine.executionLog.triggerModeEdge')
+        }}</a-radio-button>
+      </a-radio-group>
+    </a-tooltip>
     <a-switch
       :disabled="disabled"
       class="mr8"
@@ -59,14 +74,25 @@
       type: Number,
       default: 1,
     },
+    // LEVEL=成立即触发（历史行为），EDGE=只在「不成立→成立」那一次触发
+    triggerMode: {
+      type: String,
+      default: 'LEVEL',
+    },
   });
 
-  const emits = defineEmits(['update:antiShake', 'update:frequency', 'update:occurrenceRadio']);
+  const emits = defineEmits([
+    'update:antiShake',
+    'update:frequency',
+    'update:occurrenceRadio',
+    'update:triggerMode',
+  ]);
 
   const disabled = ref(props.disabled);
   const antiShake = ref(props.antiShake);
   const frequency = reactive(props.frequency);
   const occurrenceRadio = ref(props.occurrenceRadio);
+  const triggerMode = ref(props.triggerMode);
 
   watch(
     () => props.disabled,
@@ -96,6 +122,17 @@
 
   watch(occurrenceRadio, (val: number) => {
     emits('update:occurrenceRadio', val);
+  });
+
+  watch(
+    () => props.triggerMode,
+    (val: string) => {
+      triggerMode.value = val;
+    },
+  );
+
+  watch(triggerMode, (val: string) => {
+    emits('update:triggerMode', val);
   });
 </script>
 

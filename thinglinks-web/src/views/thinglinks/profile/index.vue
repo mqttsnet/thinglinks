@@ -24,6 +24,7 @@
   import SecureSetting from './SecureSetting.vue';
   import AccountBind from './AccountBind.vue';
   import MsgNotify from './MsgNotify.vue';
+  import McpCredential from './McpCredential.vue';
 
   export default defineComponent({
     components: {
@@ -35,6 +36,7 @@
       AccountBind,
       MsgNotify,
       LoginLog,
+      McpCredential,
     },
     setup() {
       return {

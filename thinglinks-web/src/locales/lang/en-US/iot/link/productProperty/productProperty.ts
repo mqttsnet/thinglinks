@@ -14,7 +14,7 @@ export default {
   required: 'Required',
   step: 'Step',
   unit: 'Unit',
-  unitHelp: 'e.g. °C / kg / Mbps',
+  unitHelp: 'Pick or type a unit; leave empty if none',
   enumlistHelp: 'Comma-separated enum values, e.g. RED,GREEN,BLUE. Leave empty for no restriction.',
   maxGreaterThanMin: 'Max must be greater than min',
   validator: {
@@ -27,6 +27,7 @@ export default {
     outOfRange: 'Value must be within [{min}, {max}]',
   },
   help: {
+    unit: 'Leave empty when there is no unit. A made-up unit breaks alarm threshold validation.',
     int: 'Integer, range [{min}, {max}]. Optional min/max to narrow business range.',
     decimal: 'Decimal (floating-point). Optional min/max/step to narrow range.',
     string: 'String, max {max} bytes (underlying time-series storage cap). Optional enumlist for fixed values.',

@@ -20,7 +20,6 @@ import { setupStore } from '/@/store';
 import { setupGlobDirectives } from '/@/directives';
 import { setupI18n } from '/@/locales/setupI18n';
 import { registerThirdComp } from '/@/settings/registerThirdComp';
-import vuetify from './plugins/vuetify';
 
 import Antd, { Card, Typography } from 'ant-design-vue';
 import 'ant-design-vue/dist/antd.css';
@@ -82,7 +81,6 @@ async function bootstrap() {
 
   // https://next.router.vuejs.org/api/#isready
   // await router.isReady();
-  app.use(vuetify);
 
   const dictStore = useDictStoreWithOut();
   // dictStore.registerDictTypes([DictEnum.ACCESS_MODE, DictEnum.EDUCATION]);

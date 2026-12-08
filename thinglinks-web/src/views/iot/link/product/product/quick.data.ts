@@ -1,4 +1,10 @@
 import { FormSchema } from '/@/components/Table';
+import {
+  ENUM_DATATYPES,
+  isNumericDatatype,
+  LENGTH_DATATYPES,
+  unitInputProps,
+} from '/@/enums/link/thingModel';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { DictEnum, FileBizTypeEnum } from '/@/enums/commonEnum';
 import { dictComponentProps } from '/@/utils/thinglinks/common';
@@ -268,7 +274,7 @@ export const getPropertyFormSchema = (): FormSchema[] => {
       field: 'enumlist',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['string'].includes(values.datatype),
+      ifShow: ({ values }) => LENGTH_DATATYPES.includes(values.datatype),
       dynamicRules: ({ values }) => {
         return values.datatype === 'string' ? [{ required: true }] : [];
       },
@@ -281,7 +287,7 @@ export const getPropertyFormSchema = (): FormSchema[] => {
       field: 'min',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       dynamicRules: ({ values }) => {
         return ['int', 'decimal'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -294,7 +300,7 @@ export const getPropertyFormSchema = (): FormSchema[] => {
       field: 'max',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       dynamicRules: ({ values }) => {
         return ['int', 'decimal'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -307,7 +313,7 @@ export const getPropertyFormSchema = (): FormSchema[] => {
       field: 'maxlength',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['string', 'DateTime'].includes(values.datatype),
+      ifShow: ({ values }) => LENGTH_DATATYPES.includes(values.datatype),
       dynamicRules: ({ values }) => {
         return ['string', 'DateTime'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -346,7 +352,8 @@ export const getPropertyFormSchema = (): FormSchema[] => {
       label: t('iot.link.productProperty.productProperty.step'),
       field: 'step',
       component: 'Input',
-      required: true,
+      // 步长只对数值有意义，且是选填
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       colProps: { span: 8 },
       componentProps: {
         placeholder: t('common.inputText') + t('iot.link.productProperty.productProperty.step'),
@@ -355,10 +362,14 @@ export const getPropertyFormSchema = (): FormSchema[] => {
     {
       label: t('iot.link.productProperty.productProperty.unit'),
       field: 'unit',
-      component: 'Input',
-      required: true,
+      component: 'AutoComplete',
+      // 只有数值才有单位语义。原先必填且无条件，任何数据类型都被逼着填，
+      // 于是产生了「字符串属性有单位」「布尔属性有量程」这类脏数据
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
+
       colProps: { span: 8 },
       componentProps: {
+        ...unitInputProps(),
         placeholder: t('common.inputText') + t('iot.link.productProperty.productProperty.unit'),
       },
     },
@@ -488,7 +499,8 @@ export const getRequestFormSchema = (): FormSchema[] => {
       label: t('iot.link.productCommandRequest.productCommandRequest.step'),
       field: 'step',
       component: 'Input',
-      required: true,
+      // 步长只对数值有意义，且是选填
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       colProps: { span: 8 },
       componentProps: {
         placeholder:
@@ -499,7 +511,9 @@ export const getRequestFormSchema = (): FormSchema[] => {
       label: t('iot.link.productCommandRequest.productCommandRequest.enumlist'),
       field: 'enumlist',
       component: 'Input',
-      required: true,
+      ifShow: ({ values }) => ENUM_DATATYPES.includes(values.datatype),
+      dynamicRules: ({ values }) =>
+        ENUM_DATATYPES.includes(values?.datatype) ? [{ required: true }] : [],
       colProps: { span: 8 },
       componentProps: {
         placeholder:
@@ -512,7 +526,7 @@ export const getRequestFormSchema = (): FormSchema[] => {
       field: 'min',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       dynamicRules: ({ values }) => {
         return ['int', 'decimal'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -526,7 +540,7 @@ export const getRequestFormSchema = (): FormSchema[] => {
       field: 'max',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       dynamicRules: ({ values }) => {
         return ['int', 'decimal'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -540,7 +554,7 @@ export const getRequestFormSchema = (): FormSchema[] => {
       field: 'maxlength',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['string'].includes(values.datatype),
+      ifShow: ({ values }) => LENGTH_DATATYPES.includes(values.datatype),
       dynamicRules: ({ values }) => {
         return ['string'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -553,10 +567,14 @@ export const getRequestFormSchema = (): FormSchema[] => {
     {
       label: t('iot.link.productCommandRequest.productCommandRequest.unit'),
       field: 'unit',
-      component: 'Input',
-      required: true,
+      component: 'AutoComplete',
+      // 只有数值才有单位语义。原先必填且无条件，任何数据类型都被逼着填，
+      // 于是产生了「字符串属性有单位」「布尔属性有量程」这类脏数据
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
+
       colProps: { span: 8 },
       componentProps: {
+        ...unitInputProps(),
         placeholder:
           t('common.inputText') + t('iot.link.productCommandRequest.productCommandRequest.unit'),
       },
@@ -640,7 +658,8 @@ export const getResponseFormSchema = (): FormSchema[] => {
       label: t('iot.link.productCommandResponse.productCommandResponse.step'),
       field: 'step',
       component: 'Input',
-      required: true,
+      // 步长只对数值有意义，且是选填
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       colProps: { span: 8 },
       componentProps: {
         placeholder:
@@ -651,7 +670,9 @@ export const getResponseFormSchema = (): FormSchema[] => {
       label: t('iot.link.productCommandResponse.productCommandResponse.enumlist'),
       field: 'enumlist',
       component: 'Input',
-      required: true,
+      ifShow: ({ values }) => ENUM_DATATYPES.includes(values.datatype),
+      dynamicRules: ({ values }) =>
+        ENUM_DATATYPES.includes(values?.datatype) ? [{ required: true }] : [],
       colProps: { span: 8 },
       componentProps: {
         placeholder:
@@ -664,7 +685,7 @@ export const getResponseFormSchema = (): FormSchema[] => {
       field: 'min',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       dynamicRules: ({ values }) => {
         return ['int', 'decimal'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -678,7 +699,7 @@ export const getResponseFormSchema = (): FormSchema[] => {
       field: 'max',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       dynamicRules: ({ values }) => {
         return ['int', 'decimal'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -692,7 +713,7 @@ export const getResponseFormSchema = (): FormSchema[] => {
       field: 'maxlength',
       component: 'Input',
       colProps: { span: 8 },
-      ifShow: ({ values }) => ['string'].includes(values.datatype),
+      ifShow: ({ values }) => LENGTH_DATATYPES.includes(values.datatype),
       dynamicRules: ({ values }) => {
         return ['string'].includes(values.datatype) ? [{ required: true }] : [];
       },
@@ -705,10 +726,14 @@ export const getResponseFormSchema = (): FormSchema[] => {
     {
       label: t('iot.link.productCommandResponse.productCommandResponse.unit'),
       field: 'unit',
-      component: 'Input',
-      required: true,
+      component: 'AutoComplete',
+      // 只有数值才有单位语义。原先必填且无条件，任何数据类型都被逼着填，
+      // 于是产生了「字符串属性有单位」「布尔属性有量程」这类脏数据
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
+
       colProps: { span: 8 },
       componentProps: {
+        ...unitInputProps(),
         placeholder:
           t('common.inputText') + t('iot.link.productCommandResponse.productCommandResponse.unit'),
       },

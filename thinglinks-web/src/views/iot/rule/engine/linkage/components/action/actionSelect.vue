@@ -24,11 +24,17 @@
                   :actionChildrenIndex="actionIndex"
                   :actionItem="actionItem"
                   :type="1"
+                  :disabled="disabled"
                   @editModel="editModel"
                   @delActionsChildren="delActionsChildren"
                 />
               </div>
-              <a-button type="primary" style="width: 100%" @click="selectActionCard(index, 1)">
+              <a-button
+                v-if="!disabled"
+                type="primary"
+                style="width: 100%"
+                @click="selectActionCard(index, 1)"
+              >
                 <PlusOutlined /> {{ t('iot.link.engine.executionLog.action.addPerformAnAction') }}
               </a-button>
             </a-collapse-panel>
@@ -41,10 +47,16 @@
                   :actionChildrenIndex="actionIndex"
                   :actionItem="actionItem"
                   :type="2"
+                  :disabled="disabled"
                   @editModel="editModel"
                 />
               </div>
-              <a-button type="primary" style="width: 100%" @click="selectActionCard(index, 2)">
+              <a-button
+                v-if="!disabled"
+                type="primary"
+                style="width: 100%"
+                @click="selectActionCard(index, 2)"
+              >
                 <PlusOutlined /> {{ t('iot.link.engine.executionLog.action.addPerformAnAction') }}
               </a-button>
             </a-collapse-panel>
@@ -53,15 +65,21 @@
             <alarm-command
               :actionIndex="index"
               :actionItem="item"
+              :disabled="disabled"
               @edit-model="editAlarmHandle"
               v-if="Object.keys(item.actionContent).length > 0"
             />
-            <a-button type="primary" style="width: 100%" @click="triggerAlarmHandle(index)" v-else>
+            <a-button
+              type="primary"
+              style="width: 100%"
+              @click="triggerAlarmHandle(index)"
+              v-else-if="!disabled"
+            >
               <PlusOutlined /> {{ t('iot.link.engine.executionLog.action.addAlarmAction') }}
             </a-button>
           </div>
           <a-popconfirm
-            v-if="type != 3"
+            v-if="!disabled && type != 3"
             :title="t('iot.link.engine.executionLog.action.deleteTips1')"
             :ok-text="t('common.okText')"
             :cancel-text="t('common.cancelText')"
@@ -76,7 +94,7 @@
         <!-- </Row> -->
       </div>
 
-      <div class="linkage-rule" v-if="type != 3">
+      <div class="linkage-rule" v-if="!disabled && type != 3">
         <a-dropdown
           placement="bottomLeft"
           :trigger="['click']"
@@ -184,6 +202,11 @@
       productIdentification: {
         type: String,
         default: '',
+      },
+      // 只读态:隐藏新增/删除等会改动数据的入口
+      disabled: {
+        type: Boolean,
+        default: false,
       },
     },
     emits: ['success', 'register'],

@@ -36,6 +36,14 @@ export default {
   syncTips: '确定要同步远程接口吗？',
   deleteTips: '确定删除 {value} 么？',
   addDocApp: '新增应用',
+  editDocApp: '修改应用 Token',
+  tokenAddHelp:
+    '在 Torna 的「应用管理 - 推送配置」中获取 token，应用名称由 Torna 自动带回，无需填写。',
+  tokenEditHelp:
+    '修改 token 会把该应用重新指向新的 Torna 模块：原有文档会被清空，并按新 token 重新拉取应用名称、同步文档。',
+  tokenConflict: '该 token 已被应用「{value}」使用，请更换。',
+  changeTokenConfirm:
+    '确定要修改应用「{value}」的 token 吗？该应用下已同步的文档会被全部清空，并按新 token 重新同步，此操作不可撤销。',
   pleaseCreateAppFirst: '请先点击右上角「新增」创建一个文档应用',
   noAppEmpty: '暂无文档应用，点击「添加」创建第一个应用，并完成 Torna Token 配置后即可同步文档。',
   loadAppFailed: '加载文档应用列表失败',

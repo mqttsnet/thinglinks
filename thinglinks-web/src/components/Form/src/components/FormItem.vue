@@ -2,7 +2,7 @@
   import type { PropType, Ref } from 'vue';
   import { computed, defineComponent, toRefs, unref } from 'vue';
   import type { FormActionType, FormProps, FormSchema, Rule } from '../types/form';
-  import type { ValidationRule } from 'ant-design-vue/lib/form/Form';
+  import type { Rule as ValidationRule } from 'ant-design-vue/es/form';
   import type { TableActionType } from '/@/components/Table';
   import { BasicHelp, BasicTitle } from '/@/components/Basic';
   import { Col, Divider, Form } from 'ant-design-vue';

@@ -47,8 +47,7 @@ interface PermissionState {
   visibleResource: VisibleResourceVO;
 }
 
-export const usePermissionStore = defineStore({
-  id: 'app-permission',
+export const usePermissionStore = defineStore('app-permission', {
   state: (): PermissionState => ({
     // Whether the route has been dynamically added
     // 路由是否动态添加

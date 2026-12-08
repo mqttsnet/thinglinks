@@ -122,4 +122,5 @@ export type ComponentType =
   | 'FormTitle'
   | 'AMap'
   | 'ApiSelectTable'
-  | 'ApiVideoSelectNodeCard';
+  | 'ApiVideoSelectNodeCard'
+  | 'VideoRecordScheduleRule';

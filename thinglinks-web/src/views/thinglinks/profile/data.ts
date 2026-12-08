@@ -36,6 +36,11 @@ export const settingList = [
     name: t('thinglinks.profile.tabTitle.notification'),
     component: 'MsgNotify',
   },
+  {
+    key: '6',
+    name: t('thinglinks.profile.tabTitle.mcpCredential'),
+    component: 'McpCredential',
+  },
 ];
 
 // 账号绑定 list

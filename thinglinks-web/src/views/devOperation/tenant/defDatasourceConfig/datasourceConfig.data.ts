@@ -129,6 +129,17 @@ export const editFormSchema: FormSchema[] = [
           key: 'tdengine',
         },
         {
+          label: 'clickhouse',
+          value: 'com.clickhouse.jdbc.ClickHouseDriver',
+          key: 'clickhouse',
+        },
+        {
+          // 仅支持 2.x 表模型，URL 需带 ?sql_dialect=table
+          label: 'iotdb',
+          value: 'org.apache.iotdb.jdbc.IoTDBDriver',
+          key: 'iotdb',
+        },
+        {
           label: 'dameng',
           value: 'dm.jdbc.driver.DmDriver',
           key: 'dm',

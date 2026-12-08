@@ -61,7 +61,7 @@ export default {
   },
   login: {
     backSignIn: '返回',
-    signInFormTitle: 'ThingLinks',
+    signInFormTitle: 'thinglinks',
     mobileSignInFormTitle: '手机登录',
     mobileSignUpFormTitle: '手机注册',
     emailSignUpFormTitle: '邮箱注册',
@@ -69,9 +69,9 @@ export default {
     signUpFormTitle: '注册',
     forgetFormTitle: '重置密码',
 
-    signInTitle: 'ThingLinks',
+    signInTitle: 'thinglinks',
     signInDesc: '物联网一体化平台',
-    policy: '我同意遵守《ThingLinks》隐私政策',
+    policy: '我同意遵守《thinglinks》隐私政策',
     scanSign: `扫码后点击"确认"，即可完成登录`,
 
     loginButton: '登录',

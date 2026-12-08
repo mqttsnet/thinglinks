@@ -246,4 +246,8 @@ export default {
   },
   editHint:
     'Configure basic info and the effective time window; orchestrate trigger conditions and actions on the detail page after saving',
+  enterEdit: 'Edit',
+  exitEdit: 'Exit editing',
+  exitEditConfirm:
+    'Unsaved changes will be discarded when you exit editing. Continue?',
 };

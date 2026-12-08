@@ -28,6 +28,29 @@ export function useGo(_router?: Router) {
 }
 
 /**
+ * 按路由名称跳转并携带 id。
+ * vue-router 4.1+ 会丢弃目标路由未声明的 params 并打印
+ * "Discarded invalid param(s)" 告警，所以这里先看目标路由有没有声明 :id：
+ * 声明了才走 params，否则退化成 query，避免告警同时保留 id。
+ *
+ * @example
+ * const goById = useGoById();
+ * goById('国标设备详情', record.id);
+ */
+export function useGoById(_router?: Router) {
+  const router = _router || useRouter();
+  function goById(name: string, id: string | number) {
+    const target = router.getRoutes().find((r) => r.name === name);
+    if (!target) return;
+    const location = target.path.includes(':id')
+      ? { name, params: { id } }
+      : { name, query: { id: String(id) } };
+    router.push(location).catch(handleError);
+  }
+  return goById;
+}
+
+/**
  * 动态查找当前页面对应的详情路由（:id 子路由）
  * 通过 router.getRoutes() 匹配 "当前路径/:id" 的路由，
  * 资源表改名后自动生效，无需硬编码路由名称。

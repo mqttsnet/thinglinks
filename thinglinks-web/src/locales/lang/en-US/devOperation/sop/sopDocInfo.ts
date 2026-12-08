@@ -36,7 +36,17 @@ export default {
   syncTips: 'Are you sure you want to synchronize the remote interface?',
   deleteTips: 'Are you sure to delete {value}?',
   addDocApp: 'Add application',
-  pleaseCreateAppFirst: 'Please click "Add" in the top-right corner to create a document application first',
-  noAppEmpty: 'No document application yet. Click "Add" to create your first one and finish the Torna token setup to sync docs.',
+  editDocApp: 'Modify application token',
+  tokenAddHelp:
+    'Get the token from "Application - Push settings" in Torna. The application name is fetched from Torna automatically.',
+  tokenEditHelp:
+    'Changing the token repoints this app to another Torna module: existing documents are cleared, then re-fetched.',
+  tokenConflict: 'This token is already used by application "{value}". Please use another one.',
+  changeTokenConfirm:
+    'Change the token of "{value}"? All synchronized documents are cleared and re-synced from the new token. This cannot be undone.',
+  pleaseCreateAppFirst:
+    'Please click "Add" in the top-right corner to create a document application first',
+  noAppEmpty:
+    'No document application yet. Click "Add" to create your first one and finish the Torna token setup to sync docs.',
   loadAppFailed: 'Failed to load document application list',
 };

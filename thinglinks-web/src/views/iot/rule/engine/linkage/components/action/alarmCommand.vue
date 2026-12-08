@@ -90,6 +90,11 @@
         type: Object,
         default: () => {},
       },
+      // 只读态:禁用编辑入口
+      disabled: {
+        type: Boolean,
+        default: false,
+      },
     },
     emits: ['editModel'],
     setup(props, { emit }) {
@@ -157,6 +162,9 @@
       };
 
       const editModel = () => {
+        if (props.disabled) {
+          return;
+        }
         emit('editModel', props.actionIndex, props.actionItem);
       };
 

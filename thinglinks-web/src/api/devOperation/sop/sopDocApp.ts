@@ -3,6 +3,7 @@ import {
   SopDocAppUpdateVO,
   SopDocAppResultVO,
   SopDocAppPageQuery,
+  SopDocAppTokenVO,
 } from './model/sopDocAppModel';
 import { PageParams, PageResult } from '/@/api/model/baseModel';
 import { defHttp } from '/@/utils/http/axios';
@@ -42,6 +43,10 @@ export const Api = {
     url: `${ServicePrefix}/${MODULAR}/query`,
     method: RequestEnum.POST,
   } as AxiosRequestConfig,
+  ChangeToken: {
+    url: `${ServicePrefix}/${MODULAR}/changeToken`,
+    method: RequestEnum.POST,
+  } as AxiosRequestConfig,
 };
 
 export const copy = (id: string) =>
@@ -63,3 +68,7 @@ export const update = (params: SopDocAppUpdateVO) =>
   defHttp.request<SopDocAppResultVO>({ ...Api.Update, params });
 
 export const remove = (params: string[]) => defHttp.request<boolean>({ ...Api.Delete, params });
+
+// 修改应用绑定的 Torna token：后端会清空原有文档，按新 token 回填应用名称并重新同步
+export const changeToken = (params: SopDocAppTokenVO) =>
+  defHttp.request<SopDocAppResultVO>({ ...Api.ChangeToken, params });

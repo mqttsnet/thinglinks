@@ -38,7 +38,7 @@ export default {
   no: 'No',
 
   column: {
-    action: 'operation',
+    action: 'Operation',
   },
   title: {
     add: 'Add',

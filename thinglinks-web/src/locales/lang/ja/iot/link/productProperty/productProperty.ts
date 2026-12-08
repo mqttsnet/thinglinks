@@ -16,7 +16,7 @@ export default {
   required: '必須',
   step: 'ステップ',
   unit: '単位',
-  unitHelp: '例:°C / kg / Mbps',
+  unitHelp: '単位を選択または入力;なければ空のまま',
   enumlistHelp: '列挙値はカンマ区切りで指定(例:RED,GREEN,BLUE)。空欄なら制約なし。',
   maxGreaterThanMin: '最大値は最小値より大きくしてください',
   validator: {
@@ -29,6 +29,7 @@ export default {
     outOfRange: '値は [{min}, {max}] の範囲内である必要があります',
   },
   help: {
+    unit: '単位がなければ空のままに。適当な単位はアラーム閾値の検証を誤らせます。',
     int: '整数、範囲 [{min}, {max}]。min/max でビジネス範囲を絞り込み可能。',
     decimal: '小数(浮動小数点)。min/max/step で範囲を絞り込み可能。',
     string: '文字列、最大 {max} バイト(時系列ストレージ上限)。enumlist で列挙値に限定可能。',

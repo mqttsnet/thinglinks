@@ -287,9 +287,9 @@
             <div v-if="!item.success && item.errorMsg && isDdlExpanded(i)" class="ddl-item-error">
               {{ item.errorMsg }}
             </div>
-            <!-- 成功 + 有表结构 → 展开 TDengine describe 反查的真实 schema -->
+            <!-- 成功 + 有表结构 → 展开时序库反查的真实 schema -->
             <div v-if="item.success && hasSchema(item) && isDdlExpanded(i)" class="ddl-item-schema">
-              <!-- 行级字节 chip:展示该表行级总和 / 65531 上限 / 占比 -->
+              <!-- 行级字节 chip:展示该表行级总和 / 上限 / 占比,上限含义见 TD_ROW_MAX_BYTES -->
               <div v-if="item.rowBytes != null" class="schema-summary">
                 <span :class="['bytes-chip', rowBytesLevel(item.rowBytes)]">
                   <DatabaseOutlined class="chip-icon" />
@@ -391,7 +391,11 @@
    * 执行结果序列化到 {@code ddl_summary} JSON 列(由 JacksonTypeHandler 自动 ↔ Java List)。
    * 前端 {@code ProductPublishRecordResultVO.ddlItems} 拿到的就是 typed 数组,无需 JSON.parse。</p>
    */
-  /** TDengine 字段定义快照(对应后端 {@code DdlFieldVO},由 DESCRIBE 反查得到)。 */
+  /**
+   * 字段定义快照(对应后端 {@code DdlFieldVO},由时序库 DESCRIBE 反查得到)。
+   * 扩展库三选一(TDengine / ClickHouse / IoTDB),但后端统一把类型反查回 TDengine 类型名再返回,
+   * 所以这里的字段名 / 类型 / 长度在三种引擎下形态一致,无需按引擎分支。
+   */
   interface DdlField {
     field?: string;
     type?: string;
@@ -457,7 +461,14 @@
 
   // ───────── DDL item 展开规则:成功 + 有 schema → 看表结构;失败 + 有 errorMsg → 看错误 ─────────
 
-  /** TDengine 单行字段字节合计上限(展示用,跟后端 TdSchemaInspector.TD_ROW_MAX_BYTES 对齐)。 */
+  /**
+   * 单行字段字节合计上限(展示用,跟后端 TdSchemaInspector.TD_ROW_MAX_BYTES 对齐)。
+   *
+   * 这是【平台】强加的限制 —— link 的 validateRowBytes 对所有引擎一视同仁地校验,
+   * 并非某个时序库的能力上限(ClickHouse 与 IoTDB 的字符串列本身不限长)。
+   * 后端若改成按引擎放开该校验,此处的百分比与告警色必须同步调整,否则会对着一个
+   * 已经不存在的限制标红。
+   */
   const TD_ROW_MAX_BYTES = 65531;
 
   /** 该 item 是否有 TD describe 反查的字段定义可展示。 */
@@ -1238,7 +1249,7 @@
       white-space: pre-wrap;
     }
 
-    /* TDengine 反查的表结构表 ── 字段名 / 类型 / 长度 / 字节数 */
+    /* 时序库反查的表结构表 ── 字段名 / 类型 / 长度 / 字节数 */
     .ddl-item-schema {
       margin-top: 10px;
       padding: 10px 12px;
@@ -1280,7 +1291,7 @@
           background: #fff7e6;
           border: 1px solid #ffd591;
         }
-        /* > 85%:红,接近 65531 上限 */
+        /* > 85%:红,接近行级字节上限 */
         &.danger {
           color: #b13d3a;
           background: #fff5f5;

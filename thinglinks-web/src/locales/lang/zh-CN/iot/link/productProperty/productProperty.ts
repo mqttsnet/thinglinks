@@ -14,7 +14,7 @@ export default {
   required: '是否必填',
   step: '步长',
   unit: '单位',
-  unitHelp: '如 °C / kg / Mbps',
+  unitHelp: '选择或输入单位;没有就留空',
   enumlistHelp: '枚举值用逗号分隔,例如 RED,GREEN,BLUE。留空表示不限制。',
   maxGreaterThanMin: '最大值必须大于最小值',
   validator: {
@@ -27,6 +27,7 @@ export default {
     outOfRange: '值必须在 [{min}, {max}] 之间',
   },
   help: {
+    unit: '没有单位就留空,不要填「个」「无」——编造的单位会让告警阈值的量纲校验出错。',
     int: '整数,范围 [{min}, {max}]。可选填 min/max 进一步收窄业务范围。',
     decimal: '小数(浮点数),精度由设备端控制。可选填 min/max/step 收窄范围。',
     string: '字符串,最大 {max} 字节(底层时序存储上限)。可选填 enumlist 限制为枚举值。',

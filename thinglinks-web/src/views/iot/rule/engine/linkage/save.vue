@@ -61,15 +61,23 @@
               </span>
             </div>
           </div>
-          <a-button
-            type="primary"
-            class="execution-log-btn"
-            preIcon="ant-design:switcher-outlined"
-            @click="openDetailDrawer"
-            v-hasAnyPermission="['rule:engine:linkage:executionLogDetail']"
-          >
-            {{ t('iot.link.engine.executionLog.executionLog') }}
-          </a-button>
+          <div class="header-actions">
+            <a-button v-if="readonlyMode" type="primary" ghost @click="setEditMode(true)">
+              {{ t('iot.link.engine.linkage.enterEdit') }}
+            </a-button>
+            <a-button v-else @click="setEditMode(false)">
+              {{ t('iot.link.engine.linkage.exitEdit') }}
+            </a-button>
+            <a-button
+              type="primary"
+              class="execution-log-btn"
+              preIcon="ant-design:switcher-outlined"
+              @click="openDetailDrawer"
+              v-hasAnyPermission="['rule:engine:linkage:executionLogDetail']"
+            >
+              {{ t('iot.link.engine.executionLog.executionLog') }}
+            </a-button>
+          </div>
         </div>
 
         <!-- ─────── 1:触发条件 ─────── -->
@@ -87,12 +95,14 @@
                 v-model:antiShake="antiShake"
                 v-model:frequency="frequency"
                 v-model:occurrenceRadio="occurrenceRadio"
+                v-model:triggerMode="triggerMode"
               />
             </div>
           </div>
           <ConditionByStatus
             ref="conditionByStatus"
             v-show="conditionType === 2"
+            :disabled="readonlyMode"
             :conditionScheme="conditionDetails.conditionScheme"
             :productInfos="productInfos"
             :deviceInfos="deviceInfos"
@@ -100,6 +110,7 @@
           />
           <conditionSelect
             ref="conditionSelect"
+            :disabled="readonlyMode"
             :conditionScheme="conditionDetails.conditionScheme"
             :productInfos="productInfos"
             :deviceInfos="deviceInfos"
@@ -126,6 +137,7 @@
           </div>
           <actionSelect
             ref="triggerAction"
+            :disabled="readonlyMode"
             :actions="conditionDetails.conditionActionDetailsResultVOS"
             :productInfos="productInfos"
             :deviceInfos="deviceInfos"
@@ -167,7 +179,15 @@
   </a-spin>
 </template>
 <script lang="ts">
-  import { computed, defineComponent, reactive, onMounted, toRefs, getCurrentInstance } from 'vue';
+  import {
+    computed,
+    defineComponent,
+    reactive,
+    ref,
+    onMounted,
+    toRefs,
+    getCurrentInstance,
+  } from 'vue';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { BizConstant } from '/@/enums/biz/common';
@@ -228,6 +248,8 @@
         spinning: true,
         occurrenceRadio: 1,
         antiShake: 1,
+        // 触发模式与防抖同存 antiShakeScheme；LEVEL 是历史行为，不改存量规则的表现
+        triggerMode: 'LEVEL',
         frequency: {
           timeValue: 1,
           count: 1,
@@ -253,7 +275,10 @@
         deviceInfos: [], // 拍平去重后的设备列表
         setIntervalParams: {}, // 定时触发参数
       });
-      const readonlyMode = computed(() => currentRoute.value.query.type === 'handleView');
+      // 列表的查看入口固定带 type=handleView,详情页据此默认只读打开;
+      // 触发条件/执行动作的编排只能在本页完成,因此提供编辑态切换,保存栏随之出现。
+      const editable = ref(currentRoute.value.query.type !== 'handleView');
+      const readonlyMode = computed(() => !editable.value);
       const conditionGroupCount = computed(() => {
         const scheme = state.conditionDetails?.conditionScheme;
         return Array.isArray(scheme) ? scheme.length : 0;
@@ -325,6 +350,8 @@
           // 防抖策略
           state.occurrenceRadio =
             conditionDetailsResult.antiShakeScheme?.occurrence?.first === true ? 1 : 2;
+          // 缺省 LEVEL：存量规则的 antiShakeScheme 里没有这个字段
+          state.triggerMode = conditionDetailsResult.antiShakeScheme?.triggerMode || 'LEVEL';
           state.frequency = conditionDetailsResult.antiShakeScheme?.frequency || {
             timeValue: 1,
             count: 1,
@@ -386,6 +413,28 @@
         state.setIntervalParams.effectiveType = detail.effectiveType;
         state.setIntervalParams.appointContent = safeParseJson(detail.appointContent, {});
         state.spinning = false;
+      };
+
+      // 只读态与编辑态切换:退出编辑时重新拉取详情,丢弃未保存的本地改动
+      // (子组件在 onMounted 中初始化,靠 spinning 整块重建来重置)。
+      const setEditMode = (edit: boolean) => {
+        if (edit) {
+          editable.value = true;
+          return;
+        }
+        createConfirm({
+          iconType: 'warning',
+          content: t('iot.link.engine.linkage.exitEditConfirm'),
+          onOk: async () => {
+            try {
+              state.spinning = true;
+              await getDetails(state.ruleId);
+            } finally {
+              state.spinning = false;
+              editable.value = false;
+            }
+          },
+        });
       };
 
       // 数组拍平及去重
@@ -519,6 +568,7 @@
             first: state.occurrenceRadio == 1,
             last: state.occurrenceRadio == 2,
           },
+          triggerMode: state.triggerMode,
         };
 
         const cond =
@@ -679,6 +729,7 @@
         executionLogDetailRegister,
         openDetailDrawer,
         readonlyMode,
+        setEditMode,
         conditionGroupCount,
         actionCount,
       };
@@ -887,9 +938,20 @@
         }
       }
 
+      .header-actions {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+
+        .ant-btn {
+          border-radius: 4px;
+        }
+      }
+
       .execution-log-btn {
         flex-shrink: 0;
-        margin-left: auto;
         border-radius: 4px;
         box-shadow: none;
       }
@@ -966,9 +1028,13 @@
       .flexy-header {
         flex-wrap: wrap;
 
-        .execution-log-btn {
+        .header-actions {
           width: 100%;
           margin-left: 0;
+        }
+
+        .execution-log-btn {
+          flex: 1;
         }
       }
 

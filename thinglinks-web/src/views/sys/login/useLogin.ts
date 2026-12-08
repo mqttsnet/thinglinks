@@ -1,5 +1,4 @@
-import type { ValidationRule } from 'ant-design-vue/lib/form/Form';
-import type { RuleObject } from 'ant-design-vue/lib/form/interface';
+import type { RuleObject } from 'ant-design-vue/es/form';
 import { computed, ref, Ref, unref } from 'vue';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { useGlobSetting } from '/@/hooks/setting';
@@ -72,7 +71,7 @@ export function useFormRules(formData?: Recordable) {
     return !value ? Promise.reject(t('component.verify.dragText')) : Promise.resolve();
   };
 
-  const getFormRules = computed((): { [k: string]: ValidationRule | ValidationRule[] } => {
+  const getFormRules = computed((): { [k: string]: RuleObject | RuleObject[] } => {
     const accountFormRule = unref(getAccountFormRule);
     const passwordFormRule = unref(getPasswordFormRule);
     const codeFormRule = unref(getCodeFormRule);
@@ -84,7 +83,7 @@ export function useFormRules(formData?: Recordable) {
       code: smsFormRule,
       mobile: mobileFormRule,
     };
-    const loginRule = {
+    const loginRule: Record<string, RuleObject[]> = {
       username: accountFormRule,
       password: passwordFormRule,
       sliderVerified: [{ validator: validateSliderVerify, trigger: 'change' }],
@@ -129,7 +128,7 @@ export function useFormRules(formData?: Recordable) {
   return { getFormRules };
 }
 
-function createRule(message: string) {
+function createRule(message: string): RuleObject[] {
   return [
     {
       required: true,

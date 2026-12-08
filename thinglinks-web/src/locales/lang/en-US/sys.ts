@@ -75,9 +75,9 @@ export default {
     signUpFormTitle: 'Sign up',
     forgetFormTitle: 'Reset password',
 
-    signInTitle: 'ThingLinks',
+    signInTitle: 'thinglinks',
     signInDesc: 'Internet of Things integration platform',
-    policy: 'I agree to the ThingLinks Privacy Policy',
+    policy: 'I agree to the thinglinks Privacy Policy',
     scanSign: `scanning the code to complete the login`,
 
     loginButton: 'Sign in',

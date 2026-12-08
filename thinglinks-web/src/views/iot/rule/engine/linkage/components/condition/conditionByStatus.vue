@@ -5,7 +5,7 @@
         <div style="width: 100%">
           <div class="conditions-terms-con">
             <div class="conditions-terms-con-ite" v-for="(item, index) in conditions" :key="index">
-              <a-dropdown class="mr8" v-if="index > 0" placement="bottomLeft">
+              <a-dropdown class="mr8" v-if="index > 0" placement="bottomLeft" :disabled="disabled">
                 <a-button type="primary" shape="round">
                   {{ getLabelFilter(item.logicalOperator, 'name', 'desc', connectList) }}
                 </a-button>
@@ -28,7 +28,12 @@
                   v-for="(childrenItem, childrenIndex) in item.conditions"
                   :key="childrenIndex"
                 >
-                  <a-dropdown class="mr8" v-if="childrenIndex > 0" placement="bottomLeft">
+                  <a-dropdown
+                    class="mr8"
+                    v-if="childrenIndex > 0"
+                    placement="bottomLeft"
+                    :disabled="disabled"
+                  >
                     <a-button type="primary" size="small">
                       {{
                         getLabelFilter(childrenItem.logicalOperator, 'name', 'desc', connectList)
@@ -50,6 +55,7 @@
                   <a-button
                     class="mr8 type"
                     type="primary"
+                    :disabled="disabled"
                     @click="handleSelectRule(index, childrenIndex)"
                   >
                     <span v-if="!childrenItem.leftParam.productIdentification">{{
@@ -70,7 +76,12 @@
                     </span>
                   </a-button>
                   <template v-if="childrenItem.leftParam.productIdentification">
-                    <a-dropdown placement="bottomLeft" class="mr8" :trigger="['click']">
+                    <a-dropdown
+                      placement="bottomLeft"
+                      class="mr8"
+                      :trigger="['click']"
+                      :disabled="disabled"
+                    >
                       <a-button>
                         {{ childrenItem.operator.desc ? childrenItem.operator.desc : '操作符' }}
                       </a-button>
@@ -87,7 +98,12 @@
                         </a-menu>
                       </template>
                     </a-dropdown>
-                    <a-dropdown placement="bottomLeft" class="mr8" :trigger="['click']">
+                    <a-dropdown
+                      placement="bottomLeft"
+                      class="mr8"
+                      :trigger="['click']"
+                      :disabled="disabled"
+                    >
                       <a-button>
                         <a-tooltip>
                           <template #title>{{
@@ -132,7 +148,7 @@
                     <a-button
                       danger
                       shape="circle"
-                      v-if="childrenIndex > 0"
+                      v-if="!disabled && childrenIndex > 0"
                       class="del-btn"
                       size="small"
                     >
@@ -141,6 +157,7 @@
                   </a-popconfirm>
                 </div>
                 <a-button
+                  v-if="!disabled"
                   type="dashed"
                   size="small"
                   shape="circle"
@@ -155,13 +172,19 @@
                   @confirm="delConditions(index)"
                   @cancel="cancel"
                 >
-                  <a-button danger shape="circle" v-if="index > 0" class="del-btn" size="small">
+                  <a-button
+                    danger
+                    shape="circle"
+                    v-if="!disabled && index > 0"
+                    class="del-btn"
+                    size="small"
+                  >
                     <CloseCircleOutlined />
                   </a-button>
                 </a-popconfirm>
               </div>
             </div>
-            <a-button type="primary" @click="addConditionsGroup">
+            <a-button v-if="!disabled" type="primary" @click="addConditionsGroup">
               <PlusOutlined /> {{ t('iot.link.engine.executionLog.grouping') }}
             </a-button>
           </div>
@@ -231,6 +254,11 @@
       conditionType: {
         type: Number,
         default: 0,
+      },
+      // 只读态:隐藏新增/删除等会改动数据的入口
+      disabled: {
+        type: Boolean,
+        default: false,
       },
     },
     emits: ['success', 'register'],

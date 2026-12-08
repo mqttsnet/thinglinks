@@ -95,6 +95,7 @@
         </div>
       </div>
       <a-popconfirm
+        v-if="!disabled"
         :title="t('iot.link.engine.executionLog.action.deleteTips')"
         :ok-text="t('common.okText')"
         :cancel-text="t('common.cancelText')"
@@ -179,6 +180,11 @@
         type: Number,
         default: {},
       },
+      // 只读态:禁用编辑入口并隐藏删除按钮
+      disabled: {
+        type: Boolean,
+        default: false,
+      },
     },
     emits: ['editModel', 'delActionsChildren'],
     setup(props, { emit }) {
@@ -196,6 +202,9 @@
       };
 
       const editModel = (actionIndex, actionChildrenIndex, actionsAddType, actionItem) => {
+        if (props.disabled) {
+          return;
+        }
         emit(
           'editModel',
           props.actionIndex,

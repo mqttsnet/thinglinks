@@ -15,7 +15,7 @@
           <div class="conditions-terms-con">
             <!-- <div class="conditions-terms-con-ite-list"> -->
             <div class="conditions-terms-con-ite" v-for="(item, index) in conditions" :key="index">
-              <a-dropdown class="mr8" v-if="index > 0" placement="bottomLeft">
+              <a-dropdown class="mr8" v-if="index > 0" placement="bottomLeft" :disabled="disabled">
                 <a-button type="primary" shape="round">{{
                   getLabelFilter(item.logicalOperator, 'name', 'desc', connectList)
                 }}</a-button>
@@ -31,13 +31,34 @@
                   </a-menu>
                 </template>
               </a-dropdown>
+              <a-tooltip :title="t('iot.link.engine.executionLog.durationTip')">
+                <span class="group-duration mr8">
+                  {{ t('iot.link.engine.executionLog.durationLabel') }}
+                  <a-input-number
+                    class="fdNumber"
+                    style="width: 90px"
+                    :disabled="disabled"
+                    :min="0"
+                    :max="86400"
+                    :step="1"
+                    :placeholder="t('iot.link.engine.executionLog.durationPlaceholder')"
+                    v-model:value="item.durationSeconds"
+                  />
+                  {{ t('iot.link.engine.executionLog.seconds') }}
+                </span>
+              </a-tooltip>
               <div class="conditions-terms-item mr8">
                 <div
                   class="conditions-terms-list-item"
                   v-for="(childrenItem, childrenIndex) in item.conditions"
                   :key="childrenIndex"
                 >
-                  <a-dropdown class="mr8" v-if="childrenIndex > 0" placement="bottomLeft">
+                  <a-dropdown
+                    class="mr8"
+                    v-if="childrenIndex > 0"
+                    placement="bottomLeft"
+                    :disabled="disabled"
+                  >
                     <a-button class="ml8" type="primary" size="small">
                       {{
                         getLabelFilter(childrenItem.logicalOperator, 'name', 'desc', connectList)
@@ -70,6 +91,7 @@
                     </a-tooltip>
                     <a-button
                       class="mr8 type ant-tag-red"
+                      :disabled="disabled"
                       @click="handleSelectRule(index, childrenIndex)"
                     >
                       <span v-if="!childrenItem.leftParam.productIdentification">{{
@@ -91,7 +113,12 @@
                       </span>
                     </a-button>
                     <template v-if="childrenItem.leftParam.productIdentification">
-                      <a-dropdown placement="bottomLeft" class="mr8" :trigger="['click']">
+                      <a-dropdown
+                        placement="bottomLeft"
+                        class="mr8"
+                        :trigger="['click']"
+                        :disabled="disabled"
+                      >
                         <a-button class="ant-tag-orange">{{
                           childrenItem.leftParam.serviceCode
                             ? getLabelFilter(
@@ -114,7 +141,12 @@
                           </a-menu>
                         </template>
                       </a-dropdown>
-                      <a-dropdown placement="bottomLeft" class="mr8" :trigger="['click']">
+                      <a-dropdown
+                        placement="bottomLeft"
+                        class="mr8"
+                        :trigger="['click']"
+                        :disabled="disabled"
+                      >
                         <a-button class="ant-tag-green">{{
                           childrenItem.leftParam.field
                             ? getLabelFilter(
@@ -143,7 +175,12 @@
                           </a-menu>
                         </template>
                       </a-dropdown>
-                      <a-dropdown placement="bottomLeft" class="mr8" :trigger="['click']">
+                      <a-dropdown
+                        placement="bottomLeft"
+                        class="mr8"
+                        :trigger="['click']"
+                        :disabled="disabled"
+                      >
                         <a-button class="ant-tag-cyan">{{
                           childrenItem.operator.desc ? childrenItem.operator.desc : '操作符'
                         }}</a-button>
@@ -163,6 +200,7 @@
                         placement="bottomLeft"
                         class="mr8"
                         :trigger="['click']"
+                        :disabled="disabled"
                         :visible="childrenItem.visiable"
                         @visibleChange="visibleChange($event, index, childrenIndex)"
                       >
@@ -221,7 +259,7 @@
                     <a-button
                       danger
                       shape="circle"
-                      v-if="childrenIndex > 0"
+                      v-if="!disabled && childrenIndex > 0"
                       class="del-btn"
                       size="small"
                     >
@@ -230,6 +268,7 @@
                   </a-popconfirm>
                 </div>
                 <a-button
+                  v-if="!disabled"
                   type="dashed"
                   size="small"
                   shape="circle"
@@ -244,14 +283,20 @@
                   @confirm="delConditions(index)"
                   @cancel="cancel"
                 >
-                  <a-button danger shape="circle" v-if="index > 0" class="del-btn" size="small">
+                  <a-button
+                    danger
+                    shape="circle"
+                    v-if="!disabled && index > 0"
+                    class="del-btn"
+                    size="small"
+                  >
                     <CloseCircleOutlined />
                   </a-button>
                 </a-popconfirm>
               </div>
             </div>
             <!-- </div> -->
-            <a-button type="primary" @click="addConditionsGroup">
+            <a-button v-if="!disabled" type="primary" @click="addConditionsGroup">
               <PlusOutlined />{{ t('iot.link.engine.executionLog.grouping') }}</a-button
             >
           </div>
@@ -339,6 +384,11 @@
         type: Number,
         default: 0,
       },
+      // 只读态:隐藏新增/删除等会改动数据的入口
+      disabled: {
+        type: Boolean,
+        default: false,
+      },
     },
     emits: ['success', 'register'],
     setup(props, { emit }) {
@@ -355,6 +405,8 @@
             type: 'GROUP',
             // 第一条传固定值
             logicalOperator: 'AND',
+            // 本组整体成立需持续的秒数；0 / 空 = 不要求持续（历史行为）
+            durationSeconds: undefined,
             conditions: [
               {
                 type: 'CONDITION',
@@ -542,6 +594,7 @@
       const addConditionsGroup = () => {
         state.conditions.push({
           type: 'GROUP',
+          durationSeconds: undefined,
           conditions: [
             {
               type: 'CONDITION',
@@ -939,6 +992,14 @@
 
   .fdNumber {
     width: 50px;
+  }
+
+  .group-duration {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: rgb(0 0 0 / 65%);
   }
 
   .mr8 {

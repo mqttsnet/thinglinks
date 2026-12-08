@@ -428,17 +428,25 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       field: 'recipientList',
       label: t('iot.link.engine.channel.recipientList'),
       component: 'ApiSelect',
-      rules: [
-        {
-          trigger: 'change',
-          validator: async (_, value) => {
-            if (hasRecipientValue(value)) {
-              return Promise.resolve();
-            }
-            return Promise.reject(new Error(t('iot.link.engine.channel.recipientListRequired')));
+      // 该字段只有站内信渠道可见，而 show 仅是 v-show（表单项依然挂载并参与校验），
+      // 固定写在 rules 里的自定义校验会让其它渠道点击保存时静默失败，故按渠道类型动态挂载。
+      dynamicRules: ({ values }) => {
+        if (String(values?.channelType) !== CHANNEL_TYPE.SITE_MESSAGE) {
+          return [];
+        }
+        return [
+          {
+            required: true,
+            trigger: 'change',
+            validator: async (_, value) => {
+              if (hasRecipientValue(value)) {
+                return Promise.resolve();
+              }
+              return Promise.reject(new Error(t('iot.link.engine.channel.recipientListRequired')));
+            },
           },
-        },
-      ],
+        ];
+      },
       componentProps: {
         api: queryCurrentDeptEmployees,
         labelField: 'realName',

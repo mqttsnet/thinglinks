@@ -278,7 +278,7 @@
       });
 
       onMounted(() => {
-        const level = parseInt(props.defaultExpandLevel);
+        const level = parseInt(String(props.defaultExpandLevel));
         if (level > 0) {
           state.expandedKeys = filterByLevel(level);
         } else if (props.defaultExpandAll) {

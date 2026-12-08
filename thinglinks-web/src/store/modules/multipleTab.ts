@@ -8,7 +8,7 @@ import { useGo, useRedo } from '/@/hooks/web/usePage';
 import { Persistent } from '/@/utils/cache/persistent';
 
 import { PageEnum } from '/@/enums/pageEnum';
-import { PAGE_NOT_FOUND_ROUTE, REDIRECT_ROUTE } from '/@/router/routes/basic';
+import { PAGE_NOT_FOUND_NAME, REDIRECT_NAME } from '/@/router/constant';
 import { getRawRoute } from '/@/utils';
 import { MULTIPLE_TABS_KEY } from '/@/enums/cacheEnum';
 
@@ -45,11 +45,12 @@ function resolveCacheKey(route: RouteLocationNormalized): string {
   const metaCode = (route.meta as any)?.code as string | undefined;
   const topCode = (route as any).code as string | undefined;
   const name = route.name;
-  return (metaCode || topCode || (typeof name === 'string' ? name : name?.toString() || '')) as string;
+  return (metaCode ||
+    topCode ||
+    (typeof name === 'string' ? name : name?.toString() || '')) as string;
 }
 
-export const useMultipleTabStore = defineStore({
-  id: 'app-multiple-tab',
+export const useMultipleTabStore = defineStore('app-multiple-tab', {
   state: (): MultipleTabState => ({
     // Tabs that need to be cached
     cacheTabList: new Set(),
@@ -90,9 +91,7 @@ export const useMultipleTabStore = defineStore({
         } else if (process.env.NODE_ENV !== 'production') {
           // eslint-disable-next-line no-console
           console.warn(
-            `[多 tab 缓存] 路由缺少 meta.code 与 name，无法生成 cache key，该 tab 不会被 keep-alive 缓存：path=${
-              item.path
-            }, fullPath=${item.fullPath}`,
+            `[多 tab 缓存] 路由缺少 meta.code 与 name，无法生成 cache key，该 tab 不会被 keep-alive 缓存：path=${item.path}, fullPath=${item.fullPath}`,
           );
         }
       }
@@ -151,7 +150,7 @@ export const useMultipleTabStore = defineStore({
         path === PageEnum.ERROR_PAGE ||
         path === PageEnum.BASE_LOGIN ||
         !name ||
-        [REDIRECT_ROUTE.name, PAGE_NOT_FOUND_ROUTE.name].includes(name as string)
+        [REDIRECT_NAME, PAGE_NOT_FOUND_NAME].includes(name as string)
       ) {
         return;
       }

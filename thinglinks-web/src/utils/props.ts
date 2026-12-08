@@ -34,7 +34,7 @@ export type BuildPropOption<T, D extends BuildPropType<T, V, C>, R, V, C> = {
 };
 
 type _BuildPropType<T, V, C> =
-  | (T extends PropWrapper<unknown>
+  | ([T] extends [PropWrapper<unknown>]
       ? T[typeof wrapperKey]
       : [V] extends [never]
       ? ResolvePropTypeWithReadonly<T>

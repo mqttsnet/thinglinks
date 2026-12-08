@@ -1,12 +1,14 @@
-import { VxeGridPropTypes, VxeTablePropTypes } from 'vxe-table';
+import type { VxeGridPropTypes, VxeTableProps, VxeTablePropTypes } from 'vxe-table';
 import tableProps from 'vxe-table/es/table/src/props';
-import { CSSProperties } from 'vue';
+import type { CSSProperties, Prop } from 'vue';
+
+const baseTableProps: { [K in keyof VxeTableProps]-?: Prop<VxeTableProps[K]> } = tableProps;
 
 /**
  * @description: table二次开发需要后，需要接受的所有prop属性
  */
 export const basicProps = {
-  ...tableProps,
+  ...baseTableProps,
   columns: Array as PropType<VxeGridPropTypes.Columns>,
   pagerConfig: {
     type: Object as PropType<VxeGridPropTypes.PagerConfig>,

@@ -232,4 +232,7 @@ export default {
     linkExecutionLogUrl: { label: '执行日志链接', description: '规则执行日志地址' },
   },
   editHint: '配置规则基础信息与生效时间窗，保存后可在详情页编排触发条件与执行动作',
+  enterEdit: '编辑',
+  exitEdit: '退出编辑',
+  exitEditConfirm: '退出编辑将丢弃未保存的修改，确认退出吗？',
 };

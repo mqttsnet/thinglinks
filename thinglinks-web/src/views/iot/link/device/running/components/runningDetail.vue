@@ -280,6 +280,11 @@
   const [register] = useDrawerInner(async (data) => {
     meta.value = data || {};
     iconUrl.value = '';
+    // 先把上一个属性的行清掉再去拉新的:meta 是同步换的、echoList 要等接口回来,
+    // 中间这一帧等于拿新 propertyCode 去取旧服务的行 —— 表格主列整列空、
+    // 趋势图把这批行判成"非数值"把图表容器整个撤掉,等数据回来容器是新建的,
+    // 而 echarts 实例还绑在被撤掉的那个节点上,图就再也画不出来(切服务时必现)
+    echoList.value = [];
     realtimeMode.value = false; // 切属性默认回到非实时,避免上一个属性的 buffer 污染
     resetTime();
     // icon fileId → url(若属性配了 icon)

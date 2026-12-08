@@ -9,12 +9,9 @@ import { defHttp } from '/@/utils/http/axios';
 import { RequestEnum } from '/@/enums/httpEnum';
 import { ServicePrefixEnum } from '/@/enums/commonEnum';
 import type { AxiosRequestConfig } from 'axios';
-import { useGlobSetting } from '/@/hooks/setting';
 
 const MODULAR = 'extendInterfaceLog';
 const ServicePrefix = ServicePrefixEnum.BASE;
-const globSetting = useGlobSetting();
-const { tenantIdKey } = globSetting;
 
 export const Api = {
   Page: {
@@ -74,14 +71,10 @@ export const save = (params: ExtendInterfaceLogSaveVO) =>
 export const update = (params: ExtendInterfaceLogUpdateVO) =>
   defHttp.request<ExtendInterfaceLogResultVO>({ ...Api.Update, params });
 
+// 要清理的企业通过 tenantId 参数指定；TenantId 请求头始终是当前登录的企业
 export const remove = (tenantId: string, params: string[]) =>
-  defHttp.request<boolean>(
-    {
-      ...Api.Delete,
-      headers: {
-        [tenantIdKey]: tenantId,
-      },
-      params,
-    },
-    { withTenant: false },
-  );
+  defHttp.request<boolean>({
+    ...Api.Delete,
+    params: { tenantId },
+    data: params,
+  });

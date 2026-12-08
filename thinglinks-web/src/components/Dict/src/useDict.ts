@@ -1,87 +1,63 @@
-/**
- * Copyright (c) 2013-Now http://jeesite.com All rights reserved.
- * No deletion without permission, or be held responsible to law.
- * @author ThinkGem
- */
-import { isEmpty, isNullOrUnDef } from '/@/utils/is';
+import { unref } from 'vue';
 import { useI18n } from '/@/hooks/web/useI18n';
-import { useDictStore } from '/@/store/modules/dict';
 import { i18n } from '/@/locales/setupI18n';
+import { useDictStore } from '/@/store/modules/dict';
 
-const { t } = useI18n();
+type DictionaryValue = string | number | boolean | unknown[] | null;
 
 export function useDict() {
-  // 在函数内部获取 dictStore，避免在模块加载时就调用
-  const dictStore = useDictStore();
+  const store = useDictStore();
+  const { t } = useI18n();
 
-  // 初始化动作，迁移到 dictStore 了，页面刷新时，执行一次全局加载
-  function getDictList(dictType: string): Recordable[] {
-    return dictStore.getDict(dictType);
+  function getDictList(type: string): Recordable[] {
+    return store.getDictItemList(type);
   }
 
-  async function getDicListUpgrade(dictType: string) {
-    return getDictList(dictType);
+  function selectedItems(type: string, value: DictionaryValue | undefined, field: 'key' | 'value') {
+    if (value == null || String(value) === '') return [];
+    const selection = `,${value},`;
+    return getDictList(type).filter((item) => {
+      if (!item) return false;
+      // Raw API records carry a key. Option records can specify a separate display value.
+      const identifier = field === 'key' ? item.key : item.value ?? item.key;
+      return identifier != null && selection.includes(`,${identifier},`);
+    });
   }
 
-  /**
-   * 根据字典项标识，拼接字典项的显示名称
-   *
-   * 1. 根据字典类型查找字典项列表
-   * 2. 在字典项列表中，使用字典项标识进行匹配，能匹配上的，
-   * 2.1 优先取字典项中的 name 字段
-   * 2.2 若配置了 i18nJson， 则根据当前语言环境，取i18nJson中的值
-   * 3. 若字典项列表中不存在 value 值， 则返回 defaultValue 默认值
-   *
-   * @param dictType 字典类型
-   * @param value 字典项标识
-   * @param defaultValue 默认值
-   */
-  function getDictLabel(dictType: string, value?: string, defaultValue = t('未知')): string {
-    const result: string[] = [];
-    for (const item of getDictList(dictType)) {
-      if (item && (',' + value + ',').includes(',' + item.key + ',')) {
-        // 默认取name， 若后端配置了i18n，就显示i8n值
-        let label = item.name;
-        if (!isNullOrUnDef(item.i18nJson) && !isEmpty(item.i18nJson)) {
-          try {
-            const i18nJson = JSON.parse(item.i18nJson);
-            label = i18nJson[(i18n.global.locale as any).value];
-          } catch {}
+  function selectedOptions(type: string, value?: DictionaryValue) {
+    return selectedItems(type, value, 'value');
+  }
+
+  function getDictLabel(type: string, value?: DictionaryValue, fallback = t('未知')) {
+    const items = selectedItems(type, value, 'key');
+    if (!items.length) return fallback;
+    return items.map((item) => {
+      if (item.i18nJson) {
+        try {
+          return JSON.parse(item.i18nJson)[unref(i18n.global.locale)];
+        } catch {
+          return item.name;
         }
-        result.push(label);
       }
-    }
-    return result.length > 0 ? result.join(',') : defaultValue;
+      return item.name;
+    }).join(',');
   }
 
-  async function initGetDictList(dictType: string): Promise<Recordable[]> {
-    return getDictList(dictType);
+  function currentList(type: string) {
+    return Promise.resolve(getDictList(type));
   }
 
-  /**
-   * 异步获取字典列表，确保数据已加载
-   * @param dictType 字典类型
-   */
-  async function getDictListAsync(dictType: string): Promise<Recordable[]> {
-    // 如果数据已存在，直接返回
-    const existData = dictStore.getDict(dictType);
-    if (existData.length > 0) {
-      return existData;
-    }
-
-    // 如果正在加载，等待完成
-    if (dictStore.loadingPromise) {
-      await dictStore.loadingPromise;
-    }
-
-    return dictStore.getDict(dictType);
+  async function getDictListAsync(type: string) {
+    if (!store.isLoaded(type)) await store.loadingPromise;
+    return getDictList(type);
   }
 
   return {
+    selectedOptions,
     getDictList,
     getDictLabel,
-    initGetDictList,
-    getDicListUpgrade,
     getDictListAsync,
+    getDicListUpgrade: currentList,
+    initGetDictList: currentList,
   };
 }

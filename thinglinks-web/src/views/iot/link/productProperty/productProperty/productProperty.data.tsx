@@ -1,4 +1,10 @@
 import { Ref } from 'vue';
+import {
+  ENUM_DATATYPES,
+  isNumericDatatype,
+  LENGTH_DATATYPES,
+  unitInputProps,
+} from '/@/enums/link/thingModel';
 import { BasicColumn, FormSchema } from '/@/components/Table';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { ActionEnum, DictEnum, FileBizTypeEnum } from '/@/enums/commonEnum';
@@ -295,7 +301,7 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('iot.link.productProperty.productProperty.enumlist'),
       field: 'enumlist',
       component: 'Input',
-      ifShow: ({ values }) => values.datatype === 'string',
+      ifShow: ({ values }) => ENUM_DATATYPES.includes(values.datatype),
       helpMessage: t('iot.link.productProperty.productProperty.enumlistHelp'),
       componentProps: {
         placeholder: 'RED,GREEN,BLUE',
@@ -306,7 +312,13 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('iot.link.productProperty.productProperty.min'),
       field: 'min',
       component: 'InputNumber',
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
+      // 量程是量纲比对的依据：没有它就判不出「阈值配错了数量级」这类问题，
+      // 而那正是告警误报最常见的成因
+      dynamicRules: ({ values }) =>
+        isNumericDatatype(values?.datatype)
+          ? [{ required: true, message: t('common.inputText') as string }]
+          : [],
       // 动态 helpMessage:按当前 datatype 给出 INT/DOUBLE 推荐范围,跟后端 TdDataTypeEnum 对齐
       helpMessage: ({ values }) => buildHelpMessage(values?.datatype),
       componentProps: ({ formModel }) => ({
@@ -319,7 +331,13 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('iot.link.productProperty.productProperty.max'),
       field: 'max',
       component: 'InputNumber',
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
+      // 量程是量纲比对的依据：没有它就判不出「阈值配错了数量级」这类问题，
+      // 而那正是告警误报最常见的成因
+      dynamicRules: ({ values }) =>
+        isNumericDatatype(values?.datatype)
+          ? [{ required: true, message: t('common.inputText') as string }]
+          : [],
       helpMessage: t('iot.link.productProperty.productProperty.maxGreaterThanMin'),
       componentProps: ({ formModel }) => ({
         placeholder: t('common.inputText'),
@@ -332,7 +350,7 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('iot.link.productProperty.productProperty.step'),
       field: 'step',
       component: 'InputNumber',
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
       helpMessage: t('iot.link.productProperty.productProperty.help.step'),
       componentProps: ({ formModel }) => ({
         placeholder: t('common.inputText'),
@@ -346,14 +364,14 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('iot.link.productProperty.productProperty.maxlength'),
       field: 'maxlength',
       component: 'InputNumber',
-      ifShow: ({ values }) => ['string', 'DateTime', 'jsonObject'].includes(values.datatype),
+      ifShow: ({ values }) => LENGTH_DATATYPES.includes(values.datatype),
       // 时序库 NCHAR 单字段上限 16374 字节,超出后端 DDL 会失败 → 表单端就 cap
       helpMessage: t('iot.link.productProperty.productProperty.help.string', {
         max: TD_NCHAR_MAX,
       }),
       // dynamicRules 与 ifShow 联动:仅变长类型时必填,其它类型被隐藏不参与校验
       dynamicRules: ({ values }) => {
-        if (!['string', 'DateTime', 'jsonObject'].includes(values?.datatype)) return [];
+        if (!LENGTH_DATATYPES.includes(values?.datatype)) return [];
         return [{ required: true, message: t('common.inputText') as string }];
       },
       componentProps: {
@@ -393,9 +411,13 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
     {
       label: t('iot.link.productProperty.productProperty.unit'),
       field: 'unit',
-      component: 'Input',
-      ifShow: ({ values }) => ['int', 'decimal'].includes(values.datatype),
+      component: 'AutoComplete',
+      ifShow: ({ values }) => isNumericDatatype(values.datatype),
+      helpMessage: t('iot.link.productProperty.productProperty.help.unit'),
+      // 刻意不必填：计数、状态码这类数值确实没有单位，留空就是留空。
+      // 强制必填只会逼出「个」「无」这种编造的单位，而编造的单位比留空糟得多
       componentProps: {
+        ...unitInputProps(),
         placeholder: t('iot.link.productProperty.productProperty.unitHelp'),
       },
     },

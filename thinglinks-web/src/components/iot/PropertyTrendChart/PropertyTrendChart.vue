@@ -15,11 +15,16 @@
       - 设备影子属性详情弹窗(已接入)
       - 后续:仪表盘 / 大屏 / 告警详情 单属性时序回放
   -->
-  <div v-if="visible" class="prop-trend-chart">
-    <div v-if="!points.length" class="empty">
+  <!--
+    容器一律用 v-show 不用 v-if:useECharts 的实例只在组件卸载时 dispose,
+    图表容器若被 v-if 撤掉再建出来,新节点是空的、实例还绑在旧节点上,
+    setOptions 静默画进一个已经脱离文档的 canvas —— 表现是统计条有数、图区一片空白。
+  -->
+  <div v-show="visible" class="prop-trend-chart">
+    <div v-show="!points.length" class="empty">
       {{ t('component.iotProp.trendEmpty') || '该时间窗内暂无数值型数据' }}
     </div>
-    <template v-else>
+    <div v-show="points.length" class="chart-body">
       <!-- 统计 summary bar ── 时段健康度一览 -->
       <div class="stats-bar">
         <div class="stat-item">
@@ -74,7 +79,7 @@
         </a-dropdown>
       </div>
       <div ref="chartRef" class="chart-canvas" :style="{ height: `${height}px` }"></div>
-    </template>
+    </div>
   </div>
 </template>
 

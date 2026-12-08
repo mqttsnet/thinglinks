@@ -33,7 +33,7 @@
         <div style="padding: 20px 0">
           <a href="https://beian.miit.gov.cn" target="_blank">
             <img src="../../../assets/images/gongan.png" /><span
-              >Copyright © 2019 至今 mqttsnet All Rights Reserved.</span
+              >Copyright © 2019-present mqttsnet All Rights Reserved.</span
             >
           </a>
           |

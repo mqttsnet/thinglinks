@@ -3,6 +3,7 @@ import { dictComponentProps } from '/@/utils/thinglinks/common';
 import { DictEnum } from '/@/enums/commonEnum';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { useDict } from '/@/components/Dict';
+import { dateUtil } from '/@/utils/dateUtil';
 import { Tag } from 'ant-design-vue';
 const { t } = useI18n();
 const { getDictLabel } = useDict();
@@ -100,6 +101,15 @@ export function columns(): BasicColumn[] {
     },
   ];
 }
+/** 统计窗口上限，与服务端 MAX_STATS_DAYS 对齐 */
+const STATS_MAX_DAYS = 7;
+
+/** 近 7 天，格式与 RangePicker 的 valueFormat 一致 */
+function defaultStartTimeRange(): [string, string] {
+  const format = 'YYYY-MM-DD HH:mm:ss';
+  return [dateUtil().subtract(STATS_MAX_DAYS, 'day').format(format), dateUtil().format(format)];
+}
+
 export function searchFormSchema(): FormSchema[] {
   return [
     {
@@ -121,6 +131,11 @@ export function searchFormSchema(): FormSchema[] {
       field: 'startTimeRange',
       label: t('iot.link.engine.executionLog.startTime'),
       component: 'RangePicker',
+      // 缺省近 7 天：不给默认值时时间条件整个不下发，统计接口会聚合这条规则的全部历史，
+      // 而执行日志表随请求量持续增长，那是一次没有上界的扫描。7 天与服务端统计窗口上限对齐。
+      // 这里只设默认值、不禁用更早的日期——控制台查询始终带 ruleIdentification，
+      // 走 idx_rule_start_time 这条快路径，人工往前翻的能力没必要砍掉。
+      defaultValue: defaultStartTimeRange(),
       componentProps: {
         showTime: true,
         format: 'YYYY-MM-DD HH:mm:ss',

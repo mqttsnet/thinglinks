@@ -292,7 +292,7 @@ const searchFieldOptions = computed(() => [
 
 const searchPlaceholder = computed(() => {
   const opt = searchFieldOptions.value.find((o) => o.value === searchField.value)
-  return t('iot.link.assetmap.assetmap.searchPlaceholder').replace('{field}', opt?.label ?? '')
+  return t('iot.link.assetmap.assetmap.searchPlaceholder').replace('[field]', opt?.label ?? '')
 })
 
 const doSearch = async (keyword) => {
