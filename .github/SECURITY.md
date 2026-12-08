@@ -4,12 +4,13 @@
 
 | Version | Supported |
 |---------|-----------|
+| 1.5.x   | Yes       |
 | 1.3.x   | Yes       |
 | < 1.3   | No        |
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in ThingLinks, please report it responsibly.
+If you discover a security vulnerability in thinglinks, please report it responsibly.
 
 **DO NOT create a public GitHub issue for security vulnerabilities.**
 
@@ -36,12 +37,13 @@ We will acknowledge your email within **48 hours** and provide an estimated time
 
 | 版本 | 是否支持 |
 |------|---------|
+| 1.5.x | 是 |
 | 1.3.x | 是 |
 | < 1.3 | 否 |
 
 ## 报告漏洞
 
-如果你发现 ThingLinks 的安全漏洞，请通过以下方式负责任地报告。
+如果你发现 thinglinks 的安全漏洞，请通过以下方式负责任地报告。
 
 **请勿通过 GitHub Issue 公开报告安全漏洞。**
 

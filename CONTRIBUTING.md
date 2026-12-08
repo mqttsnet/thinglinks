@@ -11,21 +11,21 @@
 
 ### Ways to Contribute
 
-> There are many ways you can contribute to the ThingLinks community:
+> There are many ways you can contribute to the thinglinks community:
 
 - 💻**Code**: Can help the community complete some tasks, write new features or fix some bugs;
 
 - ⚠️**Test**: Can come to participate in the writing of test code, including unit testing, integration testing, e2e
   testing;
 
-- 📖**Docs**: Can write or Documentation improved to help users better understand and use ThingLinks;
+- 📖**Docs**: Can write or Documentation improved to help users better understand and use thinglinks;
 
-- 📝**Blog**: You can write articles about ThingLinks to help the community better promote;
+- 📝**Blog**: You can write articles about thinglinks to help the community better promote;
 
-- 🤔**Discussion**: You can participate in the discussion of new features of ThingLinks and integrate your ideas with
-  ThingLinks;
+- 🤔**Discussion**: You can participate in the discussion of new features of thinglinks and integrate your ideas with
+  thinglinks;
 
-- 💡**Preach**: Can help publicize or promote the ThingLinks community, speak in meetup or summit;
+- 💡**Preach**: Can help publicize or promote the thinglinks community, speak in meetup or summit;
 
 - 💬**Suggestion**: You can also make some suggestions to the project or community to promote the healthy development of
   the community;
@@ -34,14 +34,14 @@ More see [Contribution Types](https://allcontributors.org/docs/en/emoji-key)
 
 Even small corrections to typos are very welcome :)
 
-### Getting ThingLinks up and running
+### Getting thinglinks up and running
 
-> Get ThingLinks' code running on your development tools and be able to debug. This is a front-end and back-end
+> Get thinglinks' code running on your development tools and be able to debug. This is a front-end and back-end
 > separated project. You need to start the back-end 'thinglinks' and front-end 'thinglinks-ui' separately to make them
 > effective.
 
 - Start both back-end & front-end
-  [Refer to official documentation](https://mqttsnet.yuque.com/trgbro/thinglinks?# 《ThingLinks IoT Integrated Platform》)
+  [Refer to official documentation](https://mqttsnet.yuque.com/trgbro/thinglinks?# 《thinglinks IoT Integrated Platform》)
 
 ### Find tasks
 
@@ -54,7 +54,7 @@ Of course, if you have a good idea, you can also propose it directly on GitHub D
 
 ### Submit Pull Request
 
-1. First you need to fork your target [ThingLinks repository](https://github.com/mqttsnet/thinglinks).
+1. First you need to fork your target [thinglinks repository](https://github.com/mqttsnet/thinglinks).
 2. Then download the code locally with git command:
 
 ```shell
@@ -121,7 +121,7 @@ git pull upstream main
 
 ### How to become a Committer?
 
-With the above steps, you are a contributor to ThingLinks. Repeat the previous steps to stay active in the community,
+With the above steps, you are a contributor to thinglinks. Repeat the previous steps to stay active in the community,
 keep at, you can become a Committer!
 
 
@@ -137,19 +137,19 @@ keep at, you can become a Committer!
 
 ### 贡献方式
 
-> 在 ThingLinks 社区，贡献方式有很多:
+> 在 thinglinks 社区，贡献方式有很多:
 
 - 💻**代码**：可以帮助社区完成一些任务、编写新的feature或者是修复一些bug；
 
 - ⚠️**测试**：可以来参与测试代码的编写，包括了单元测试、集成测试、e2e测试；
 
-- 📖**文档**：可以编写或完善文档，来帮助用户更好地了解和使用 ThingLinks；
+- 📖**文档**：可以编写或完善文档，来帮助用户更好地了解和使用 thinglinks；
 
-- 📝**博客**：可以撰写 ThingLinks 的相关文章，来帮助社区更好地推广；
+- 📝**博客**：可以撰写 thinglinks 的相关文章，来帮助社区更好地推广；
 
-- 🤔**讨论**：可以参与 ThingLinks 新的feature的讨论，将您的想法跟 ThingLinks 融合；
+- 🤔**讨论**：可以参与 thinglinks 新的feature的讨论，将您的想法跟 thinglinks 融合；
 
-- 💡**布道**：可以帮助宣传或推广 ThingLinks 社区，在 meetup 或 summit 中演讲；
+- 💡**布道**：可以帮助宣传或推广 thinglinks 社区，在 meetup 或 summit 中演讲；
 
 - 💬**建议**：也可以对项目或者社区提出一些建议，促进社区的良性发展；
 
@@ -157,14 +157,14 @@ keep at, you can become a Committer!
 
 即便是小到错别字的修正我们也都非常欢迎 :)
 
-### 让 ThingLinks 运行起来
+### 让 thinglinks 运行起来
 
-> 让 ThingLinks 的代码在您的开发工具上运行起来，并且能够断点调试。   
+> 让 thinglinks 的代码在您的开发工具上运行起来，并且能够断点调试。
 > 此为前后端分离项目，本地代码启动需将后端'thinglinks'和前端'thinglinks-ui'分别启动生效。
 
 - 后端&前端启动
 
-- [可参考官方文档](https://mqttsnet.yuque.com/trgbro/thinglinks?# 《ThingLinks物联网一体化平台》)
+- [可参考官方文档](https://mqttsnet.yuque.com/trgbro/thinglinks?# 《thinglinks物联网一体化平台》)
 
 ### 寻找任务
 
@@ -176,7 +176,7 @@ keep at, you can become a Committer!
 
 ### 提交 Pull Request
 
-1. 首先您需要 Fork 目标仓库 [ThingLinks repository](https://github.com/mqttsnet/thinglinks).
+1. 首先您需要 Fork 目标仓库 [thinglinks repository](https://github.com/mqttsnet/thinglinks).
 2. 然后 用git命令 将代码下载到本地:
 
 ```shell
@@ -236,4 +236,10 @@ git pull upstream main
 
 ### 如何成为Committer？
 
-通过上述步骤，您就是 ThingLinks 的贡献者了。重复前面的步骤，在社区中保持活跃，坚持下去，您就能成为 Committer！
+通过上述步骤，您就是 thinglinks 的贡献者了。重复前面的步骤，在社区中保持活跃，坚持下去，您就能成为 Committer！
+
+## Contribution licensing / 贡献许可
+
+Submit changes under the license applicable to the affected files. Preserve existing attribution and identify the source, version and license of imported code or assets. Submit only work you are entitled to contribute.
+
+提交前请确认你有权提供相关修改。贡献沿用相应文件的许可证；引入上游代码、字体或其他资源时，请注明来源、版本和许可证，并保留原有归属声明。

@@ -53,3 +53,6 @@ src/main/filters
 ### exp-plugin ###
 exp-plugins/
 exp-workdir
+
+# Local deployment credentials
+/thinglinks-cloud/docker/.env
