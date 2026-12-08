@@ -46,18 +46,18 @@ public class TimingTriggerPolicy implements RulePolicyStrategyService {
 
     @Override
     public void applyPolicy(PolicyContext context, RuleConditionPolicyDTO conditionPolicyDTO) {
-        log.info("Applying policy - Tenant ID: {}, Rule Identification: {}", context.getTenantId(), context.getRuleIdentification());
+        log.debug("Applying policy - Tenant ID: {}, Rule Identification: {}", context.getTenantId(), context.getRuleIdentification());
         // tenantId 上下文由调用方 RuleExecutionService.executePolicy 统一设置,本 Policy 信任不重设
         // 记录开始时间
         LocalDateTime startTime = LocalDateTime.now();
-        log.info("Rule execution started at: {}", startTime);
+        log.debug("Rule execution started at: {}", startTime);
 
-        log.info("The timed triggering strategy is being applied to the rule：{}", context.getRulePolicyDTO().getRuleName());
+        log.debug("The timed triggering strategy is being applied to the rule：{}", context.getRulePolicyDTO().getRuleName());
         actionProcessorService.processActions(context, conditionPolicyDTO);
 
         // 记录结束时间
         LocalDateTime endTime = LocalDateTime.now();
-        log.info("Rule execution ended at: {}", endTime);
+        log.debug("Rule execution ended at: {}", endTime);
 
         // 记录规则执行日志
         executionLogEventPublisher.publishRuleExecutionLog(context.getRuleExecutionId(), context.getRuleIdentification(), context.getRuleName(),

@@ -1,6 +1,6 @@
 package com.mqttsnet.thinglinks.rule.linkage.execution.policy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.mqttsnet.basic.condition.enumeration.OperatorEnum;
 import com.mqttsnet.basic.condition.service.ConditionEvaluatorService;
 import com.mqttsnet.thinglinks.cache.helper.LinkCacheDataHelper;

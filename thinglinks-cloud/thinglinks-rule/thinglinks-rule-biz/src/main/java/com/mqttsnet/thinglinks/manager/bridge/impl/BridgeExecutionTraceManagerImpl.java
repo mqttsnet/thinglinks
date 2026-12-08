@@ -2,6 +2,7 @@ package com.mqttsnet.thinglinks.manager.bridge.impl;
 
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mqttsnet.basic.base.manager.impl.SuperManagerImpl;
 import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.thinglinks.entity.bridge.BridgeExecutionTrace;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,7 +37,7 @@ public class BridgeExecutionTraceManagerImpl extends SuperManagerImpl<BridgeExec
     private final BridgeExecutionTraceMapper traceMapper;
 
     @Override
-    public List<BridgeExecutionTrace> getTraceList(BridgeExecutionTracePageQuery query) {
+    public List<BridgeExecutionTrace> getTraceList(BridgeExecutionTracePageQuery query, int limit) {
         QueryWrap<BridgeExecutionTrace> wrap = new QueryWrap<>();
         BridgeExecutionTracePageQuery safeQuery = safeQuery(query);
         wrap.lambda()
@@ -50,7 +52,9 @@ public class BridgeExecutionTraceManagerImpl extends SuperManagerImpl<BridgeExec
                 .ge(safeQuery.getStartTimeBegin() != null, BridgeExecutionTrace::getStartTime, safeQuery.getStartTimeBegin())
                 .le(safeQuery.getStartTimeEnd() != null, BridgeExecutionTrace::getStartTime, safeQuery.getStartTimeEnd())
                 .orderByDesc(BridgeExecutionTrace::getStartTime);
-        return traceMapper.selectList(wrap);
+        // 必须把 LIMIT 下推到 SQL：这张表按天增长，selectList 会把全部匹配行扫出来排序再传回，
+        // 在 Java 侧截断只是把结果切小，数据库和网络的代价一分没省，数据量大时会直接读超时
+        return traceMapper.selectPage(new Page<>(1, limit), wrap).getRecords();
     }
 
     @Override
@@ -114,6 +118,11 @@ public class BridgeExecutionTraceManagerImpl extends SuperManagerImpl<BridgeExec
                 .eq(BridgeExecutionTrace::getTraceId, traceId)
                 .eq(BridgeExecutionTrace::getBridgeRuleId, ruleId);
         return traceMapper.selectOne(wrap);
+    }
+
+    @Override
+    public long deleteExpiredBefore(LocalDateTime cutoff) {
+        return traceMapper.deleteExpiredBefore(cutoff);
     }
 
     private BridgeExecutionTracePageQuery safeQuery(BridgeExecutionTracePageQuery query) {

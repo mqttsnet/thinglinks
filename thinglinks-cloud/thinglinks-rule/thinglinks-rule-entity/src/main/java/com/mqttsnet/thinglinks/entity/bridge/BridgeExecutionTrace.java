@@ -44,14 +44,13 @@ public class BridgeExecutionTrace extends Entity<Long> {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 全链路追踪ID（贯穿 mqs → RocketMQ → rule）。
+     * 全链路追踪ID（贯穿 mqs → Kafka → rule）。
      */
     @TableField(value = "trace_id", condition = EQUAL)
     private String traceId;
 
     /**
      * 关联桥接规则 ID（出站必填；入站为订阅源拉取时为空）。
-     * 数据库通过生成列 bridge_rule_id_key 归一空值，生成列不映射到实体。
      */
     @TableField(value = "bridge_rule_id", condition = EQUAL)
     private Long bridgeRuleId;

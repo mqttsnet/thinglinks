@@ -59,7 +59,7 @@ public interface RuleGroovyScriptService extends SuperService<Long, RuleGroovySc
      * @param saveVO 保存实体
      * @return {@link RuleGroovyScriptSaveVO} 保存实体
      */
-    RuleGroovyScriptSaveVO saveGroovyScript(RuleGroovyScriptSaveVO saveVO);
+    RuleGroovyScript saveGroovyScript(RuleGroovyScriptSaveVO saveVO);
 
 
     /**
@@ -68,7 +68,7 @@ public interface RuleGroovyScriptService extends SuperService<Long, RuleGroovySc
      * @param updateVO 更新实体
      * @return {@link RuleGroovyScriptUpdateVO} 更新实体
      */
-    RuleGroovyScriptUpdateVO updateGroovyScript(RuleGroovyScriptUpdateVO updateVO);
+    RuleGroovyScript updateGroovyScript(RuleGroovyScriptUpdateVO updateVO);
 
     /**
      * 删除规则脚本
@@ -77,6 +77,8 @@ public interface RuleGroovyScriptService extends SuperService<Long, RuleGroovySc
      * @return {@link Boolean} true:删除成功 false:删除失败
      */
     Boolean deleteGroovyScript(Long id);
+
+    boolean deleteGroovyScripts(List<Long> ids);
 
     /**
      * 直接执行Groovy脚本

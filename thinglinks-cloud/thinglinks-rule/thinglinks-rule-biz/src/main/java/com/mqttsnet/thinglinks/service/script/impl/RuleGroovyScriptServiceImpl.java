@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeSet;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
@@ -43,6 +44,7 @@ import com.mqttsnet.thinglinks.vo.update.script.RuleGroovyScriptUpdateVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 规则脚本表业务实现类。
@@ -123,9 +125,8 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
      * @return 保存后的脚本数据
      */
     @Override
-    public RuleGroovyScriptSaveVO saveGroovyScript(RuleGroovyScriptSaveVO saveVO) {
-        log.info("保存规则脚本参数: {}", saveVO);
-
+    @Transactional(rollbackFor = Exception.class)
+    public RuleGroovyScript saveGroovyScript(RuleGroovyScriptSaveVO saveVO) {
         // 参数校验
         checkSaveParams(saveVO);
 
@@ -133,12 +134,14 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
         RuleGroovyScript script = buildScriptEntity(saveVO);
 
         // 保存操作
-        superManager.save(script);
+        if (!superManager.save(script)) {
+            throw BizException.wrap("规则脚本保存失败");
+        }
 
         // 发事件 → Listener 按 enable 决定 register / clear
         bridgeEventPublisher.publishGroovyScriptChangedEvent(script);
 
-        return BeanPlusUtil.toBeanIgnoreError(script, RuleGroovyScriptSaveVO.class);
+        return script;
     }
 
 
@@ -150,48 +153,53 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
      * @return 更新后的脚本数据
      */
     @Override
-    public RuleGroovyScriptUpdateVO updateGroovyScript(RuleGroovyScriptUpdateVO updateVO) {
-        log.info("更新规则脚本参数: {}", updateVO);
-
-        // 参数校验
-        checkUpdateParams(updateVO);
-
-        // 验证记录存在性
-        RuleGroovyScript existingScript = superManager.getById(updateVO.getId());
-        if (existingScript == null) {
-            throw BizException.wrap("规则脚本不存在");
+    @Transactional(rollbackFor = Exception.class)
+    public RuleGroovyScript updateGroovyScript(RuleGroovyScriptUpdateVO updateVO) {
+        RuleGroovyScript before = getScriptForUpdate(updateVO.getId());
+        if (!superManager.updateById(buildUpdateEntity(updateVO))) {
+            throw BizException.wrap("规则脚本更新失败");
         }
-
-        // 构建更新实体(身份字段允许编辑)
-        RuleGroovyScript script = buildUpdateEntity(updateVO);
-
-        // 执行更新
-        superManager.updateById(script);
-
-        // 新身份:刷新新缓存(转换脚本→新桶 / 其余→新 String key)
-        bridgeEventPublisher.publishGroovyScriptChangedEvent(script);
-        // 身份字段被改过(渠道/产品/版本/主题/类型)→ 旧身份缓存要清掉,否则旧桶/旧 key 残留 = 幽灵脚本
-        if (isIdentityChanged(existingScript, script)) {
-            bridgeEventPublisher.publishGroovyScriptDeletedEvent(existingScript);
+        // 普通 PUT 可以只更新启用状态等非空字段，以数据库中的完整身份校验唯一性并刷新缓存。
+        RuleGroovyScript saved = superManager.getById(updateVO.getId());
+        checkScriptUnique(saved.getScriptType(), saved.getChannelCode(), saved.getProductIdentification(),
+                saved.getTopicPattern(), saved.getObjectVersion(), saved.getId());
+        if (isIdentityChanged(before, saved)) {
+            bridgeEventPublisher.publishGroovyScriptDeletedEvent(before);
         }
-
-        return updateVO;
+        bridgeEventPublisher.publishGroovyScriptChangedEvent(saved);
+        return saved;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean deleteGroovyScript(Long id) {
-        ArgumentAssert.notNull(id, "id Cannot be null");
-        RuleGroovyScript script = superManager.getById(id);
-        if (Objects.isNull(script)) {
-            throw BizException.wrap("脚本信息不存在!");
+        RuleGroovyScript script = getScriptForUpdate(id);
+        if (!superManager.removeById(id)) {
+            throw BizException.wrap("规则脚本删除失败");
         }
+        bridgeEventPublisher.publishGroovyScriptDeletedEvent(script);
+        return true;
+    }
 
-        boolean removed = superManager.removeById(id);
-        if (removed) {
-            // 发事件 → Listener 用事件源的 4 个 identity 字段重建 cacheKey 清理缓存(DB 行已删除)
-            bridgeEventPublisher.publishGroovyScriptDeletedEvent(script);
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteGroovyScripts(List<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return false;
         }
-        return removed;
+        ArgumentAssert.isTrue(ids.stream().noneMatch(Objects::isNull), "脚本 ID 不能为空");
+        // 固定加锁顺序，重复 ID 只产生一次删除事件。
+        new TreeSet<>(ids).forEach(this::deleteGroovyScript);
+        return true;
+    }
+
+    private RuleGroovyScript getScriptForUpdate(Long id) {
+        ArgumentAssert.notNull(id, "脚本 ID 不能为空");
+        RuleGroovyScript script = superManager.lockIdentity(id);
+        if (script == null) {
+            throw BizException.wrap("规则脚本不存在");
+        }
+        return script;
     }
 
     @Override
@@ -296,18 +304,6 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
     }
 
     /**
-     * 校验更新参数
-     *
-     * @param updateVO 更新参数
-     */
-    private void checkUpdateParams(RuleGroovyScriptUpdateVO updateVO) {
-        // 校验唯一
-        checkScriptUnique(updateVO.getScriptType(),
-            updateVO.getChannelCode(), updateVO.getProductIdentification(), updateVO.getTopicPattern(),
-            updateVO.getObjectVersion(), updateVO.getId());
-    }
-
-    /**
      * 校验脚本唯一性(4 个业务身份字段组合 + 排除 excludeId)。
      *
      * @param scriptType            脚本类型
@@ -361,7 +357,7 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
 
     /**
      * 构建更新实体。脚本身份字段(script_type / channel_code / product_identification / topic_pattern / object_version)
-     * 全部允许编辑:唯一性由 {@link #checkUpdateParams}→{@link #checkScriptUnique}(排除自身)校验;
+     * 全部允许编辑:唯一性由 {@link #checkScriptUnique} 排除自身后校验;
      * 身份变更后的缓存换桶(旧身份清理 + 新身份刷新)由 {@link #updateGroovyScript} 通过
      * 「新身份 Changed + 旧身份 Deleted」两个事件交给 Listener 处理。
      *
@@ -384,7 +380,6 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
             .with(RuleGroovyScript::setScriptContent, updateVO.getScriptContent())
             .with(RuleGroovyScript::setExtendParams, updateVO.getExtendParams())
             .with(RuleGroovyScript::setRemark, updateVO.getRemark())
-            .with(RuleGroovyScript::setCreatedOrgId, ContextUtil.getCurrentDeptId())
             .build();
     }
 
@@ -397,7 +392,8 @@ public class RuleGroovyScriptServiceImpl extends SuperServiceImpl<RuleGroovyScri
             || !StrUtil.equals(before.getChannelCode(), after.getChannelCode())
             || !StrUtil.equals(before.getProductIdentification(), after.getProductIdentification())
             || !StrUtil.equals(before.getTopicPattern(), after.getTopicPattern())
-            || !StrUtil.equals(before.getObjectVersion(), after.getObjectVersion());
+            || (GroovyScriptCacheKeyBuilder.TRANSFORM_SCRIPT_TYPE.equals(before.getScriptType())
+                && !StrUtil.equals(before.getObjectVersion(), after.getObjectVersion()));
     }
 
 }

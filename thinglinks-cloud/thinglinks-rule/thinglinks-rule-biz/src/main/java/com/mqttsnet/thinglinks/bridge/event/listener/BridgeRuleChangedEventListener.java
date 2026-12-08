@@ -30,6 +30,7 @@ import com.mqttsnet.thinglinks.vo.result.bridge.DataSourceResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.stereotype.Component;
 
 /**
@@ -109,7 +110,7 @@ public class BridgeRuleChangedEventListener {
      * <p>cacheKey 通过事件源的 4 个 identity 字段重建 ── 走 {@link ScriptIdentifier#buildCacheKey}
      * 复用既有 {@code GroovyScriptCacheKeyBuilder}。allowCover=true 强制覆盖旧缓存(变更场景就是要刷新)。
      */
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void onGroovyScriptChanged(RuleGroovyScriptChangedEvent event) {
         RuleGroovyScriptChangedEventSource src = event.getEventSource();
         // 设备上行前置转换脚本(scriptType=topicInboundTransform)走 HASH 桶刷新(产品+版本),不走 String key 注册路径
@@ -142,7 +143,7 @@ public class BridgeRuleChangedEventListener {
     /**
      * 脚本删除事件 ── DB 行已删除,只能靠事件源的 4 个 identity 字段重建 cacheKey 后清理。
      */
-    @EventListener
+    @TransactionalEventListener(fallbackExecution = true)
     public void onGroovyScriptDeleted(RuleGroovyScriptDeletedEvent event) {
         RuleGroovyScriptChangedEventSource src = event.getEventSource();
         // 前置转换脚本删除:同样按 (产品+版本) 整桶刷新,被删脚本不在启用列表中即自然移除

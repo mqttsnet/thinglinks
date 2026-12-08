@@ -8,6 +8,7 @@ import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.model.Kv;
+import com.mqttsnet.basic.database.mybatis.conditions.query.QueryWrap;
 import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.basic.utils.StrPool;
@@ -37,6 +38,7 @@ import com.mqttsnet.thinglinks.msg.vo.update.ExtendMsgSendVO;
 import com.mqttsnet.thinglinks.protocol.vo.param.DeviceAlarmNotificationRequestParam;
 import com.mqttsnet.thinglinks.service.alarm.RuleAlarmChannelService;
 import com.mqttsnet.thinglinks.service.alarm.RuleAlarmRecordService;
+import com.mqttsnet.thinglinks.service.alarm.RuleAlarmRecoveryService;
 import com.mqttsnet.thinglinks.service.alarm.RuleAlarmService;
 import com.mqttsnet.thinglinks.service.alarm.RuleNotificationTemplateService;
 import com.mqttsnet.thinglinks.vo.param.linkage.RuleAlarmRecordHandleParamVO;
@@ -88,6 +90,9 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
     @Autowired
     private RuleNotificationTemplateService ruleNotificationTemplateService;
 
+    @Autowired
+    private RuleAlarmRecoveryService ruleAlarmRecoveryService;
+
     /**
      * Save the alarm record.
      *
@@ -96,7 +101,7 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
      */
     @Override
     public RuleAlarmRecordSaveVO saveAlarmRecord(RuleAlarmRecordSaveVO saveVO) {
-        log.info("Saving alarm record. handledStatus={}", saveVO.getHandledStatus());
+        log.info("saveRuleAlarmRecord saveVO:{}", saveVO);
 
         // Validate parameters
         checkRuleAlarmRecordSaveVO(saveVO);
@@ -107,6 +112,7 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
         // Save alarm record
         superManager.save(ruleAlarmRecord);
 
+        // 主键随出参回带:告警自动结单要凭它记住这一轮开出的是哪条记录
         return BeanPlusUtil.toBeanIgnoreError(ruleAlarmRecord, RuleAlarmRecordSaveVO.class);
     }
 
@@ -145,7 +151,7 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
      */
     @Override
     public RuleAlarmRecordUpdateVO updateAlarmRecord(RuleAlarmRecordUpdateVO updateVO) {
-        log.info("Updating alarm record. id={}, handledStatus={}", updateVO.getId(), updateVO.getHandledStatus());
+        log.info("updateRuleAlarmRecord updateVO:{}", updateVO);
 
         // Validate parameters
         checkRuleAlarmRecordUpdateVO(updateVO);
@@ -255,8 +261,7 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
      */
     @Override
     public RuleAlarmRecordUpdateVO handleOrSolveAlarmRecord(RuleAlarmRecordHandleParamVO recordHandleParamVO) {
-        log.info("Handling alarm record. id={}, handledStatus={}",
-                recordHandleParamVO.getId(), recordHandleParamVO.getHandledStatus());
+        log.info("handleAlarmRecord handleDTO: {}", recordHandleParamVO);
 
         // Validate parameters
         ArgumentAssert.notNull(recordHandleParamVO.getId(), "ID cannot be null");
@@ -342,20 +347,21 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
                                 ruleNotificationTemplateService.buildRuntimeVariables(policyContext, ruleAlarmDetailsResultVO));
                         notificationDispatches.add(new AlarmNotificationDispatch(rendered, ruleAlarmChannelResultVO));
                     } catch (Exception e) {
-                        log.error("Failed to render alarm notification. channelType={}, exceptionType={}",
-                                ruleAlarmChannelResultVO.getChannelType(), e.getClass().getSimpleName());
+                        log.error("Failed to render alarm notification for channel: {}, error: {}", ruleAlarmChannelResultVO.getChannelType(), e.getMessage(), e);
                     }
                 });
         List<RuleAlarmRenderedNotificationDTO> renderedNotifications = notificationDispatches.stream()
                 .map(AlarmNotificationDispatch::getRendered)
                 .toList();
-        saveAlarmRecord(createAlarmRecordSaveVO(actionConfig, ruleAlarmDetailsResultVO, renderedNotifications, policyContext));
+        RuleAlarmRecordSaveVO savedRecord = saveAlarmRecord(
+                createAlarmRecordSaveVO(actionConfig, ruleAlarmDetailsResultVO, renderedNotifications, policyContext));
+        rememberOpenRecord(policyContext, savedRecord);
         notificationDispatches.forEach(dispatch -> {
             try {
                 sendAlarmNotification(dispatch.getRendered(), ruleAlarmDetailsResultVO, dispatch.getChannel());
             } catch (Exception e) {
-                log.error("Failed to send alarm notification. channelType={}, exceptionType={}",
-                        dispatch.getChannel().getChannelType(), e.getClass().getSimpleName());
+                log.error("Failed to send alarm notification for channel: {}, error: {}",
+                        dispatch.getChannel().getChannelType(), e.getMessage(), e);
             }
         });
         return true;
@@ -546,6 +552,25 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
         return recipientList;
     }
 
+    /**
+     * 记下这条告警，供触发条件恢复时自动结单。
+     *
+     * <p>只在事件路径有条件维度时记 —— 定时/自定义 API 触发没有「恢复」这个概念。
+     */
+    private void rememberOpenRecord(PolicyContext policyContext, RuleAlarmRecordSaveVO savedRecord) {
+        if (policyContext == null || savedRecord == null || savedRecord.getId() == null
+                || StrUtil.isBlank(policyContext.getConditionStateKey())) {
+            return;
+        }
+        String[] parts = policyContext.getConditionStateKey().split(":", 3);
+        if (parts.length < 3) {
+            return;
+        }
+        ruleAlarmRecoveryService.rememberOpenRecord(
+                new RuleAlarmRecoveryService.ConditionStateKey(parts[0], parts[1], parts[2]),
+                savedRecord.getId());
+    }
+
     private RuleAlarmRecordSaveVO createAlarmRecordSaveVO(RuleAlarmActionConfigDTO actionConfig,
                                                           RuleAlarmDetailsResultVO ruleAlarmDetailsResultVO,
                                                           List<RuleAlarmRenderedNotificationDTO> renderedNotifications,
@@ -626,7 +651,7 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
 
     private List<Kv> parseChannelConfig(String channelConfig, AlarmChannelTypeEnum alarmChannelTypeEnum) {
         if (StrUtil.isBlank(channelConfig)) {
-            log.error("Alarm channel config is empty. channelType={}", alarmChannelTypeEnum);
+            log.error("Channel config is empty: {}", channelConfig);
             return new ArrayList<>();
         }
         List<Kv> cofigList = new ArrayList<>();
@@ -637,6 +662,8 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
                     cofigList.add(Kv.builder().key("msgType").value("MARKDOWN").build());
                     cofigList.add(Kv.builder().key("secret").value(dingTalkMessageParam.get().getSecret()).build());
                     cofigList.add(Kv.builder().key("token").value(dingTalkMessageParam.get().getToken()).build());
+                } else {
+                    log.error("Failed to parse DingTalkMessageParamDTO from channel config, channelConfig: {} ", channelConfig);
                 }
                 break;
             case ENTERPRISE_WECHAT:
@@ -644,6 +671,8 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
                 if (weChatWorkMessageParam.isPresent()) {
                     cofigList.add(Kv.builder().key("msgType").value("MARKDOWN").build());
                     cofigList.add(Kv.builder().key("token").value(weChatWorkMessageParam.get().getToken()).build());
+                } else {
+                    log.error("Failed to parse WeChatWorkMessageParamDTO from channel config, channelConfig: {} ", channelConfig);
                 }
                 break;
             case FS:
@@ -653,6 +682,8 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
                     cofigList.add(Kv.builder().key("appSecret").value(feishuMessageParam.get().getAppSecret()).build());
                     cofigList.add(Kv.builder().key("appId").value(feishuMessageParam.get().getAppId()).build());
                     cofigList.add(Kv.builder().key("token").value(feishuMessageParam.get().getToken()).build());
+                } else {
+                    log.error("Failed to parse FeishuMessageParamDTO from channel config, channelConfig: {} ", channelConfig);
                 }
                 break;
             default:
@@ -665,10 +696,30 @@ public class RuleAlarmRecordServiceImpl extends SuperServiceImpl<RuleAlarmRecord
         try {
             return Optional.ofNullable(JSON.parseObject(config, clazz));
         } catch (Exception e) {
-            log.error("Failed to parse alarm channel config. configType={}, exceptionType={}",
-                    clazz.getSimpleName(), e.getClass().getSimpleName());
+            log.error("Failed to parse config to {}: {}", clazz.getSimpleName(), e.getMessage());
             return Optional.empty();
         }
+    }
+
+    @Override
+    public List<RuleAlarmRecordResultVO> findRecentAlarmRecords(String alarmIdentification,
+                                                                Integer handledStatus,
+                                                                LocalDateTime since,
+                                                                int limit) {
+        ArgumentAssert.notNull(since, "起始时间不能为空");
+        QueryWrap<RuleAlarmRecord> wrapper = new QueryWrap<>();
+        wrapper.lambda()
+                .ge(RuleAlarmRecord::getOccurredTime, since)
+                .eq(StrUtil.isNotBlank(alarmIdentification), RuleAlarmRecord::getAlarmIdentification, alarmIdentification)
+                .eq(handledStatus != null, RuleAlarmRecord::getHandledStatus, handledStatus)
+                .orderByDesc(RuleAlarmRecord::getOccurredTime)
+                // 多取一条，让调用方能判断是否还有更多，而不是把取满上限当成「刚好这么多」
+                .last("LIMIT " + (limit + 1));
+
+        List<RuleAlarmRecordResultVO> records = BeanPlusUtil.toBeanList(
+                superManager.list(wrapper), RuleAlarmRecordResultVO.class);
+        fillAlarmRuleDetails(records);
+        return records;
     }
 
 }

@@ -1,7 +1,6 @@
 package com.mqttsnet.thinglinks.service.bridge.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
@@ -37,9 +36,8 @@ public class BridgeExecutionStepServiceImpl
     }
 
     @Override
-    public boolean removeBefore(LocalDateTime cutoff) {
-        return superManager.remove(Wrappers.<BridgeExecutionStep>lambdaQuery()
-                .lt(BridgeExecutionStep::getStartedAt, cutoff));
+    public long deleteExpiredByTraceStartTime(LocalDateTime cutoff) {
+        return superManager.deleteExpiredByTraceStartTime(cutoff);
     }
 
     @Override

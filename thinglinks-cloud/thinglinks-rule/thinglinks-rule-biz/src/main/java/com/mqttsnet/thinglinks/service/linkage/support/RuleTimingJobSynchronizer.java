@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import cn.hutool.core.map.MapUtil;
+import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.condition.model.dto.AppointEffectiveTimeDTO;
 import com.mqttsnet.basic.condition.utils.ConditionCronUtil;
 import com.mqttsnet.basic.context.ContextConstants;
@@ -19,6 +20,7 @@ import com.mqttsnet.thinglinks.entity.linkage.RuleCondition;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionStatusEnum;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
 import com.mqttsnet.thinglinks.enumeration.linkage.RuleStatusEnum;
+import com.mqttsnet.thinglinks.job.dto.JobInfoDetailDTO;
 import com.mqttsnet.thinglinks.job.dto.JobReturnT;
 import com.mqttsnet.thinglinks.job.dto.XxlJobInfoVO;
 import com.mqttsnet.thinglinks.job.dto.XxlJobTriggerStatusEnum;
@@ -114,12 +116,14 @@ public class RuleTimingJobSynchronizer {
                 JobConstant.SCENE_LINKAGE_RULE_JOB_HANDLER,
                 JsonUtil.toJson(param), triggerStatus);
 
-        JobReturnT<String> saveResult = jobFacade.saveTimingTask(jobInfoVO);
-        if (saveResult.getCode() != JobReturnT.SUCCESS_CODE) {
+        // 用 addTimingTask 而非 saveTimingTask：前者按 triggerStatus 补上调度中心要求的 /start 第二段。
+        // 直接调 saveTimingTask 建出来的任务是停止态，规则已启用时也不会被触发
+        R<String> saveResult = jobFacade.addTimingTask(jobInfoVO);
+        if (!Boolean.TRUE.equals(saveResult.getIsSuccess())) {
             log.error("[RuleTimingJob] register task failed ruleId={} msg={}", rule.getId(), saveResult.getMsg());
             throw BizException.wrap("Failed to save timing task");
         }
-        appoint.setTaskId(saveResult.getContent());
+        appoint.setTaskId(saveResult.getData());
         persistAppoint(rule, appoint);
         log.info("[RuleTimingJob] task registered ruleId={} taskId={} cron={} status={}",
                 rule.getId(), appoint.getTaskId(), cron, triggerStatus);
@@ -131,7 +135,7 @@ public class RuleTimingJobSynchronizer {
         }
         try {
             Integer taskId = Integer.valueOf(appoint.getTaskId().trim());
-            JobReturnT<XxlJobInfoVO> load = jobFacade.loadById(taskId);
+            JobReturnT<JobInfoDetailDTO> load = jobFacade.loadById(taskId);
             if (load.getCode() == JobReturnT.SUCCESS_CODE) {
                 JobReturnT<String> removeResult = jobFacade.removeJob(taskId);
                 if (removeResult.getCode() != JobReturnT.SUCCESS_CODE) {

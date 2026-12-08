@@ -2,7 +2,6 @@ package com.mqttsnet.thinglinks.service.bridge.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
@@ -22,6 +21,7 @@ import com.mqttsnet.thinglinks.service.bridge.BridgeExecutionTraceService;
 import com.mqttsnet.thinglinks.service.bridge.DataBridgeService;
 import com.mqttsnet.thinglinks.vo.query.bridge.BridgeExecutionTracePageQuery;
 import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionStepResultVO;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceResultVO;
 import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceStatsResultVO;
 import lombok.RequiredArgsConstructor;
@@ -66,8 +66,8 @@ public class BridgeExecutionTraceServiceImpl
     private DataBridgeService dataBridgeService;
 
     @Override
-    public List<BridgeExecutionTraceResultVO> getTraceResultVOList(BridgeExecutionTracePageQuery query) {
-        return BeanPlusUtil.copyToList(superManager.getTraceList(query), BridgeExecutionTraceResultVO.class);
+    public List<BridgeExecutionTraceResultVO> getTraceResultVOList(BridgeExecutionTracePageQuery query, int limit) {
+        return BeanPlusUtil.copyToList(superManager.getTraceList(query, limit), BridgeExecutionTraceResultVO.class);
     }
 
     @Override
@@ -130,16 +130,25 @@ public class BridgeExecutionTraceServiceImpl
         log.info("[Replay] re-dispatching origTraceId={} newTraceId={} ruleId={}",
                 traceId, newTraceId, rule.getId());
 
-        // dispatch 热路径用缓存 VO,与 RocketMQ 消费链路语义一致
+        // dispatch 热路径用缓存 VO，与 Kafka 消费链路语义一致。
         DataBridgeCacheVO ruleVO = BeanPlusUtil.toBeanIgnoreError(rule, DataBridgeCacheVO.class);
         sinkDispatcher.dispatch(ruleVO, envelope);
         return newTraceId;
     }
 
     @Override
-    public boolean removeBefore(LocalDateTime cutoff) {
-        return superManager.remove(Wrappers.<BridgeExecutionTrace>lambdaQuery()
-                .lt(BridgeExecutionTrace::getCreatedTime, cutoff));
+    public BridgeExecutionTraceCleanupResultVO cleanupExpiredLogs(LocalDateTime cutoff) {
+        if (cutoff == null) {
+            throw BizException.wrap("桥接执行日志过期时间边界不能为空");
+        }
+        // 此处刻意不启用跨表事务：每条物理 DELETE 独立提交，避免高频大批量清理形成长事务。
+        // Step 必须跟随父 Trace 的 start_time 删除；失败后由下一次任务继续清理。
+        long stepDeleted = stepService.deleteExpiredByTraceStartTime(cutoff);
+        long traceDeleted = superManager.deleteExpiredBefore(cutoff);
+        return BridgeExecutionTraceCleanupResultVO.builder()
+                .traceDeleted(traceDeleted)
+                .stepDeleted(stepDeleted)
+                .build();
     }
 
     private List<BridgeExecutionTraceStatsResultVO.TimelinePoint> buildTimeline(BridgeExecutionTracePageQuery query) {

@@ -4,7 +4,9 @@ import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.rule.api.RuleJobHandlerApi;
 import com.mqttsnet.thinglinks.rule.facade.RuleJobHandlerFacade;
 import com.mqttsnet.thinglinks.vo.param.script.RuleGroovyScriptExecuteScriptParam;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.script.GroovyScriptEngineExecutorResultVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,5 +48,15 @@ public class RuleJobHandlerFacadeImpl implements RuleJobHandlerFacade {
     @Override
     public R<Boolean> runBridgeTraceCleanup(Integer retentionDays) {
         return ruleJobHandlerApi.runBridgeTraceCleanup(retentionDays);
+    }
+
+    @Override
+    public R<RuleExecutionLogCleanupResultVO> runSceneExecutionLogCleanup(Integer retentionDays) {
+        return ruleJobHandlerApi.runSceneExecutionLogCleanup(retentionDays);
+    }
+
+    @Override
+    public R<BridgeExecutionTraceCleanupResultVO> runTenantBridgeTraceCleanup(Integer retentionDays) {
+        return ruleJobHandlerApi.runTenantBridgeTraceCleanup(retentionDays);
     }
 }

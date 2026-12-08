@@ -1,10 +1,16 @@
 package com.mqttsnet.thinglinks.service.execution.trigger;
 
 import cn.hutool.core.util.StrUtil;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.mqttsnet.basic.cache.repository.CachePlusOps;
 import com.mqttsnet.basic.condition.model.dto.AppointEffectiveTimeDTO;
 import com.mqttsnet.basic.jackson.JsonUtil;
 import com.mqttsnet.basic.model.cache.CacheKey;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import com.mqttsnet.thinglinks.common.constant.BizConstant;
 import com.mqttsnet.thinglinks.common.cache.rule.trigger.RuleTriggerCacheKeys;
 import com.mqttsnet.thinglinks.dto.linkage.RuleConditionPolicyDTO;
 import com.mqttsnet.thinglinks.dto.linkage.execution.PolicyContext;
@@ -40,6 +46,14 @@ public class ActionCooldownService {
     /** 冷却窗口缺省值(秒) */
     private static final long DEFAULT_COOLDOWN_SECONDS = 60L;
 
+    /** {@code AppointEffectiveTimeDTO#getCooldownSeconds} 的句柄;依赖版本没有该字段时为 null */
+    private static final MethodHandle COOLDOWN_GETTER = resolveCooldownGetter();
+
+    /** appointContent 原文 → 解析结果,避免热路径反复解析同一段 JSON */
+    private static final Cache<String, AppointEffectiveTimeDTO> APPOINT_CACHE = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .build();
+
     /**
      * 尝试获取动作执行权。
      *
@@ -54,7 +68,7 @@ public class ActionCooldownService {
         }
         String device = context.getTriggerEvent() != null
                 && StrUtil.isNotBlank(context.getTriggerEvent().getDeviceIdentification())
-                ? context.getTriggerEvent().getDeviceIdentification() : "GLOBAL";
+                ? context.getTriggerEvent().getDeviceIdentification() : BizConstant.GLOBAL_SCOPE;
         // 条件维度用 conditionType 区分(条件 DTO 无 uuid;控制台每规则每类型一条条件,粒度足够)
         CacheKey key = RuleTriggerCacheKeys.actionCooldown(context.getRuleIdentification(),
                 String.valueOf(conditionPolicyDTO.getConditionType()), device, cooldownSeconds);
@@ -68,7 +82,7 @@ public class ActionCooldownService {
         if (ttl != null && ttl < 0) {
             cachePlusOps.expire(key);
         }
-        log.info("[ActionCooldown] suppressed rule={} conditionType={} device={} cooldown={}s",
+        log.debug("[ActionCooldown] suppressed rule={} conditionType={} device={} cooldown={}s",
                 context.getRuleIdentification(), conditionPolicyDTO.getConditionType(), device, cooldownSeconds);
         return false;
     }
@@ -80,32 +94,64 @@ public class ActionCooldownService {
      */
     private long resolveCooldownSeconds(PolicyContext context) {
         try {
-            String appointContent = context.getRulePolicyDTO() == null
-                    ? null : context.getRulePolicyDTO().getAppointContent();
-            if (StrUtil.isNotBlank(appointContent)) {
-                AppointEffectiveTimeDTO appoint = JsonUtil.parse(appointContent, AppointEffectiveTimeDTO.class);
-                if (appoint != null) {
-                    Long cooldownSeconds = readCooldownSeconds(appoint);
-                    if (cooldownSeconds != null && cooldownSeconds > 0) {
-                        return cooldownSeconds;
-                    }
-                    if (appoint.getFrequency() != null && appoint.getFrequency() > 0) {
-                        return appoint.getFrequency();
-                    }
+            AppointEffectiveTimeDTO appoint = resolveAppoint(context);
+            if (appoint != null) {
+                Long cooldownSeconds = readCooldownSeconds(appoint);
+                if (cooldownSeconds != null && cooldownSeconds > 0) {
+                    return cooldownSeconds;
+                }
+                if (appoint.getFrequency() != null && appoint.getFrequency() > 0) {
+                    return appoint.getFrequency();
                 }
             }
         } catch (Exception e) {
-            log.warn("[ActionCooldown] parse appointContent failed rule={} err={}",
+            log.warn("[ActionCooldown] resolve cooldown failed rule={} err={}",
                     context.getRuleIdentification(), e.getMessage());
         }
         return DEFAULT_COOLDOWN_SECONDS;
     }
 
-    private Long readCooldownSeconds(AppointEffectiveTimeDTO appoint) {
+    /**
+     * 解析生效时间配置,按 {@code appointContent} 原文缓存。
+     *
+     * <p>条件持续成立的规则会每条上报判一次冷却,不缓存就是每条消息一次 JSON 解析。
+     * 用原文而不是规则标识做 key:配置一改 key 就变,不需要额外的失效逻辑。
+     */
+    private AppointEffectiveTimeDTO resolveAppoint(PolicyContext context) {
+        if (context.getRulePolicyDTO() == null) {
+            return null;
+        }
+        String appointContent = context.getRulePolicyDTO().getAppointContent();
+        if (StrUtil.isBlank(appointContent)) {
+            return null;
+        }
+        return APPOINT_CACHE.get(appointContent, raw -> JsonUtil.parse(raw, AppointEffectiveTimeDTO.class));
+    }
+
+    /**
+     * {@code cooldownSeconds} 是较新的 util 字段,依赖版本可能还没有它。
+     *
+     * <p>getter 只解析一次并缓存结果:{@code Class.getMethod} 找不到方法时会构造并抛
+     * {@code NoSuchMethodException},放在每次冷却判定里就是热路径上的一次异常构造。
+     */
+    private static Long readCooldownSeconds(AppointEffectiveTimeDTO appoint) {
+        MethodHandle getter = COOLDOWN_GETTER;
+        if (getter == null) {
+            return null;
+        }
         try {
-            Object value = appoint.getClass().getMethod("getCooldownSeconds").invoke(appoint);
+            Object value = getter.invoke(appoint);
             return value instanceof Number number ? number.longValue() : null;
-        } catch (ReflectiveOperationException ignored) {
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static MethodHandle resolveCooldownGetter() {
+        try {
+            return MethodHandles.publicLookup().findVirtual(AppointEffectiveTimeDTO.class,
+                    "getCooldownSeconds", MethodType.methodType(Long.class));
+        } catch (NoSuchMethodException | IllegalAccessException e) {
             return null;
         }
     }

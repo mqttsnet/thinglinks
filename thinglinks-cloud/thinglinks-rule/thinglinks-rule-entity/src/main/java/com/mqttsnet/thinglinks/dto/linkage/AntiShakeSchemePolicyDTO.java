@@ -55,6 +55,15 @@ public class AntiShakeSchemePolicyDTO implements Serializable {
     @Schema(description = "发生")
     private Occurrence occurrence;
 
+    /**
+     * 触发模式(LEVEL / EDGE),缺省 LEVEL —— 见 {@link com.mqttsnet.thinglinks.enumeration.linkage.TriggerModeEnum}。
+     *
+     * <p>放在防抖方案里而不是单开一列:这里是「什么才算一次触发」的配置容器,与防抖同层。
+     * 解析<b>不受防抖开关约束</b>,只配触发模式、不开防抖是合法组合。
+     */
+    @Schema(description = "触发模式：LEVEL=成立即放行(默认)，EDGE=只在不成立→成立那一次放行", example = "EDGE")
+    private String triggerMode;
+
     @Getter
     @Setter
     @NoArgsConstructor
@@ -82,6 +91,7 @@ public class AntiShakeSchemePolicyDTO implements Serializable {
     @EqualsAndHashCode
     @Schema(title = "Occurrence", description = "定义事件的发生次序")
     public static class Occurrence implements Serializable {
+        @Serial
         private static final long serialVersionUID = 1L;
 
         @Schema(description = "是否为第一次发生", example = "true")

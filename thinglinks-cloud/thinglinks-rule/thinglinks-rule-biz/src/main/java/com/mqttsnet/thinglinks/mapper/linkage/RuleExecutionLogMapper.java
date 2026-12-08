@@ -3,9 +3,11 @@ package com.mqttsnet.thinglinks.mapper.linkage;
 import com.mqttsnet.basic.base.mapper.SuperMapper;
 import com.mqttsnet.thinglinks.entity.linkage.RuleExecutionLog;
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleExecutionLogPageQuery;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -58,5 +60,16 @@ public interface RuleExecutionLogMapper extends SuperMapper<RuleExecutionLog> {
     List<Long> selectIdsForClear(@Param("query") RuleExecutionLogPageQuery query,
                                  @Param("limit") int limit);
 
-}
+    /**
+     * 物理删除开始时间早于截止时间的规则执行主日志。
+     *
+     * @param cutoff 截止时间，不包含该时刻
+     * @return 实际删除数量
+     */
+    @Delete("""
+            DELETE FROM rule_execution_log
+            WHERE start_time < #{cutoff}
+            """)
+    long deleteExpiredBefore(@Param("cutoff") LocalDateTime cutoff);
 
+}

@@ -57,4 +57,15 @@ public class DevicePropertiesConditionGroupDTO implements Serializable {
     @Schema(description = "条件集合")
     private List<DevicePropertiesConditionDTO> conditions;
 
+    /**
+     * 本组整体成立并<b>持续</b>多少秒才算真的成立;null / ≤0 = 不要求持续,评估即成立(原行为)。
+     *
+     * <p>对应「温度 &gt; 50 持续 5 分钟」这类语义。与防抖的「窗口 T 秒内 N 次」不同:
+     * 后者的门槛随设备采样周期变化,持续时长按时间判定,与上报频率无关。
+     *
+     * <p>放在组级而不是条件级:语义是「这一组条件同时成立并稳住 N 秒」。
+     */
+    @Schema(description = "本组整体成立需持续的秒数，null 或 ≤0 表示不要求持续", example = "300")
+    private Long durationSeconds;
+
 }

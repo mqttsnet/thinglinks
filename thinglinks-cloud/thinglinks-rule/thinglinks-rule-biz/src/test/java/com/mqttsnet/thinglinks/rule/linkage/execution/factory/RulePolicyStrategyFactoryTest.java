@@ -17,16 +17,16 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 @DisplayName("场景联动策略工厂")
 class RulePolicyStrategyFactoryTest {
 
-    private final DevicePropertiesPolicy devicePropertiesPolicy = mock(DevicePropertiesPolicy.class);
-    private final TimingTriggerPolicy timingTriggerPolicy = mock(TimingTriggerPolicy.class);
-    private final DeviceActionTriggerPolicy deviceActionTriggerPolicy = mock(DeviceActionTriggerPolicy.class);
+    // 本测试只验证工厂「挑中了哪个策略实例」，不触发策略内部逻辑，
+    // 因此直接用真实实例作为身份标识即可，无需替身。
+    private final DevicePropertiesPolicy devicePropertiesPolicy = new DevicePropertiesPolicy();
+    private final TimingTriggerPolicy timingTriggerPolicy = new TimingTriggerPolicy();
+    private final DeviceActionTriggerPolicy deviceActionTriggerPolicy = new DeviceActionTriggerPolicy(null);
     private final RulePolicyStrategyFactory factory = new RulePolicyStrategyFactory(
             devicePropertiesPolicy,
             timingTriggerPolicy,
@@ -76,11 +76,32 @@ class RulePolicyStrategyFactoryTest {
     }
 
     @Test
-    @DisplayName("暂未支持的自定义 API 条件会显式失败，避免静默漏执行")
-    void getPolicyStrategiesShouldFailForUnsupportedConditionType() {
-        PolicyContext context = context(List.of(condition(ConditionTypeEnum.CUSTOM_API_TRIGGER)));
+    @DisplayName("暂未实现的自定义 API 条件被跳过，不牵连同规则下的其它条件")
+    void getPolicyStrategiesShouldSkipUnsupportedConditionTypeWithoutBreakingOthers() {
+        RuleConditionPolicyDTO customApi = condition(ConditionTypeEnum.CUSTOM_API_TRIGGER);
+        RuleConditionPolicyDTO properties = condition(ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER);
+        PolicyContext context = context(List.of(customApi, properties));
 
-        assertThrows(IllegalStateException.class, () -> factory.getPolicyStrategies(context));
+        List<PolicyPair<RulePolicyStrategyService, RuleConditionPolicyDTO>> strategies =
+                factory.getPolicyStrategies(context);
+
+        assertEquals(1, strategies.size());
+        assertSame(devicePropertiesPolicy, strategies.get(0).getFirst());
+        assertSame(properties, strategies.get(0).getSecond());
+    }
+
+    @Test
+    @DisplayName("条件类型取值不在枚举内时跳过该条条件，不抛出")
+    void getPolicyStrategiesShouldSkipUnknownConditionTypeValue() {
+        RuleConditionPolicyDTO unknown = RuleConditionPolicyDTO.builder().conditionType(99).build();
+        RuleConditionPolicyDTO timing = condition(ConditionTypeEnum.TIMING_TRIGGER);
+        PolicyContext context = context(List.of(unknown, timing));
+
+        List<PolicyPair<RulePolicyStrategyService, RuleConditionPolicyDTO>> strategies =
+                factory.getPolicyStrategies(context);
+
+        assertEquals(1, strategies.size());
+        assertSame(timingTriggerPolicy, strategies.get(0).getFirst());
     }
 
     private PolicyContext context(List<RuleConditionPolicyDTO> conditions) {

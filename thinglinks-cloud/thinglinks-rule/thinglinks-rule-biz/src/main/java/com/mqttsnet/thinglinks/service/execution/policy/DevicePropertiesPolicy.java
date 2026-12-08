@@ -2,9 +2,11 @@ package com.mqttsnet.thinglinks.service.execution.policy;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mqttsnet.basic.condition.enumeration.OperatorEnum;
 import com.mqttsnet.basic.condition.model.dto.BaseConditionDTO;
 import com.mqttsnet.basic.condition.service.ConditionEvaluatorService;
@@ -19,11 +21,13 @@ import com.mqttsnet.thinglinks.dto.linkage.condition.group.DevicePropertiesCondi
 import com.mqttsnet.thinglinks.dto.linkage.condition.group.DevicePropertiesLeftParamDTO;
 import com.mqttsnet.thinglinks.dto.linkage.condition.group.DevicePropertiesRightParamsDTO;
 import com.mqttsnet.thinglinks.common.cache.rule.trigger.RuleTriggerCacheKeys;
+import com.mqttsnet.thinglinks.dto.linkage.execution.CompiledCondition;
 import com.mqttsnet.thinglinks.dto.linkage.execution.PolicyContext;
 import com.mqttsnet.thinglinks.dto.linkage.execution.TriggerEventDTO;
 import com.mqttsnet.thinglinks.enumeration.linkage.AntiShakeStatusEnum;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionStatusEnum;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
+import com.mqttsnet.thinglinks.enumeration.linkage.TriggerModeEnum;
 import com.mqttsnet.thinglinks.product.vo.result.ProductResultVO;
 import com.mqttsnet.thinglinks.productproperty.vo.result.ProductPropertyResultVO;
 import com.mqttsnet.thinglinks.service.execution.FieldValueWithType;
@@ -31,6 +35,9 @@ import com.mqttsnet.thinglinks.service.execution.event.executionlog.publisher.Ex
 import com.mqttsnet.thinglinks.service.execution.service.ActionProcessorService;
 import com.mqttsnet.thinglinks.service.execution.service.RulePolicyStrategyService;
 import com.mqttsnet.thinglinks.service.execution.trigger.ActionCooldownService;
+import com.mqttsnet.thinglinks.service.execution.trigger.ConditionDurationService;
+import com.mqttsnet.thinglinks.service.alarm.RuleAlarmRecoveryService;
+import com.mqttsnet.thinglinks.service.execution.trigger.ConditionEdgeStateService;
 import com.mqttsnet.thinglinks.service.execution.trigger.AntiShakeCounterService;
 import com.mqttsnet.thinglinks.service.execution.trigger.DeviceLatestSnapshotService;
 import lombok.extern.slf4j.Slf4j;
@@ -74,9 +81,19 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
     @Autowired
     private DeviceLatestSnapshotService deviceLatestSnapshotService;
 
+    @Autowired
+    private ConditionEdgeStateService conditionEdgeStateService;
+
+    @Autowired
+    private ConditionDurationService conditionDurationService;
+
+    @Autowired
+    private RuleAlarmRecoveryService ruleAlarmRecoveryService;
+
     public DevicePropertiesPolicy() {
-        this.objectMapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.objectMapper = JsonMapper.builderWithJackson2Defaults()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build();
     }
 
     /**
@@ -87,23 +104,23 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
      */
     @Override
     public void applyPolicy(PolicyContext context, RuleConditionPolicyDTO conditionPolicyDTO) {
-        log.info("Applying policy - Tenant ID: {}, Rule Identification: {}，Rule ExecutionId: {}", context.getTenantId(), context.getRuleIdentification(), context.getRuleExecutionId());
+        log.debug("Applying policy - Tenant ID: {}, Rule Identification: {}，Rule ExecutionId: {}", context.getTenantId(), context.getRuleIdentification(), context.getRuleExecutionId());
         // tenantId 上下文由调用方 RuleExecutionService.executePolicy 统一设置,本 Policy 信任不重设
 
         // 记录开始时间
         LocalDateTime startTime = LocalDateTime.now();
-        log.info("Rule execution started at: {}", startTime);
+        log.debug("Rule execution started at: {}", startTime);
 
         // 校验参数
         validateContextAndPolicyDTO(context, conditionPolicyDTO);
-        log.info("Validated Context and Policy DTO for Rule ID: {}", context.getRuleIdentification());
+        log.debug("Validated Context and Policy DTO for Rule ID: {}", context.getRuleIdentification());
 
         // 执行条件逻辑
         applyConditionLogic(context, conditionPolicyDTO);
 
         // 记录结束时间
         LocalDateTime endTime = LocalDateTime.now();
-        log.info("Rule execution ended at: {}", endTime);
+        log.debug("Rule execution ended at: {}", endTime);
 
         // 记录规则执行日志
         executionLogEventPublisher.publishRuleExecutionLog(context.getRuleExecutionId(), context.getRuleIdentification(), context.getRuleName(),
@@ -122,7 +139,7 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
             log.error("PolicyContext or RulePolicyDTO cannot be null.");
             throw BizException.wrap("PolicyContext and RulePolicyDTO cannot be null.");
         }
-        log.info("Applying device properties policy for tenant ID {} and rule ID {}.",
+        log.debug("Applying device properties policy for tenant ID {} and rule ID {}.",
                 context.getRuleIdentification(), context.getRulePolicyDTO().getRuleIdentification());
     }
 
@@ -133,44 +150,117 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
      * @param conditionPolicyDTO the policy condition DTO containing the condition logic to apply
      */
     private void applyConditionLogic(PolicyContext context, RuleConditionPolicyDTO conditionPolicyDTO) {
-        log.info("Processing condition logic - Condition Type: {}, Status: {}", conditionPolicyDTO.getConditionType(), conditionPolicyDTO.getStatus());
+        log.debug("Processing condition logic - Condition Type: {}, Status: {}", conditionPolicyDTO.getConditionType(), conditionPolicyDTO.getStatus());
         ConditionTypeEnum conditionType = ConditionTypeEnum.fromValue(conditionPolicyDTO.getConditionType());
         ConditionStatusEnum conditionStatus = ConditionStatusEnum.fromValue(conditionPolicyDTO.getStatus());
 
         if (!ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.equals(conditionType) || ConditionStatusEnum.DISABLED.equals(conditionStatus)) {
-            log.info("The condition type is not device properties trigger or the condition is not enabled.");
+            log.debug("The condition type is not device properties trigger or the condition is not enabled.");
             return;
         }
 
-        // 解析条件组
-        List<DevicePropertiesConditionGroupDTO> conditionGroups = parseConditionValue(conditionPolicyDTO.getConditionScheme());
-        log.info("Parsed condition groups - Number of Groups: {}", conditionGroups.size());
+        // 条件组优先取编译产物(装配时解析一次),未编译才即时解析
+        List<DevicePropertiesConditionGroupDTO> conditionGroups =
+                conditionPolicyDTO.getCompiled() instanceof CompiledCondition.DeviceProperties compiled
+                        ? compiled.groups()
+                        : parseConditionValue(conditionPolicyDTO.getConditionScheme());
+        log.debug("Parsed condition groups - Number of Groups: {}", conditionGroups.size());
         AntiShakeStatusEnum antiShakeStatus = AntiShakeStatusEnum.fromValue(conditionPolicyDTO.getAntiShake());
 
-        // Check if AntiShakePolicy is enabled and apply it
-        Optional<AntiShakeSchemePolicyDTO> optionalAntiShakeSchemePolicyDTO = Optional.empty();
-        if (AntiShakeStatusEnum.ENABLED.equals(antiShakeStatus)) {
-            optionalAntiShakeSchemePolicyDTO = performAntiShakeLogic(conditionPolicyDTO.getAntiShakeScheme());
-            log.info("Anti-shake policy applied: {}", optionalAntiShakeSchemePolicyDTO);
-        }
+        // 防抖方案总是要拿:触发模式也存在这里,而"只配触发模式、不开防抖"是合法组合。
+        // 计数逻辑仍然只在防抖开启时生效(下面只把 policy 传给 evaluate 用于取值)
+        Optional<AntiShakeSchemePolicyDTO> antiShakeScheme = resolveAntiShakeScheme(conditionPolicyDTO);
+        Optional<AntiShakeSchemePolicyDTO> optionalAntiShakeSchemePolicyDTO =
+                AntiShakeStatusEnum.ENABLED.equals(antiShakeStatus) ? antiShakeScheme : Optional.empty();
 
         Map<String, Boolean> conditionResults = new HashMap<>();
         boolean allConditionsMet = true;
 
         for (DevicePropertiesConditionGroupDTO group : conditionGroups) {
             boolean groupResult = evaluateConditionGroup(context, optionalAntiShakeSchemePolicyDTO, group);
+            // 持续时长:本组整体成立还要稳住 N 秒才算成立(未配则原样透传)
+            groupResult = applyGroupDuration(context, group, groupResult);
             conditionResults.put(group.getUuid(), groupResult);
             // 如果任何一个组不满足，allConditionsMet 将变为 false
             allConditionsMet = allConditionsMet && groupResult;
-            log.info("Condition group {} evaluated to {}", group.getUuid(), groupResult);
+            log.debug("Condition group {} evaluated to {}", group.getUuid(), groupResult);
         }
 
-        log.info("All condition groups evaluated. All conditions met: {}", allConditionsMet);
-        // 所有条件组满足且拿到动作冷却执行权才执行动作(事件驱动下条件持续满足时防动作风暴;
+        log.debug("All condition groups evaluated. All conditions met: {}", allConditionsMet);
+
+        // 边沿模式下不成立的那一次也要记状态(否则条件回落后无法重新武装),因此不能塞进下面的短路条件
+        boolean allowedByEdge = applyEdgeGate(context, conditionPolicyDTO, antiShakeScheme, allConditionsMet);
+
+        // 条件成立、过了边沿闸、且拿到动作冷却执行权才执行动作(事件驱动下条件持续满足时防动作风暴;
         // 事件/定时双触发共用同一把冷却闸,存量定时任务未停用期间天然防重复动作)
-        if (allConditionsMet && actionCooldownService.tryAcquire(context, conditionPolicyDTO)) {
+        if (allowedByEdge && actionCooldownService.tryAcquire(context, conditionPolicyDTO)) {
             actionProcessorService.processActions(context, conditionPolicyDTO);
         }
+    }
+
+    /** 防抖方案优先取编译产物,未编译才即时解析 */
+    private Optional<AntiShakeSchemePolicyDTO> resolveAntiShakeScheme(RuleConditionPolicyDTO conditionPolicyDTO) {
+        CompiledCondition compiled = conditionPolicyDTO.getCompiled();
+        if (compiled != null && compiled.antiShakeScheme() != null) {
+            return Optional.of(compiled.antiShakeScheme());
+        }
+        return compiled != null ? Optional.empty()
+                : performAntiShakeLogic(conditionPolicyDTO.getAntiShakeScheme());
+    }
+
+    /**
+     * 条件组的持续时长判定 —— 未配置 {@code durationSeconds} 时原样返回，零 Redis 操作。
+     *
+     * @param context     执行上下文
+     * @param group       条件组
+     * @param groupResult 本次组评估结果
+     * @return 计入持续时长后的组结果
+     */
+    private boolean applyGroupDuration(PolicyContext context, DevicePropertiesConditionGroupDTO group,
+                                       boolean groupResult) {
+        Long durationSeconds = group.getDurationSeconds();
+        if (durationSeconds == null || durationSeconds <= 0) {
+            return groupResult;
+        }
+        return conditionDurationService.isSustained(context.getRuleIdentification(), group.getUuid(),
+                resolveDeviceScope(context), durationSeconds, groupResult);
+    }
+
+    /**
+     * 边沿触发判定 —— {@code LEVEL}(默认)直接返回评估结果，零 Redis 操作。
+     *
+     * <p>顺带把条件维度写进上下文并处理下降沿:上升沿是「异常刚发生」,下降沿是「异常刚恢复」,
+     * 告警的开单与结单分别挂在这两个沿上。只有 EDGE 模式才有「恢复」这个概念 ——
+     * LEVEL 模式下条件不成立本来就不产生任何动作,也就无从判断哪一条告警该结。
+     */
+    private boolean applyEdgeGate(PolicyContext context, RuleConditionPolicyDTO conditionPolicyDTO,
+                                  Optional<AntiShakeSchemePolicyDTO> antiShakeScheme, boolean allConditionsMet) {
+        TriggerModeEnum triggerMode = antiShakeScheme
+                .map(AntiShakeSchemePolicyDTO::getTriggerMode)
+                .map(TriggerModeEnum::fromValue)
+                .orElse(TriggerModeEnum.LEVEL);
+        String conditionKey = String.valueOf(conditionPolicyDTO.getConditionType());
+        String device = resolveDeviceScope(context);
+        context.setConditionStateKey(context.getRuleIdentification() + ":" + conditionKey + ":" + device);
+        if (TriggerModeEnum.LEVEL.equals(triggerMode)) {
+            return allConditionsMet;
+        }
+        ConditionEdgeStateService.Edge edge = conditionEdgeStateService.transition(
+                context.getRuleIdentification(), conditionKey, device, allConditionsMet);
+        if (ConditionEdgeStateService.Edge.FALLING.equals(edge)) {
+            ruleAlarmRecoveryService.resolveOnRecovery(new RuleAlarmRecoveryService.ConditionStateKey(
+                    context.getRuleIdentification(), conditionKey, device));
+        }
+        return ConditionEdgeStateService.Edge.RISING.equals(edge);
+    }
+
+    /**
+     * 边沿状态与持续计时的设备维度 —— 与冷却闸同口径,定时/API 路径没有事件设备时收敛到 GLOBAL。
+     */
+    private String resolveDeviceScope(PolicyContext context) {
+        return context.getTriggerEvent() != null
+                && StrUtil.isNotBlank(context.getTriggerEvent().getDeviceIdentification())
+                ? context.getTriggerEvent().getDeviceIdentification() : BizConstant.GLOBAL_SCOPE;
     }
 
 
@@ -181,12 +271,16 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
      * @return an optional AntiShakeSchemePolicyDTO object
      */
     public Optional<AntiShakeSchemePolicyDTO> performAntiShakeLogic(String antiShakeScheme) {
+        // readValue(null) 抛的是 IllegalArgumentException 而不是 JacksonException,下面的 catch 挡不住
+        if (StrUtil.isBlank(antiShakeScheme)) {
+            return Optional.empty();
+        }
         try {
             AntiShakeSchemePolicyDTO policyDTO = objectMapper.readValue(antiShakeScheme, new TypeReference<AntiShakeSchemePolicyDTO>() {
             });
-            log.info("Anti-shake logic applied with scheme: {}", policyDTO);
+            log.debug("Anti-shake logic applied with scheme: {}", policyDTO);
             return Optional.of(policyDTO);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Error parsing the anti-shake scheme string", e);
             return Optional.empty();
         }
@@ -203,7 +297,7 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
         try {
             return objectMapper.readValue(conditionValue, new TypeReference<List<DevicePropertiesConditionGroupDTO>>() {
             });
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Error parsing the condition scheme string", e);
             throw new RuntimeException("Cannot parse the condition scheme string", e);
         }
@@ -220,7 +314,7 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
      */
     private boolean evaluateConditionGroup(PolicyContext context, Optional<AntiShakeSchemePolicyDTO> optionalAntiShakeSchemePolicyDTO, DevicePropertiesConditionGroupDTO group) {
         try {
-            log.info("Evaluating condition group - Group ID: {}, Logical Operator: {}, Number of Conditions: {}",
+            log.debug("Evaluating condition group - Group ID: {}, Logical Operator: {}, Number of Conditions: {}",
                     group.getUuid(), group.getLogicalOperator(), group.getConditions().size());
 
             LocalDateTime conditionExecutionLogStartTime = LocalDateTime.now();
@@ -243,11 +337,11 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
                             .append(", Result: ").append(conditionResult)
                             .append("; ");
 
-                    log.info("Condition evaluation result in AND group - Condition ID: {}, Result: {}",
+                    log.debug("Condition evaluation result in AND group - Condition ID: {}, Result: {}",
                             condition.getUuid(), conditionResult);
 
                     if (!conditionResult) {
-                        log.info("Condition group evaluation result - Group ID: {}, Result: false (due to AND logic)", group.getUuid());
+                        log.debug("Condition group evaluation result - Group ID: {}, Result: false (due to AND logic)", group.getUuid());
                         return false; // 短路逻辑，如果是 AND 且有 false
                     }
                 }
@@ -263,18 +357,18 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
                             .append(", Result: ").append(conditionResult)
                             .append("; ");
 
-                    log.info("Condition evaluation result in OR group - Condition ID: {}, Result: {}",
+                    log.debug("Condition evaluation result in OR group - Condition ID: {}, Result: {}",
                             condition.getUuid(), conditionResult);
 
                     if (conditionResult) {
-                        log.info("Condition group evaluation result - Group ID: {}, Result: true (due to OR logic)", group.getUuid());
+                        log.debug("Condition group evaluation result - Group ID: {}, Result: true (due to OR logic)", group.getUuid());
                         return true; // 短路逻辑，如果是 OR 且有 true
                     }
                 }
                 remarkBuilder.append("Logical Operator: OR, At least one condition must be true.");
             }
 
-            log.info("Final condition group evaluation result - Group ID: {}, Result: {}", group.getUuid(), result);
+            log.debug("Final condition group evaluation result - Group ID: {}, Result: {}", group.getUuid(), result);
 
             // 将条件组评估的详细信息存储到 extendParams
             String extendParams = extendParamsBuilder.toString();
@@ -311,13 +405,13 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
             // 选定参与评估的物模型数据:事件内值(实时路径,零缓存读)→ 最新快照(定时/跨设备)→ 数据收集池(过渡期兜底)
             ProductResultVO selectedProductResult = resolveEvaluationSource(context, optionalAntiShakeSchemePolicyDTO, condition);
             if (Objects.isNull(selectedProductResult)) {
-                log.info("No evaluation data selected (anti-shake gating or no snapshot) - Condition UUID: {}, Product ID: {}, Device ID: {}",
+                log.debug("No evaluation data selected (anti-shake gating or no snapshot) - Condition UUID: {}, Product ID: {}, Device ID: {}",
                         condition.getUuid(), productIdentification, deviceIdentification);
                 recordConditionLog(context, condition, conditionStartTime, false, "No evaluation data selected");
                 return false;
             }
 
-            log.info("Evaluating condition - Product ID: {}, Device ID: {}, Operator: {}",
+            log.debug("Evaluating condition - Product ID: {}, Device ID: {}, Operator: {}",
                     productIdentification, deviceIdentification, condition.getOperator().getValue());
 
             // 提取左侧值（需要根据具体的左侧参数定义来获取）
@@ -352,14 +446,14 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
                     .append(", Right Values: ").append(rightValues)
                     .append("; ");
 
-            log.info("Condition details - Left Value: {}, dataType: {}, Operator: {}, Right Values: {}",
+            log.debug("Condition details - Left Value: {}, dataType: {}, Operator: {}, Right Values: {}",
                     fieldValueWithType.getValue(), leftDataType.getDataType(), operator, rightValues);
 
             // 执行条件比较
             boolean result = conditionEvaluatorService.compare(fieldValueWithType.getValue(), operator, rightValues);
 
             // 记录条件评估结果
-            log.info("Condition evaluation result - Result: {}", result);
+            log.debug("Condition evaluation result - Result: {}", result);
 
             // 记录条件评估日志
             recordConditionLog(context, condition, conditionStartTime, result, extendParamsBuilder.toString());
@@ -436,13 +530,32 @@ public class DevicePropertiesPolicy implements RulePolicyStrategyService {
         // 定时/API 触发或跨设备条件:读最新快照(事件消费时维护);
         // "全部设备"条件无具体设备可读、快照未积累时返回 null → 条件按 false 处理
         if (StrUtil.isNotBlank(deviceIdentification) && !isAllDeviceScope(deviceIdentification)) {
-            Optional<String> latest = deviceLatestSnapshotService
-                    .getLatestPayload(productIdentification, deviceIdentification);
-            if (latest.isPresent()) {
-                return JSON.parseObject(latest.get(), ProductResultVO.class);
-            }
+            return loadSnapshot(context, productIdentification, deviceIdentification);
         }
         return null;
+    }
+
+    /**
+     * 读设备最新快照,<b>同一次评估内按 (产品, 设备) 只读一次</b>。
+     *
+     * <p>{@code resolveEvaluationSource} 是按条件调用的,一条规则里多个条件指向同一台设备时,
+     * 不复用就是每个条件一次 Redis GET 加一次 JSON 解析。缓存挂在 {@link PolicyContext} 上,
+     * 生命周期与本次评估一致,不会把快照留到下一条消息。
+     */
+    private ProductResultVO loadSnapshot(PolicyContext context, String productIdentification,
+                                         String deviceIdentification) {
+        String cacheKey = productIdentification + StrUtil.COLON + deviceIdentification;
+        Map<String, ProductResultVO> snapshots = context.getSnapshotCache();
+        if (snapshots.containsKey(cacheKey)) {
+            return snapshots.get(cacheKey);
+        }
+        ProductResultVO snapshot = deviceLatestSnapshotService
+                .getLatestPayload(productIdentification, deviceIdentification)
+                .map(payload -> JSON.parseObject(payload, ProductResultVO.class))
+                .orElse(null);
+        // null 也要记:同一次评估里"这台设备没有快照"的结论只查一次
+        snapshots.put(cacheKey, snapshot);
+        return snapshot;
     }
 
     private boolean isAllDeviceScope(String deviceIdentification) {

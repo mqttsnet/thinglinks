@@ -56,7 +56,7 @@ import org.springframework.stereotype.Component;
  * Sink 发送 + 指数退避重试 → 失败死信(可选) → 累积 trace → 异步落库。
  *
  * <h3>线程模型</h3>
- * 调用方已在 RocketMQ 消费线程或 dynamictp 池上;本类内部<b>同步</b>执行重试链,
+ * 调用方已在 Kafka 消费线程或 dynamictp 池上;本类内部<b>同步</b>执行重试链,
  * 避免无限层异步嵌套。
  *
  * @author mqttsnet
@@ -183,7 +183,7 @@ public class SinkDispatcher {
     // ============================== Trace 记账辅助 ==============================
 
     private void recordIngestStep(BridgeTraceBuilder trace, BridgeMessageEnvelope envelope) {
-        // envelope.ts 由 mqs 旁路 producer 端打,这里测整个 RocketMQ 链路 + 消费排队 + 反序列化 + 上下文恢复
+        // envelope.ts 由 mqs producer 端打,这里测整个 Kafka 链路 + 消费排队 + 反序列化 + 上下文恢复
         long latency = Optional.ofNullable(envelope.getTs())
             .map(ts -> Math.max(0L, System.currentTimeMillis() - ts))
             .orElse(0L);
@@ -401,7 +401,7 @@ public class SinkDispatcher {
 
     /**
      * DataSourceCacheVO → ConnectorConfig(identifier = {@code tenantId-dsId} 多租户连接池隔离)。
-     * <p>分隔符用 {@code -} 而非 {@code :},兼容 RocketMQ group/topic 字符白名单 {@code ^[%|a-zA-Z0-9_-]+$}。
+     * <p>分隔符用 {@code -} 而非 {@code :}，保持跨消息中间件和监控标签兼容。
      * connectionJson / credentialJson 在 entity → ResultVO 转换时已解密为明文。
      */
     private ConnectorConfig toConnectorConfig(DataSourceCacheVO ds, BridgeMessageEnvelope envelope) {

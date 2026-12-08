@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * -----------------------------------------------------------------------------
  * File Name: ConditionTypeEnum.java
@@ -49,6 +51,15 @@ public enum ConditionTypeEnum {
      */
     CUSTOM_API_TRIGGER(3, "自定义API触发"),
     ;
+
+    /**
+     * 已有策略实现、允许保存的条件类型。
+     *
+     * <p>{@link #CUSTOM_API_TRIGGER} 目前只是占位,没有对应 policy,保存时拒掉;
+     * 实现补齐后加回本清单。
+     */
+    public static final List<Integer> SUPPORTED_COLLECTION = List.of(
+            DEVICE_PROPERTIES_TRIGGER.value, TIMING_TRIGGER.value, DEVICE_ACTION_TRIGGER.value);
 
     private Integer value;
     private String desc;

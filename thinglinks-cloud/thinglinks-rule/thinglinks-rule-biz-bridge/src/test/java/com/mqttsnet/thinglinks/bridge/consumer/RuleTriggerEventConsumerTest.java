@@ -2,14 +2,16 @@ package com.mqttsnet.thinglinks.bridge.consumer;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import com.mqttsnet.thinglinks.common.event.bridge.BridgeMessageEnvelope;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
 import com.mqttsnet.thinglinks.dto.linkage.execution.TriggerEventDTO;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
 import com.mqttsnet.thinglinks.service.execution.trigger.DeviceLatestSnapshotService;
 import com.mqttsnet.thinglinks.service.execution.trigger.RuleTriggerIndexService;
 import com.mqttsnet.thinglinks.service.linkage.RuleService;
-import org.apache.rocketmq.common.message.MessageExt;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +37,9 @@ class RuleTriggerEventConsumerTest {
     private static final String DEVICE_ID = "device-1";
     private static final Long EVENT_UTC = 1783249201000L;
     private static final String THING_MODEL_PAYLOAD = "{}";
+    /** 带服务与属性的报文：用来验证候选规则按本次上报的属性收窄 */
+    private static final String THING_MODEL_WITH_PROPERTIES = "{\"services\":[{\"serviceCode\":\"env\","
+            + "\"properties\":[{\"propertyCode\":\"temperature\",\"propertyValue\":\"55\",\"datatype\":\"int\"}]}]}";
 
     @Mock
     private RuleTriggerIndexService ruleTriggerIndexService;
@@ -53,7 +58,7 @@ class RuleTriggerEventConsumerTest {
                 .productIdentification(PRODUCT_ID)
                 .build();
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
         verifyNoInteractions(ruleTriggerIndexService, deviceLatestSnapshotService, ruleService);
     }
@@ -63,23 +68,44 @@ class RuleTriggerEventConsumerTest {
     void onTenantMessageShouldSkipThingModelWithoutRawMessage() {
         BridgeMessageEnvelope envelope = publishThingModel(null);
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
         verifyNoInteractions(ruleTriggerIndexService, deviceLatestSnapshotService, ruleService);
     }
 
     @Test
-    @DisplayName("物模型消息消费后先更新最新快照；未命中属性规则时不触发规则执行")
-    void onTenantMessageShouldUpdateSnapshotAndStopWhenNoPropertyRules() {
+    @DisplayName("没有规则引用本产品属性时，连快照都不写——快照没有读者")
+    void onTenantMessageShouldSkipSnapshotWhenNoPropertyRules() {
         BridgeMessageEnvelope envelope = publishThingModel(THING_MODEL_PAYLOAD);
+        // 快照的读者按未收窄的口径判：这里连未收窄的都为空，说明没有任何规则引用本产品属性
         when(ruleTriggerIndexService.findTriggeredRules(
                 ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(), PRODUCT_ID, DEVICE_ID))
                 .thenReturn(Collections.emptyList());
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
-        verify(deviceLatestSnapshotService).updateLatest(PRODUCT_ID, DEVICE_ID, EVENT_UTC, THING_MODEL_PAYLOAD);
-        verifyNoInteractions(ruleService);
+        verifyNoInteractions(deviceLatestSnapshotService, ruleService);
+    }
+
+    @Test
+    @DisplayName("候选规则按本次上报的属性收窄，不再按产品扫全量规则")
+    void onTenantMessageShouldNarrowCandidatesByReportedProperties() {
+        BridgeMessageEnvelope envelope = publishThingModel(THING_MODEL_WITH_PROPERTIES);
+        ArgumentCaptor<Set<String>> propertiesCaptor = ArgumentCaptor.forClass(Set.class);
+        when(ruleTriggerIndexService.findTriggeredRules(
+                ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(), PRODUCT_ID, DEVICE_ID))
+                .thenReturn(List.of("rule-a"));
+        when(ruleTriggerIndexService.findTriggeredRules(
+                eq(ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue()), eq(PRODUCT_ID), eq(DEVICE_ID), any()))
+                .thenReturn(List.of("rule-a"));
+
+        consumer.handle(envelope, rawMessage());
+
+        verify(ruleTriggerIndexService).findTriggeredRules(
+                eq(ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue()), eq(PRODUCT_ID), eq(DEVICE_ID),
+                propertiesCaptor.capture());
+        // 拼法必须与索引侧一致：serviceCode.propertyCode
+        assertEquals(Set.of("env.temperature"), propertiesCaptor.getValue());
     }
 
     @Test
@@ -89,9 +115,12 @@ class RuleTriggerEventConsumerTest {
         when(ruleTriggerIndexService.findTriggeredRules(
                 ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(), PRODUCT_ID, DEVICE_ID))
                 .thenReturn(List.of("rule-a", "rule-b"));
+        when(ruleTriggerIndexService.findTriggeredRules(
+                eq(ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue()), eq(PRODUCT_ID), eq(DEVICE_ID), any()))
+                .thenReturn(List.of("rule-a", "rule-b"));
         ArgumentCaptor<TriggerEventDTO> eventCaptor = ArgumentCaptor.forClass(TriggerEventDTO.class);
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
         verify(ruleService).triggerRulePolicyForEvent(nullable(Long.class), eq("rule-a"),
                 eq(ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue()), eventCaptor.capture());
@@ -108,18 +137,14 @@ class RuleTriggerEventConsumerTest {
     }
 
     @Test
-    @DisplayName("物模型内容不是合法 JSON 时只更新快照并停止执行，避免把坏数据送进规则策略")
+    @DisplayName("物模型内容不是合法 JSON 时停止执行，坏报文也不落进快照")
     void onTenantMessageShouldStopWhenThingModelPayloadCannotBeParsed() {
         String brokenPayload = "{";
         BridgeMessageEnvelope envelope = publishThingModel(brokenPayload);
-        when(ruleTriggerIndexService.findTriggeredRules(
-                ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(), PRODUCT_ID, DEVICE_ID))
-                .thenReturn(List.of("rule-a"));
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
-        verify(deviceLatestSnapshotService).updateLatest(PRODUCT_ID, DEVICE_ID, EVENT_UTC, brokenPayload);
-        verifyNoInteractions(ruleService);
+        verifyNoInteractions(deviceLatestSnapshotService, ruleService);
     }
 
     @Test
@@ -130,7 +155,7 @@ class RuleTriggerEventConsumerTest {
                 ConditionTypeEnum.DEVICE_ACTION_TRIGGER.getValue(), PRODUCT_ID, DEVICE_ID))
                 .thenReturn(Collections.emptyList());
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
         verifyNoInteractions(deviceLatestSnapshotService);
         verifyNoInteractions(ruleService);
@@ -145,7 +170,7 @@ class RuleTriggerEventConsumerTest {
                 .thenReturn(List.of("rule-offline"));
         ArgumentCaptor<TriggerEventDTO> eventCaptor = ArgumentCaptor.forClass(TriggerEventDTO.class);
 
-        consumer.onTenantMessage(envelope, rawMessage());
+        consumer.handle(envelope, rawMessage());
 
         verify(ruleService).triggerRulePolicyForEvent(nullable(Long.class), eq("rule-offline"),
                 eq(ConditionTypeEnum.DEVICE_ACTION_TRIGGER.getValue()), eventCaptor.capture());
@@ -186,9 +211,7 @@ class RuleTriggerEventConsumerTest {
                 .build();
     }
 
-    private MessageExt rawMessage() {
-        MessageExt raw = new MessageExt();
-        raw.setMsgId("msg-rule-1");
-        return raw;
+    private ConsumerRecord<String, String> rawMessage() {
+        return new ConsumerRecord<>(KafkaTopicConstant.DEVICE_EVENT, 0, 1L, DEVICE_ID, "{}");
     }
 }

@@ -7,33 +7,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import cn.hutool.core.collection.CollUtil;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.basic.cache.redis2.CacheResult;
 import com.mqttsnet.basic.cache.repository.CachePlusOps;
-import com.mqttsnet.basic.database.mybatis.conditions.Wraps;
 import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.thinglinks.common.constant.BizConstant;
 import com.mqttsnet.thinglinks.common.cache.rule.trigger.RuleTriggerCacheKeys;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
-import com.mqttsnet.thinglinks.dto.linkage.condition.group.DeviceActionConditionGroupDTO;
-import com.mqttsnet.thinglinks.dto.linkage.condition.group.DevicePropertiesConditionGroupDTO;
-import com.mqttsnet.thinglinks.entity.linkage.Rule;
-import com.mqttsnet.thinglinks.entity.linkage.RuleCondition;
-import com.mqttsnet.thinglinks.enumeration.linkage.ConditionStatusEnum;
-import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
-import com.mqttsnet.thinglinks.enumeration.linkage.RuleStatusEnum;
-import com.mqttsnet.thinglinks.service.linkage.RuleConditionService;
-import com.mqttsnet.thinglinks.service.linkage.RuleService;
+import com.mqttsnet.thinglinks.config.trigger.properties.RuleTriggerProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -61,17 +51,23 @@ import org.springframework.stereotype.Service;
 public class RuleTriggerIndexService {
 
     private final CachePlusOps cachePlusOps;
-    private final RuleConditionService ruleConditionService;
-    private final RuleService ruleService;
+    private final RuleConditionIndexLoader indexLoader;
+    private final RuleTriggerProperties ruleTriggerProperties;
 
-    /** 进程内索引缓存 TTL(秒);0=关闭本地缓存 */
-    @Value("${thinglinks.rule.trigger.index-local-cache-seconds:30}")
-    private long localCacheSeconds;
-
-    /** 进程内缓存条数上限,超限整体清空兜底(索引项极小,正常远达不到) */
+    /** 进程内缓存条数上限 */
     private static final int LOCAL_CACHE_MAX_SIZE = 20000;
 
-    private final ConcurrentHashMap<String, LocalEntry> localCache = new ConcurrentHashMap<>();
+    /**
+     * 桶结论的进程内缓存。
+     *
+     * <p>用 Caffeine 而不是自管的 map:超限时按 LRU 逐条驱逐,而不是整体清空 ——
+     * 整体清空会把这一瞬间的全部索引查询同时推给 Redis,未命中的还要走 DB 的 LIKE 粗筛。
+     * 属性维度下推后桶数量成倍增长,更容易触到上限。
+     */
+    private final Cache<String, LocalEntry> localCache = Caffeine.newBuilder()
+            .maximumSize(LOCAL_CACHE_MAX_SIZE)
+            .build();
+
 
     private record LocalEntry(long expireAt, List<String> ruleIdentifications) {
     }
@@ -86,16 +82,54 @@ public class RuleTriggerIndexService {
      */
     public List<String> findTriggeredRules(Integer conditionType, String productIdentification,
                                            String deviceIdentification) {
+        return findTriggeredRules(conditionType, productIdentification, deviceIdentification, null);
+    }
+
+    /**
+     * 反查事件命中的候选规则,可按<b>本次上报的属性</b>收窄。
+     *
+     * <p>{@code reportedProperties} 非空时走属性维度:候选 = 各属性桶 ∪ 跨设备兜底桶。
+     * 候选集规模与"引用了本次上报属性的规则数"成正比,不再与产品下的规则总数成正比 ——
+     * 产品挂 500 条规则、本次只上报一个温度值时,评估的是引用温度的那几条。
+     *
+     * <p>为空(设备动作触发、或物模型没解析出属性)时退回产品桶 ∪ 设备桶的老口径。
+     *
+     * @param reportedProperties 本次上报的属性键集合,元素形如 {@code serviceCode.propertyCode}
+     */
+    public List<String> findTriggeredRules(Integer conditionType, String productIdentification,
+                                           String deviceIdentification, Set<String> reportedProperties) {
         if (conditionType == null || StrUtil.isBlank(productIdentification)) {
             return List.of();
         }
+        if (CollUtil.isNotEmpty(reportedProperties)) {
+            Set<String> narrowed = new LinkedHashSet<>();
+            for (String propertyKey : reportedProperties) {
+                // 与产品桶 / 设备桶同一套维度:all 桶装"全部设备"范围的规则,设备桶只装绑定本设备的
+                narrowed.addAll(loadBucket(
+                        RuleTriggerCacheKeys.triggerIndexPropertyBucket(conditionType, productIdentification,
+                                BizConstant.ALL, propertyKey),
+                        key -> indexLoader.loadByProperty(conditionType, productIdentification, null, propertyKey)));
+                if (StrUtil.isNotBlank(deviceIdentification)) {
+                    narrowed.addAll(loadBucket(
+                            RuleTriggerCacheKeys.triggerIndexPropertyBucket(conditionType, productIdentification,
+                                    deviceIdentification, propertyKey),
+                            key -> indexLoader.loadByProperty(conditionType, productIdentification,
+                                    deviceIdentification, propertyKey)));
+                }
+            }
+            // 跨设备条件取值走快照而非事件内值,不能按"本次上报了什么"筛,每条消息都要并进来
+            narrowed.addAll(loadBucket(
+                    RuleTriggerCacheKeys.triggerIndexCrossBucket(conditionType, productIdentification),
+                    key -> indexLoader.loadCrossDevice(conditionType, productIdentification)));
+            return new ArrayList<>(narrowed);
+        }
         Set<String> result = new LinkedHashSet<>(loadBucket(
                 RuleTriggerCacheKeys.triggerIndexProductBucket(conditionType, productIdentification),
-                key -> loadFromDb(conditionType, productIdentification, null)));
+                key -> indexLoader.loadByScope(conditionType, productIdentification, null)));
         if (StrUtil.isNotBlank(deviceIdentification)) {
             result.addAll(loadBucket(
                     RuleTriggerCacheKeys.triggerIndexDeviceBucket(conditionType, productIdentification, deviceIdentification),
-                    key -> loadFromDb(conditionType, productIdentification, deviceIdentification)));
+                    key -> indexLoader.loadByScope(conditionType, productIdentification, deviceIdentification)));
         }
         return new ArrayList<>(result);
     }
@@ -104,20 +138,30 @@ public class RuleTriggerIndexService {
     private List<String> loadBucket(CacheKey bucketKey, Function<CacheKey, List<String>> dbLoader) {
         String localKey = bucketKey.getKey();
         long now = System.currentTimeMillis();
+        // 取一次快照,保证同一次读取的读侧与写侧判断一致(Nacos 刷新可能落在两者之间)
+        long localCacheSeconds = ruleTriggerProperties.getIndexLocalCacheSeconds();
         if (localCacheSeconds > 0) {
-            LocalEntry entry = localCache.get(localKey);
+            LocalEntry entry = localCache.getIfPresent(localKey);
             if (entry != null && entry.expireAt() > now) {
                 return entry.ruleIdentifications();
             }
         }
         List<String> rules = readBucketFromRedis(bucketKey, dbLoader);
         if (localCacheSeconds > 0) {
-            if (localCache.size() > LOCAL_CACHE_MAX_SIZE) {
-                localCache.clear();
-            }
             localCache.put(localKey, new LocalEntry(now + localCacheSeconds * 1000, rules));
         }
         return rules;
+    }
+
+    /**
+     * 属性索引键 —— 与 {@link RuleConditionIndexLoader#propertyKey} 同一个拼法。
+     *
+     * <p>保留这个入口是为了让消费端只依赖「索引服务」一个概念,不必知道回源的实现类。
+     *
+     * @return 任一段为空时返回 null
+     */
+    public static String propertyKey(String serviceCode, String field) {
+        return RuleConditionIndexLoader.propertyKey(serviceCode, field);
     }
 
     private List<String> readBucketFromRedis(CacheKey bucketKey, Function<CacheKey, List<String>> dbLoader) {
@@ -139,94 +183,4 @@ public class RuleTriggerIndexService {
                 .toList();
     }
 
-    /**
-     * DB 回源:rule_condition LIKE 粗筛 → conditionScheme 精确匹配 → 规则启用过滤。
-     *
-     * @param deviceIdentification null=产品桶("全部设备"规则,条件左值 device=all);非空=设备桶
-     */
-    private List<String> loadFromDb(Integer conditionType, String productIdentification, String deviceIdentification) {
-        List<RuleCondition> conditions = ruleConditionService.list(Wraps.<RuleCondition>lbQ()
-                .eq(RuleCondition::getConditionType, conditionType)
-                .eq(RuleCondition::getStatus, ConditionStatusEnum.ENABLED.getValue())
-                .like(RuleCondition::getConditionScheme, productIdentification));
-        if (CollUtil.isEmpty(conditions)) {
-            return List.of();
-        }
-        List<Long> ruleIds = conditions.stream()
-                .filter(c -> schemeMatches(conditionType, c.getConditionScheme(), productIdentification, deviceIdentification))
-                .map(RuleCondition::getRuleId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (CollUtil.isEmpty(ruleIds)) {
-            return List.of();
-        }
-        List<Rule> rules = ruleService.listByIds(ruleIds);
-        List<String> matched = rules.stream()
-                .filter(r -> Objects.equals(r.getStatus(), RuleStatusEnum.ACTIVATED.getValue()))
-                .map(Rule::getRuleIdentification)
-                .filter(StrUtil::isNotBlank)
-                .distinct()
-                .toList();
-        log.info("[RuleTriggerIndex] rebuild bucket type={} product={} device={} rules={}",
-                conditionType, productIdentification, deviceIdentification, matched);
-        return matched;
-    }
-
-    /** 条件左值定位维度(产品 + 设备) */
-    private record LeftParamRef(String productIdentification, String deviceIdentification) {
-    }
-
-    /**
-     * conditionScheme 精确匹配 ── 按条件类型走对应的强类型 DTO 反序列化
-     * (与策略评估侧同一结构,字段变更编译期可见,不做手工 JSON 取值)。
-     */
-    private boolean schemeMatches(Integer conditionType, String conditionScheme,
-                                  String productIdentification, String deviceIdentification) {
-        if (StrUtil.isBlank(conditionScheme)) {
-            return false;
-        }
-        try {
-            return extractLeftParams(conditionType, conditionScheme).stream()
-                    .filter(ref -> Objects.equals(ref.productIdentification(), productIdentification))
-                    .anyMatch(ref -> deviceIdentification == null
-                            ? isAllDevice(ref.deviceIdentification())
-                            : Objects.equals(ref.deviceIdentification(), deviceIdentification));
-        } catch (Exception e) {
-            log.warn("[RuleTriggerIndex] parse conditionScheme failed, skip. type={} err={}",
-                    conditionType, e.getMessage());
-            return false;
-        }
-    }
-
-    /** 按条件类型解析条件组,拉平出全部左值 (product, device) 维度 */
-    private List<LeftParamRef> extractLeftParams(Integer conditionType, String conditionScheme) {
-        if (Objects.equals(conditionType, ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue())) {
-            List<DevicePropertiesConditionGroupDTO> groups =
-                    JSON.parseArray(conditionScheme, DevicePropertiesConditionGroupDTO.class);
-            return groups.stream()
-                    .filter(g -> g != null && CollUtil.isNotEmpty(g.getConditions()))
-                    .flatMap(g -> g.getConditions().stream())
-                    .filter(c -> c != null && c.getLeftParam() != null)
-                    .map(c -> new LeftParamRef(c.getLeftParam().getProductIdentification(),
-                            c.getLeftParam().getDeviceIdentification()))
-                    .toList();
-        }
-        if (Objects.equals(conditionType, ConditionTypeEnum.DEVICE_ACTION_TRIGGER.getValue())) {
-            List<DeviceActionConditionGroupDTO> groups =
-                    JSON.parseArray(conditionScheme, DeviceActionConditionGroupDTO.class);
-            return groups.stream()
-                    .filter(g -> g != null && CollUtil.isNotEmpty(g.getConditions()))
-                    .flatMap(g -> g.getConditions().stream())
-                    .filter(c -> c != null && c.getLeftParam() != null)
-                    .map(c -> new LeftParamRef(c.getLeftParam().getProductIdentification(),
-                            c.getLeftParam().getDeviceIdentification()))
-                    .toList();
-        }
-        return List.of();
-    }
-
-    private boolean isAllDevice(String deviceIdentification) {
-        return StrUtil.equals(BizConstant.ALL, deviceIdentification);
-    }
 }

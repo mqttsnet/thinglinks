@@ -79,6 +79,13 @@ public class RulePolicyDTO implements Serializable {
     private Long createdOrgId;
 
     /**
+     * 创建人。
+     *
+     * <p>执行日志由事件链路(Kafka 消费线程)写入,没有登录用户,归属从规则继承。
+     */
+    private Long createdBy;
+
+    /**
      * 规则条件
      */
     private List<RuleConditionPolicyDTO> ruleConditionPolicyDTOS;

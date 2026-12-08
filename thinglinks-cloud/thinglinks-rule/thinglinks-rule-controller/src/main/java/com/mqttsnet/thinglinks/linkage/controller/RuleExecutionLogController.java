@@ -95,6 +95,7 @@ public class RuleExecutionLogController extends SuperController<RuleExecutionLog
     @PostMapping("/stats")
     public R<RuleExecutionLogStatsResultVO> stats(@RequestBody PageParams<RuleExecutionLogPageQuery> params) {
         RuleExecutionLogPageQuery query = params == null ? null : params.getModel();
+        // 数据权限由 service 逐条查询开启:统计跑 3 条 SQL,而 DataScopeHelper 是一次性的
         return R.success(superService.getRuleExecutionLogStats(query));
     }
 

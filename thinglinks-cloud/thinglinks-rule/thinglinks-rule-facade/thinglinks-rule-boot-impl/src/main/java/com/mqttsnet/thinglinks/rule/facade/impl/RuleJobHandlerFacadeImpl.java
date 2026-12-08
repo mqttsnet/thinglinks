@@ -6,14 +6,20 @@ import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.thinglinks.bridge.scheduler.BridgeMaintenanceScheduler;
 import com.mqttsnet.thinglinks.rule.facade.RuleJobHandlerFacade;
+import com.mqttsnet.thinglinks.service.linkage.RuleExecutionLogService;
 import com.mqttsnet.thinglinks.service.linkage.RuleService;
 import com.mqttsnet.thinglinks.service.script.RuleGroovyScriptService;
 import com.mqttsnet.thinglinks.vo.param.script.RuleGroovyScriptExecuteScriptParam;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.script.GroovyScriptEngineExecutorResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 /**
  * @author tangyh
@@ -23,9 +29,16 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class RuleJobHandlerFacadeImpl implements RuleJobHandlerFacade {
+
+    private static final int DEFAULT_LOG_RETENTION_DAYS = 90;
+    private static final int MIN_LOG_RETENTION_DAYS = 7;
+    private static final int MAX_LOG_RETENTION_DAYS = 3650;
+
     private final RuleService ruleService;
 
     private final RuleGroovyScriptService ruleGroovyScriptService;
+
+    private final RuleExecutionLogService ruleExecutionLogService;
 
     private final BridgeMaintenanceScheduler bridgeMaintenanceScheduler;
 
@@ -96,5 +109,40 @@ public class RuleJobHandlerFacadeImpl implements RuleJobHandlerFacade {
             log.error("Bridge trace cleanup failed", e);
             return R.fail("Bridge trace cleanup failed: " + e.getMessage());
         }
+    }
+
+    @Override
+    public R<RuleExecutionLogCleanupResultVO> runSceneExecutionLogCleanup(Integer retentionDays) {
+        try {
+            int resolvedRetentionDays = resolveRetentionDays(retentionDays);
+            return R.success(ruleExecutionLogService.cleanupExpiredLogs(
+                    LocalDateTime.now().minusDays(resolvedRetentionDays)));
+        } catch (Exception e) {
+            log.error("Scene execution log cleanup failed", e);
+            return R.fail("Scene execution log cleanup failed: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public R<BridgeExecutionTraceCleanupResultVO> runTenantBridgeTraceCleanup(Integer retentionDays) {
+        try {
+            return R.success(bridgeMaintenanceScheduler.cleanupOldTracesForCurrentTenant(
+                    retentionDays));
+        } catch (Exception e) {
+            log.error("Tenant bridge trace cleanup failed", e);
+            return R.fail("Tenant bridge trace cleanup failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 解析日志保留天数并限制安全范围，避免错误调度参数误删近期数据。
+     */
+    private int resolveRetentionDays(Integer override) {
+        int retentionDays = Optional.ofNullable(override).orElse(DEFAULT_LOG_RETENTION_DAYS);
+        if (retentionDays < MIN_LOG_RETENTION_DAYS || retentionDays > MAX_LOG_RETENTION_DAYS) {
+            throw new IllegalArgumentException("retentionDays must be between "
+                    + MIN_LOG_RETENTION_DAYS + " and " + MAX_LOG_RETENTION_DAYS);
+        }
+        return retentionDays;
     }
 }

@@ -5,6 +5,7 @@ import com.mqttsnet.thinglinks.entity.linkage.RuleExecutionLog;
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleExecutionLogPageQuery;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogStatsResultVO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -63,4 +64,11 @@ public interface RuleExecutionLogManager extends SuperManager<RuleExecutionLog> 
      */
     List<Long> getRuleExecutionLogIds(RuleExecutionLogPageQuery query, int limit);
 
+    /**
+     * 物理删除开始时间早于截止时间的规则执行主日志。
+     *
+     * @param cutoff 截止时间，不包含该时刻
+     * @return 实际删除数量
+     */
+    long deleteExpiredBefore(LocalDateTime cutoff);
 }

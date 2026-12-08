@@ -6,6 +6,7 @@ import com.mqttsnet.basic.condition.model.dto.ConditionParamResult;
 import com.mqttsnet.basic.condition.model.dto.SingleConditionDTO;
 import com.mqttsnet.basic.condition.operator.ConditionOperator;
 import com.mqttsnet.thinglinks.entity.linkage.RuleCondition;
+import com.mqttsnet.thinglinks.dto.linkage.RuleConditionWithRuleDTO;
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleConditionPageQuery;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleConditionResultVO;
 import com.mqttsnet.thinglinks.vo.save.linkage.RuleConditionSaveVO;
@@ -129,6 +130,26 @@ public interface RuleConditionService extends SuperService<Long, RuleCondition> 
      * @return A list of {@link RuleConditionResultVO} entities that match the provided query.
      */
     List<RuleConditionResultVO> getRuleConditionList(RuleConditionPageQuery query);
+
+    /**
+     * 按产品 / 设备 / 规则维度查条件，并带出各自所属的规则。
+     *
+     * <p>产品与设备埋在 {@code conditionScheme} 这段 JSON 里，SQL 过滤不到，只能加载后逐条解析比对；
+     * 实现会先用 {@code conditionScheme LIKE} 在 DB 侧粗筛以免全表扫，再精确校验。
+     *
+     * <p>条件的 {@code deviceIdentification} 为空表示作用于该产品下全部设备，按设备筛时同样命中——
+     * 漏掉它们会让调用方以为「没有规则在盯这台设备」。
+     *
+     * @param productIdentification 产品标识，可空
+     * @param deviceIdentification  设备标识，可空
+     * @param ruleIdentification    规则标识，可空
+     * @param limit                 返回条数上限，多取一条用于判断是否被截断
+     * @return 条件与所属规则的配对清单；规则被删而条件残留时 rule 为空
+     */
+    List<RuleConditionWithRuleDTO> findConditionsByScope(String productIdentification,
+                                                        String deviceIdentification,
+                                                        String ruleIdentification,
+                                                        int limit);
 
 }
 

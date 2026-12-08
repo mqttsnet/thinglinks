@@ -1,27 +1,30 @@
 package com.mqttsnet.thinglinks.bridge.consumer;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ThreadPoolExecutor;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.mqttsnet.basic.context.ContextUtil;
-import com.mqttsnet.basic.rocketmq.listener.AbstractTenantAwareRocketmqListener;
 import com.mqttsnet.thinglinks.common.event.bridge.BridgeMessageEnvelope;
-import com.mqttsnet.thinglinks.common.mq.BizMqRouteConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaConsumerGroupConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
+import com.mqttsnet.thinglinks.context.ContextAwareExecutor;
 import com.mqttsnet.thinglinks.dto.linkage.execution.TriggerEventDTO;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
 import com.mqttsnet.thinglinks.product.vo.result.ProductResultVO;
 import com.mqttsnet.thinglinks.service.execution.trigger.DeviceLatestSnapshotService;
 import com.mqttsnet.thinglinks.service.execution.trigger.RuleTriggerIndexService;
 import com.mqttsnet.thinglinks.service.linkage.RuleService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.rocketmq.common.message.MessageExt;
-import org.apache.rocketmq.spring.annotation.ConsumeMode;
-import org.apache.rocketmq.spring.annotation.MessageModel;
-import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 
 /**
@@ -43,16 +46,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "rocketmq", name = "name-server")
-@RocketMQMessageListener(
-    topic = BizMqRouteConstant.Bridge.DEVICE_EVENT,
-    consumerGroup = BizMqRouteConstant.Groups.RULE_TRIGGER_EVENT,
-    selectorExpression = "*",
-    messageModel = MessageModel.CLUSTERING,
-    consumeMode = ConsumeMode.CONCURRENTLY
-)
-public class RuleTriggerEventConsumer extends AbstractTenantAwareRocketmqListener<BridgeMessageEnvelope> {
+public class RuleTriggerEventConsumer extends AbstractBridgeEventKafkaConsumer {
 
     /** PUBLISH 动作(设备数据上报),与 DeviceActionTypeEnum.PUBLISH.getValue() 对齐 */
     private static final String ACTION_PUBLISH = "PUBLISH";
@@ -61,16 +55,36 @@ public class RuleTriggerEventConsumer extends AbstractTenantAwareRocketmqListene
     private final DeviceLatestSnapshotService deviceLatestSnapshotService;
     private final RuleService ruleService;
 
-    @Override
-    protected Class<BridgeMessageEnvelope> getBodyClass() {
-        return BridgeMessageEnvelope.class;
+    public RuleTriggerEventConsumer(RuleTriggerIndexService ruleTriggerIndexService,
+                                    DeviceLatestSnapshotService deviceLatestSnapshotService,
+                                    RuleService ruleService,
+                                    ContextAwareExecutor contextAwareExecutor,
+                                    BridgeDltPublisher dltPublisher,
+                                    @Qualifier("ruleDefaultExecutor") ThreadPoolExecutor eventExecutor) {
+        super(contextAwareExecutor, dltPublisher, eventExecutor);
+        this.ruleTriggerIndexService = ruleTriggerIndexService;
+        this.deviceLatestSnapshotService = deviceLatestSnapshotService;
+        this.ruleService = ruleService;
+    }
+
+    @KafkaListener(
+        topics = KafkaTopicConstant.DEVICE_EVENT,
+        groupId = KafkaConsumerGroupConstant.DEVICE_EVENT_RULE_TRIGGER,
+        containerFactory = "kafkaListenerContainerFactory",
+        // 关闭时容器只注册不启动:不订阅、不 poll、不参与 rebalance,比在 onBatch 里丢弃彻底。
+        // 需要运行期开启时通过 KafkaListenerEndpointRegistry 启动对应容器。
+        autoStartup = "${thinglinks.rule.trigger.enabled:true}"
+    )
+    public void onBatch(List<ConsumerRecord<String, String>> records, Acknowledgment acknowledgment) {
+        consumeBatch(records, acknowledgment);
     }
 
     @Override
-    protected void onTenantMessage(BridgeMessageEnvelope envelope, MessageExt raw) {
+    protected void handle(BridgeMessageEnvelope envelope, ConsumerRecord<String, String> raw) {
+        String msgId = messageId(raw);
         if (envelope == null || StrUtil.hasBlank(envelope.getProductIdentification(), envelope.getDeviceIdentification())) {
             log.warn("[RuleTriggerEvent] invalid envelope, skip. msgId={} traceId={} product={} device={} action={} payloadKind={} topic={}",
-                    raw.getMsgId(),
+                    msgId,
                     envelope == null ? null : envelope.getTraceId(),
                     envelope == null ? null : envelope.getProductIdentification(),
                     envelope == null ? null : envelope.getDeviceIdentification(),
@@ -80,8 +94,8 @@ public class RuleTriggerEventConsumer extends AbstractTenantAwareRocketmqListene
             return;
         }
         String actionType = envelope.getActionType();
-        log.info("[RuleTriggerEvent] consume msgId={} traceId={} product={} device={} action={} payloadKind={} topic={}",
-                raw.getMsgId(), envelope.getTraceId(), envelope.getProductIdentification(),
+        log.debug("[RuleTriggerEvent] consume msgId={} traceId={} product={} device={} action={} payloadKind={} topic={}",
+                msgId, envelope.getTraceId(), envelope.getProductIdentification(),
                 envelope.getDeviceIdentification(), actionType, envelope.getPayloadKind(), envelope.getTopic());
         if (ACTION_PUBLISH.equalsIgnoreCase(actionType)) {
             // 同一次上报出站两路形态,按用途分流评估、互不重复:
@@ -105,26 +119,41 @@ public class RuleTriggerEventConsumer extends AbstractTenantAwareRocketmqListene
             return;
         }
         Long eventUtc = envelope.getEventUtc() != null ? envelope.getEventUtc() : envelope.getTs();
-        // 最新快照供"定时规则里的属性条件/跨设备条件"读取,写在 rule 侧,mqs 热路径零负担
-        deviceLatestSnapshotService.updateLatest(envelope.getProductIdentification(),
-                envelope.getDeviceIdentification(), eventUtc, envelope.getRawMessage());
 
-        List<String> rules = ruleTriggerIndexService.findTriggeredRules(
-                ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(),
-                envelope.getProductIdentification(), envelope.getDeviceIdentification());
-        if (CollUtil.isEmpty(rules)) {
-            log.info("[RuleTriggerEvent] no property rules traceId={} product={} device={} action={} payloadKind={}",
-                    envelope.getTraceId(), envelope.getProductIdentification(),
-                    envelope.getDeviceIdentification(), envelope.getActionType(), envelope.getPayloadKind());
-            return;
-        }
-
+        // 报文先解析一次:属性集合要用来收窄候选规则,后面评估也直接复用这份对象
         ProductResultVO thingModel;
         try {
             thingModel = JSON.parseObject(envelope.getRawMessage(), ProductResultVO.class);
         } catch (Exception e) {
             log.warn("[RuleTriggerEvent] parse THING_MODEL failed device={} err={}",
                     envelope.getDeviceIdentification(), e.getMessage());
+            return;
+        }
+
+        // 快照的读者是"定时规则里的属性条件"与"跨设备条件",它们读的属性未必是本次上报的这几个 ——
+        // 所以写不写快照要按**未收窄**的口径判断:该产品下只要还有属性条件的规则,快照就有读者。
+        // 用收窄后的集合判会漏掉"定时规则引用的是这台设备另一个属性"的情况。
+        List<String> snapshotReaders = ruleTriggerIndexService.findTriggeredRules(
+                ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(),
+                envelope.getProductIdentification(), envelope.getDeviceIdentification());
+        if (CollUtil.isEmpty(snapshotReaders)) {
+            log.debug("[RuleTriggerEvent] no property rules traceId={} product={} device={}",
+                    envelope.getTraceId(), envelope.getProductIdentification(), envelope.getDeviceIdentification());
+            return;
+        }
+        // 最新快照供"定时规则里的属性条件/跨设备条件"读取,写在 rule 侧,mqs 热路径零负担
+        deviceLatestSnapshotService.updateLatest(envelope.getProductIdentification(),
+                envelope.getDeviceIdentification(), eventUtc, envelope.getRawMessage());
+
+        // 本次要评估哪些规则,才按上报属性收窄:产品挂几百条规则、这次只报一个温度值时,
+        // 只评估引用温度的那几条(外加跨设备条件的兜底桶),而不是全产品扫一遍
+        Set<String> reportedProperties = extractReportedProperties(thingModel);
+        List<String> rules = ruleTriggerIndexService.findTriggeredRules(
+                ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(),
+                envelope.getProductIdentification(), envelope.getDeviceIdentification(), reportedProperties);
+        if (CollUtil.isEmpty(rules)) {
+            log.debug("[RuleTriggerEvent] no rule references reported properties traceId={} device={} properties={}",
+                    envelope.getTraceId(), envelope.getDeviceIdentification(), reportedProperties);
             return;
         }
         TriggerEventDTO triggerEvent = TriggerEventDTO.builder()
@@ -139,13 +168,35 @@ public class RuleTriggerEventConsumer extends AbstractTenantAwareRocketmqListene
         dispatch(rules, ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue(), triggerEvent, envelope);
     }
 
+    /**
+     * 取出本次上报带值的属性键集合,元素形如 {@code serviceCode.propertyCode}。
+     *
+     * <p>拼法必须与 {@code RuleTriggerIndexService.propertyKey} 一致,否则桶恒 miss、候选集恒空。
+     * 解析不出属性时返回空集,调用方退回产品桶 ∪ 设备桶的老口径,宁可多评估也不漏。
+     */
+    private Set<String> extractReportedProperties(ProductResultVO thingModel) {
+        if (thingModel == null || CollUtil.isEmpty(thingModel.getServices())) {
+            return Set.of();
+        }
+        Set<String> keys = new LinkedHashSet<>();
+        thingModel.getServices().stream()
+                .filter(service -> service != null && CollUtil.isNotEmpty(service.getProperties()))
+                .forEach(service -> service.getProperties().stream()
+                        .filter(Objects::nonNull)
+                        .map(property -> RuleTriggerIndexService.propertyKey(service.getServiceCode(),
+                                property.getPropertyCode()))
+                        .filter(Objects::nonNull)
+                        .forEach(keys::add));
+        return keys;
+    }
+
     /** 设备生命周期事件:动作触发规则评估(取值沿用动作池路径,事件仅提供实时触发时机) */
     private void onLifecycleAction(BridgeMessageEnvelope envelope) {
         List<String> rules = ruleTriggerIndexService.findTriggeredRules(
                 ConditionTypeEnum.DEVICE_ACTION_TRIGGER.getValue(),
                 envelope.getProductIdentification(), envelope.getDeviceIdentification());
         if (CollUtil.isEmpty(rules)) {
-            log.info("[RuleTriggerEvent] no action rules traceId={} product={} device={} action={} payloadKind={}",
+            log.debug("[RuleTriggerEvent] no action rules traceId={} product={} device={} action={} payloadKind={}",
                     envelope.getTraceId(), envelope.getProductIdentification(),
                     envelope.getDeviceIdentification(), envelope.getActionType(), envelope.getPayloadKind());
             return;
@@ -163,7 +214,7 @@ public class RuleTriggerEventConsumer extends AbstractTenantAwareRocketmqListene
     private void dispatch(List<String> rules, Integer conditionType, TriggerEventDTO triggerEvent,
                           BridgeMessageEnvelope envelope) {
         Long tenantId = ContextUtil.getTenantId();
-        log.info("[RuleTriggerEvent] matched {} rules traceId={} device={} action={} type={}",
+        log.debug("[RuleTriggerEvent] matched {} rules traceId={} device={} action={} type={}",
                 rules.size(), envelope.getTraceId(), envelope.getDeviceIdentification(),
                 envelope.getActionType(), conditionType);
         for (String ruleIdentification : rules) {

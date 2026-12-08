@@ -48,7 +48,20 @@ public final class RuleEffectiveWindowChecker {
             log.warn("[EffectiveWindow] parse appointContent failed, allow by default. err={}", e.getMessage());
             return true;
         }
-        if (appoint == null) {
+        return isEffectiveNow(effectiveType, appoint);
+    }
+
+    /**
+     * 当前时刻是否在规则生效窗口内(已解析的生效时间配置)。
+     *
+     * <p>事件路径每条消息每条规则都要判一次,走编译产物免掉 JSON 解析。
+     *
+     * @param effectiveType 生效类型(0/null=永久生效)
+     * @param appoint       已解析的生效时间配置;null 视为不限制
+     * @return true=生效
+     */
+    public static boolean isEffectiveNow(Integer effectiveType, AppointEffectiveTimeDTO appoint) {
+        if (effectiveType == null || effectiveType != EFFECTIVE_TYPE_APPOINT || appoint == null) {
             return true;
         }
         LocalDateTime now = LocalDateTime.now();

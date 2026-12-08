@@ -32,6 +32,11 @@ public class RuleGroovyScriptManagerImpl extends SuperManagerImpl<RuleGroovyScri
 
 
     @Override
+    public RuleGroovyScript lockIdentity(Long id) {
+        return ruleGroovyScriptMapper.lockIdentity(id);
+    }
+
+    @Override
     public List<RuleGroovyScript> getRuleGroovyScriptList(RuleGroovyScriptPageQuery query) {
         QueryWrap<RuleGroovyScript> queryWrap = new QueryWrap<>();
         queryWrap.lambda().eq(query.getId() != null, RuleGroovyScript::getId, query.getId());

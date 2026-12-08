@@ -2,13 +2,19 @@ package com.mqttsnet.thinglinks.service.linkage.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
+import com.mqttsnet.basic.cache.utils.CachePlusUtil;
+import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.basic.utils.SnowflakeIdUtil;
+import com.mqttsnet.thinglinks.common.cache.rule.linkage.RuleExecutionLogStatsCacheKeyBuilder;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
+import com.mqttsnet.thinglinks.datascope.DataScopeHelper;
 import com.mqttsnet.thinglinks.dto.alarm.RuleAlarmActionConfigDTO;
 import com.mqttsnet.thinglinks.entity.linkage.RuleExecutionLog;
 import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
@@ -27,12 +33,15 @@ import com.mqttsnet.thinglinks.vo.query.linkage.RuleExecutionLogPageQuery;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleActionExecutionLogDetailsResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleConditionExecutionLogDetailsResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogStatsResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogStepResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -69,6 +78,8 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
     private static final String STEP_RULE_MATCH = "RULE_MATCH";
     private static final String STEP_ACTION = "ACTION";
     private static final int DELETE_BATCH_SIZE = 500;
+    /** 数据权限拼 where 时的表名，与 controller 侧列表查询保持一致 */
+    private static final String DATA_SCOPE_TABLE = "rule_execution_log";
     private static final DateTimeFormatter HOUR_BUCKET_FORMATTER = DateTimeFormatter.ofPattern("MM-dd HH:00");
     private static final DateTimeFormatter DAY_BUCKET_FORMATTER = DateTimeFormatter.ofPattern("MM-dd");
     private static final DateTimeFormatter MONTH_BUCKET_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
@@ -79,6 +90,12 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
 
     private final RuleNotificationTemplateService ruleNotificationTemplateService;
 
+    /**
+     * read-through 缓存入口。这里直接注入基础设施而不是走 RuleCacheDataHelper——
+     * 那个 helper 明确要求调用方是 Component / Listener 一类的非 Service 角色，
+     * 在 Service 里持有它会在构造期形成环。
+     */
+    private final CachePlusUtil cachePlusUtil;
 
     /**
      * 保存规则执行日志
@@ -95,8 +112,20 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
         ruleLog.setEndTime(event.getEndTime());
         ruleLog.setExtendParams(event.getExtendParams());
         ruleLog.setRemark(event.getRemark());
+        applyRuleOwner(ruleLog, event);
         superManager.save(ruleLog);
-        log.info("Rule execution log saved: {}", ruleLog);
+        log.debug("Rule execution log saved: {}", ruleLog);
+    }
+
+    /**
+     * 执行日志的归属取自规则:规则归谁,它的执行日志就归谁。
+     *
+     * <p>日志由 Kafka 消费线程写入,线程上没有登录用户,自动填充只能得到 null,
+     * 而数据权限按 {@code created_by} / {@code created_org_id} 过滤。
+     */
+    private void applyRuleOwner(RuleExecutionLog ruleLog, BaseExecutionLogEvent event) {
+        ruleLog.setCreatedBy(event.getRuleCreatedBy());
+        ruleLog.setCreatedOrgId(event.getRuleCreatedOrgId());
     }
 
     @Override
@@ -127,9 +156,63 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
 
     @Override
     public RuleExecutionLogStatsResultVO getRuleExecutionLogStats(RuleExecutionLogPageQuery query) {
+        CacheKey cacheKey = RuleExecutionLogStatsCacheKeyBuilder.builder(statsQueryDigest(query));
+        try {
+            return cachePlusUtil
+                    .getOrLoad(cacheKey, k -> loadRuleExecutionLogStats(query),
+                            RuleExecutionLogStatsResultVO.class, false)
+                    .orElseGet(() -> loadRuleExecutionLogStats(query));
+        } catch (Exception e) {
+            // 这条查询在加缓存之前不依赖 Redis，不能因为加了缓存就多出一种挂法：
+            // 缓存读写出问题时退回直连 DB，只把异常记下来。
+            log.warn("规则执行日志统计读缓存失败，回源 DB，key:{}", cacheKey.getKey(), e);
+            return loadRuleExecutionLogStats(query);
+        }
+    }
+
+    /**
+     * 真正跑聚合：两条查询都是对 rule_execution_log 的全表扫，这里是缓存的回源函数。
+     *
+     * <p>每条查询前单独开数据权限：{@code DataScopeHelper} 是一次性的，拦截器取走即清，
+     * 一次开启只覆盖紧随其后的那条 SQL。
+     */
+    private RuleExecutionLogStatsResultVO loadRuleExecutionLogStats(RuleExecutionLogPageQuery query) {
+        DataScopeHelper.startDataScope(DATA_SCOPE_TABLE);
         RuleExecutionLogStatsResultVO result = superManager.getRuleExecutionLogStats(query);
         result.setTimeline(buildTimeline(query));
         return result;
+    }
+
+    /**
+     * 把查询条件整体摘成一个缓存键片段。
+     *
+     * <p>整体序列化而不是挑几个字段拼：查询条件将来加了新字段却忘了同步这里，
+     * 表现是两个不同的查询算出同一个摘要、互相读到对方的统计结果——错得很安静。
+     *
+     * <p><b>时间窗按分钟归一</b>是这个缓存能命中的前提。调用方普遍是
+     * {@code until = now(); since = until.minusDays(n)}，每次调用都精确到秒甚至纳秒，
+     * 不归一的话每次都是新 key，缓存永远 0 命中。
+     * 归一只作用于摘要，<b>不改真正下发给 DB 的时间条件</b>——
+     * 代价是同一分钟内的两次提问可能共用一份按稍早窗口算出的结果，
+     * 在 7 天窗口上差异是万分之一量级，而这个统计本来就不要求实时。
+     */
+    private String statsQueryDigest(RuleExecutionLogPageQuery query) {
+        RuleExecutionLogPageQuery safeQuery = safeQuery(query);
+        JSONObject digestSource = JSON.parseObject(JSON.toJSONString(safeQuery));
+        digestSource.put("startTimeBegin", truncateToMinute(safeQuery.getStartTimeBegin()));
+        digestSource.put("startTimeEnd", truncateToMinute(safeQuery.getStartTimeEnd()));
+        // 统计按数据权限过滤，同一份查询条件对不同身份的结果不同，摘要必须带身份维度
+        digestSource.put("scopeUserId", ContextUtil.getUserId());
+        digestSource.put("scopeEmployeeId", ContextUtil.getEmployeeId());
+        return DigestUtils.md5DigestAsHex(digestSource.toJSONString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String truncateToMinute(LocalDateTime value) {
+        return value == null ? null : value.truncatedTo(ChronoUnit.MINUTES).toString();
+    }
+
+    private RuleExecutionLogPageQuery safeQuery(RuleExecutionLogPageQuery query) {
+        return query == null ? new RuleExecutionLogPageQuery() : query;
     }
 
     @Override
@@ -153,6 +236,25 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
         return cleared;
     }
 
+    @Override
+    public RuleExecutionLogCleanupResultVO cleanupExpiredLogs(LocalDateTime cutoff) {
+        if (cutoff == null) {
+            throw BizException.wrap("过期时间边界不能为空");
+        }
+        // 此处刻意不启用跨表事务：每条物理 DELETE 独立提交，避免高频大批量清理形成长事务。
+        // 子表通过主日志时间边界删除；某一步失败时保留未执行的数据，下一次任务可继续清理。
+        long conditionDeleted =
+                ruleConditionExecutionLogService.deleteExpiredByRuleExecutionStartTime(cutoff);
+        long actionDeleted =
+                ruleActionExecutionLogService.deleteExpiredByRuleExecutionStartTime(cutoff);
+        long executionDeleted = superManager.deleteExpiredBefore(cutoff);
+        return RuleExecutionLogCleanupResultVO.builder()
+                .executionLogDeleted(executionDeleted)
+                .conditionLogDeleted(conditionDeleted)
+                .actionLogDeleted(actionDeleted)
+                .build();
+    }
+
     private RuleExecutionLogPageQuery requireClearScope(RuleExecutionLogPageQuery query) {
         if (query == null || (query.getId() == null && StrUtil.isBlank(query.getRuleIdentification()))) {
             throw BizException.wrap("清理执行日志请先限定规则或规则流水号");
@@ -160,18 +262,34 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
         return query;
     }
 
+    /**
+     * 时间轴的分桶粒度取决于时间跨度，所以先要有起止时间。
+     *
+     * <p><b>两端都由调用方给出时不再查一次边界</b>：{@code selectTimeBounds} 是一次
+     * {@code MIN/MAX(start_time)} 全量聚合，而它的结果在这种情况下会被整个丢掉——
+     * MCP 的 get_rule_trigger_stats 永远两端都传（按天数换算成起止时间），
+     * 也就是说这条链路上每次调用都白白扫一遍 {@code rule_execution_log}。
+     * 控制台按规则筛、不填时间范围的用法仍然需要这次查询，所以是按条件跳过而不是删掉。
+     */
     private List<RuleExecutionLogStatsResultVO.TimelinePoint> buildTimeline(RuleExecutionLogPageQuery query) {
-        Map<String, Object> bounds = superManager.getRuleExecutionLogTimeBounds(query);
-        LocalDateTime minTime = query != null && query.getStartTimeBegin() != null
-                ? query.getStartTimeBegin()
-                : toLocalDateTime(getMapValue(bounds, "minTime"));
-        LocalDateTime maxTime = query != null && query.getStartTimeEnd() != null
-                ? query.getStartTimeEnd()
-                : toLocalDateTime(getMapValue(bounds, "maxTime"));
+        LocalDateTime begin = query == null ? null : query.getStartTimeBegin();
+        LocalDateTime end = query == null ? null : query.getStartTimeEnd();
+
+        Map<String, Object> bounds;
+        if (begin != null && end != null) {
+            bounds = Map.of();
+        } else {
+            DataScopeHelper.startDataScope(DATA_SCOPE_TABLE);
+            bounds = superManager.getRuleExecutionLogTimeBounds(query);
+        }
+
+        LocalDateTime minTime = begin != null ? begin : toLocalDateTime(getMapValue(bounds, "minTime"));
+        LocalDateTime maxTime = end != null ? end : toLocalDateTime(getMapValue(bounds, "maxTime"));
         if (minTime == null || maxTime == null) {
             return List.of();
         }
         TimeBucketGranularity granularity = resolveGranularity(minTime, maxTime);
+        DataScopeHelper.startDataScope(DATA_SCOPE_TABLE);
         return superManager.getRuleExecutionLogTimeline(query, granularity.name());
     }
 
@@ -309,13 +427,32 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
         steps.add(buildTriggerStep(ruleLog));
         Optional.ofNullable(conditions).orElse(List.of()).forEach(condition -> steps.add(buildConditionStep(condition)));
         Optional.ofNullable(actions).orElse(List.of()).forEach(action -> steps.add(buildActionStep(action)));
+        // 优先按发生顺序(落库时盖的 seq)排；seq 缺失的老数据回落原来的 (开始时间, 主键)。
+        // 不能只靠后者：start_time 是秒精度，一次执行通常同秒；主键是异步落库的完成顺序，
+        // 与发生顺序无关——那正是「动作显示在条件前面」的成因。
         steps.sort(Comparator
-                .comparing(RuleExecutionLogStepResultVO::getStartedAt, Comparator.nullsLast(LocalDateTime::compareTo))
+                .comparing(RuleExecutionLogServiceImpl::resolveStepSeq, Comparator.nullsLast(Integer::compareTo))
+                .thenComparing(RuleExecutionLogStepResultVO::getStartedAt, Comparator.nullsLast(LocalDateTime::compareTo))
                 .thenComparing(step -> step.getId() == null ? 0L : step.getId()));
         for (int i = 0; i < steps.size(); i++) {
             steps.get(i).setStepNo(i + 1);
         }
         return steps;
+    }
+
+    /**
+     * 从 {@code extendParams} 取步骤序号；取不到返回 null，由调用方回落到时间与主键。
+     */
+    private static Integer resolveStepSeq(RuleExecutionLogStepResultVO step) {
+        String extendParams = step == null ? null : step.getExtendParams();
+        if (StrUtil.isBlank(extendParams)) {
+            return null;
+        }
+        try {
+            return JSON.parseObject(extendParams).getInteger("seq");
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private RuleExecutionLogStepResultVO buildTriggerStep(RuleExecutionLogDetailsResultVO ruleLog) {

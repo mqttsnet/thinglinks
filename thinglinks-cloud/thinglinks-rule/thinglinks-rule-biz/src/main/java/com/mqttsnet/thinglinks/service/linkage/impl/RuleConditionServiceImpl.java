@@ -1,9 +1,11 @@
 package com.mqttsnet.thinglinks.service.linkage.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.condition.model.dto.ConditionInfoDTO;
 import com.mqttsnet.basic.condition.model.dto.ConditionParamResult;
@@ -15,15 +17,22 @@ import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.utils.ArgumentAssert;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.basic.utils.SnowflakeIdUtil;
+import cn.hutool.core.util.StrUtil;
 import java.util.Objects;
 
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
+import com.mqttsnet.thinglinks.dto.linkage.RuleConditionWithRuleDTO;
 import com.mqttsnet.thinglinks.dto.linkage.condition.group.DevicePropertiesConditionGroupDTO;
+import com.mqttsnet.thinglinks.dto.linkage.condition.group.RuleConditionSchemeParser;
+import com.mqttsnet.thinglinks.entity.linkage.Rule;
 import com.mqttsnet.thinglinks.entity.linkage.RuleCondition;
+import com.mqttsnet.thinglinks.enumeration.linkage.ConditionTypeEnum;
 import com.mqttsnet.thinglinks.enumeration.linkage.RuleStatusEnum;
 import com.mqttsnet.thinglinks.manager.linkage.RuleConditionManager;
+import com.mqttsnet.thinglinks.manager.linkage.RuleManager;
 import com.mqttsnet.thinglinks.service.linkage.RuleConditionActionService;
 import com.mqttsnet.thinglinks.service.linkage.RuleConditionService;
+import com.mqttsnet.thinglinks.service.linkage.support.RuleConditionThingModelValidator;
 import com.mqttsnet.thinglinks.service.linkage.support.RuleTimingJobSynchronizer;
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleConditionActionPageQuery;
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleConditionPageQuery;
@@ -40,7 +49,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -65,8 +76,13 @@ public class RuleConditionServiceImpl extends SuperServiceImpl<RuleConditionMana
 
     private final RuleTimingJobSynchronizer ruleTimingJobSynchronizer;
 
-    private final ObjectMapper objectMapper = new ObjectMapper()
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final RuleManager ruleManager;
+
+    private final RuleConditionThingModelValidator thingModelValidator;
+
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build();
 
     /**
      * 保存规则条件信息
@@ -329,12 +345,42 @@ public class RuleConditionServiceImpl extends SuperServiceImpl<RuleConditionMana
         if (!RuleStatusEnum.STATE_COLLECTION.contains(saveVO.getStatus())) {
             throw BizException.wrap("Status is not exist");
         }
+        checkedConditionTypeSupported(saveVO.getConditionType());
 
         List<DevicePropertiesConditionGroupDTO> devicePropertiesConditionGroupDTOS = parseConditionValue(saveVO.getConditionScheme());
+        checkedGroupDurationSeconds(devicePropertiesConditionGroupDTOS);
+        checkedAgainstThingModel(saveVO.getConditionType(), devicePropertiesConditionGroupDTOS);
         List<ConditionInfoDTO> conditionInfoDTOList = BeanPlusUtil.copyToList(devicePropertiesConditionGroupDTOS, ConditionInfoDTO.class);
         if (!conditionInfoDTOList.isEmpty()) {
             ArgumentAssert.isTrue(conditionService.check(conditionInfoDTOList));
 
+        }
+    }
+
+    /**
+     * 按物模型校验左值与阈值 —— 只对设备属性触发有意义，其它类型的 scheme 结构不同。
+     *
+     * @param conditionType 条件类型
+     * @param groups        条件组
+     */
+    private void checkedAgainstThingModel(Integer conditionType, List<DevicePropertiesConditionGroupDTO> groups) {
+        if (!Objects.equals(conditionType, ConditionTypeEnum.DEVICE_PROPERTIES_TRIGGER.getValue())) {
+            return;
+        }
+        thingModelValidator.validate(groups);
+    }
+
+    /**
+     * 条件类型必须有对应的执行策略。
+     *
+     * <p>枚举里列了但没实现的类型(如自定义 API 触发)放行后运行期只会被跳过,在保存入口拒掉。
+     *
+     * @param conditionType 条件类型取值
+     */
+    private void checkedConditionTypeSupported(Integer conditionType) {
+        ArgumentAssert.notNull(conditionType, "ConditionType Cannot be null");
+        if (!ConditionTypeEnum.SUPPORTED_COLLECTION.contains(conditionType)) {
+            throw BizException.wrap("ConditionType is not supported yet: " + conditionType);
         }
     }
 
@@ -363,12 +409,33 @@ public class RuleConditionServiceImpl extends SuperServiceImpl<RuleConditionMana
         if (!RuleStatusEnum.STATE_COLLECTION.contains(updateVO.getStatus())) {
             throw BizException.wrap("Status is not exist");
         }
+        checkedConditionTypeSupported(updateVO.getConditionType());
 
         List<DevicePropertiesConditionGroupDTO> devicePropertiesConditionGroupDTOS = parseConditionValue(updateVO.getConditionScheme());
+        checkedGroupDurationSeconds(devicePropertiesConditionGroupDTOS);
+        checkedAgainstThingModel(updateVO.getConditionType(), devicePropertiesConditionGroupDTOS);
         List<ConditionInfoDTO> conditionInfoDTOList = BeanPlusUtil.copyToList(devicePropertiesConditionGroupDTOS, ConditionInfoDTO.class);
         if (!conditionInfoDTOList.isEmpty()) {
             ArgumentAssert.isTrue(conditionService.check(conditionInfoDTOList));
         }
+    }
+
+    /**
+     * 条件组的持续时长必须配 uuid，否则运行期没法给它记「连续成立起始时刻」。
+     *
+     * <p>uuid 由前端生成，配了持续时长之后它同时是运行期计时状态的 key，
+     * 缺失会让多个组共用同一份计时。
+     *
+     * @param groups 条件组
+     */
+    private void checkedGroupDurationSeconds(List<DevicePropertiesConditionGroupDTO> groups) {
+        if (groups == null) {
+            return;
+        }
+        groups.stream()
+                .filter(group -> group.getDurationSeconds() != null && group.getDurationSeconds() > 0)
+                .forEach(group -> ArgumentAssert.notBlank(group.getUuid(),
+                        "Condition group with durationSeconds must have a uuid"));
     }
 
     /**
@@ -382,10 +449,59 @@ public class RuleConditionServiceImpl extends SuperServiceImpl<RuleConditionMana
         try {
             return objectMapper.readValue(conditionValue, new TypeReference<>() {
             });
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Error parsing the condition scheme string", e);
             throw BizException.wrap("Error parsing the condition scheme string");
         }
+    }
+
+    @Override
+    public List<RuleConditionWithRuleDTO> findConditionsByScope(String productIdentification,
+                                                                String deviceIdentification,
+                                                                String ruleIdentification,
+                                                                int limit) {
+        RuleConditionPageQuery query = new RuleConditionPageQuery();
+        if (StrUtil.isNotBlank(ruleIdentification)) {
+            Rule rule = ruleManager.findOneByRuleIdentification(ruleIdentification);
+            if (rule == null) {
+                throw BizException.wrap("未找到规则 " + ruleIdentification);
+            }
+            query.setRuleId(rule.getId());
+        }
+        // 把标识下推成 LIKE 粗筛，避免把整张表拉回来；LIKE 会误命中标识出现在任意字段里的行
+        // （比如被写进了某个 desc），所以下面必须再精确校验一次。
+        //
+        // 粗筛只在「凡是命中的行必然包含该字面量」时才成立。设备维度当前是精确匹配
+        // （作用于全部设备的 "all" 型条件不展开），所以下推设备标识是安全的；
+        // 哪天要支持按设备命中 "all" 型条件，这里必须只下推产品标识，
+        // 否则那批条件会在 DB 层就被滤掉、精校根本没机会跑。
+        String coarse = StrUtil.isNotBlank(productIdentification) ? productIdentification : deviceIdentification;
+        if (StrUtil.isNotBlank(coarse)) {
+            query.setConditionScheme(coarse);
+        }
+
+        List<RuleCondition> matched = superManager.getRuleConditionList(query).stream()
+                .filter(Objects::nonNull)
+                .filter(condition -> RuleConditionSchemeParser.matchesScope(
+                        condition, productIdentification, deviceIdentification))
+                // 多取一条，让调用方能判断是否还有更多，而不是拿满额当「刚好这么多」
+                .limit(limit + 1L)
+                .toList();
+        if (matched.isEmpty()) {
+            return List.of();
+        }
+
+        // 批量取规则，避免逐条回表；规则被删而条件残留时 map 里取不到，如实带空
+        Map<Long, Rule> rules = ruleManager.listByIds(matched.stream()
+                        .map(RuleCondition::getRuleId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList()).stream()
+                .collect(Collectors.toMap(Rule::getId, rule -> rule, (first, second) -> first));
+
+        return matched.stream()
+                .map(condition -> new RuleConditionWithRuleDTO(condition, rules.get(condition.getRuleId())))
+                .toList();
     }
 
 }

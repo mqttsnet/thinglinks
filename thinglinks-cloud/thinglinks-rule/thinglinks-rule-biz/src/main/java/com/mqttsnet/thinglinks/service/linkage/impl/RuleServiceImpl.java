@@ -10,6 +10,8 @@ import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.cache.redis2.CacheResult;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.mqttsnet.basic.cache.repository.CachePlusOps;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
@@ -28,6 +30,7 @@ import com.mqttsnet.thinglinks.entity.linkage.Rule;
 import com.mqttsnet.thinglinks.enumeration.linkage.RuleStatusEnum;
 import com.mqttsnet.thinglinks.manager.linkage.RuleManager;
 import com.mqttsnet.thinglinks.service.execution.service.RuleExecutionService;
+import com.mqttsnet.thinglinks.service.execution.support.RuleCompiler;
 import com.mqttsnet.thinglinks.service.execution.trigger.RuleEffectiveWindowChecker;
 import com.mqttsnet.thinglinks.service.linkage.RuleConditionActionService;
 import com.mqttsnet.thinglinks.service.linkage.support.RuleTimingJobSynchronizer;
@@ -62,6 +65,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(rollbackFor = Exception.class)
 public class RuleServiceImpl extends SuperServiceImpl<RuleManager, Long, Rule> implements RuleService {
 
+    /** 编译产物本地缓存条数上限 */
+    private static final int COMPILED_RULE_CACHE_MAX_SIZE = 10_000;
+    /**
+     * 编译产物本地缓存 TTL(毫秒)。
+     *
+     * <p>规则配置变更的最大生效延迟 = 本值 + Redis 规则详情 TTL(见 {@code RuleTriggerCacheKeys.DETAILS_TTL})。
+     * 取 10s 是因为它只是挡住"同一秒内成百上千条消息重复读 Redis",再长对命中率没有额外收益,
+     * 却会把规则改动的生效延迟拖长。
+     */
+    private static final long COMPILED_RULE_CACHE_TTL_MS = 10_000L;
+
     private final RuleConditionService ruleConditionService;
 
     private final RuleConditionActionService ruleConditionActionService;
@@ -71,6 +85,16 @@ public class RuleServiceImpl extends SuperServiceImpl<RuleManager, Long, Rule> i
     private final RuleExecutionService ruleExecutionService;
 
     private final CachePlusOps cachePlusOps;
+
+    /**
+     * 规则编译产物的进程内一级缓存。
+     *
+     * <p>上限按规则条数设(编译产物 = 条件 JSON 解析后的对象图,单条很小),
+     * Caffeine 按 LRU 逐条驱逐,不会像整体清空那样把流量一次性推给 Redis 与 DB。
+     */
+    private final Cache<String, CompiledEntry> compiledRuleCache = Caffeine.newBuilder()
+            .maximumSize(COMPILED_RULE_CACHE_MAX_SIZE)
+            .build();
 
     /**
      * Saves the rule information.
@@ -295,6 +319,11 @@ public class RuleServiceImpl extends SuperServiceImpl<RuleManager, Long, Rule> i
                 log.info("[RuleTrigger] rule disabled, skip timing trigger. rule={}", ruleIdentification);
                 return ruleDetails;
             }
+            // 生效时间窗:事件 / 调度 / API 三条路径同判据
+            if (!RuleEffectiveWindowChecker.isEffectiveNow(ruleDetails.getEffectiveType(), ruleDetails.getAppointContent())) {
+                log.debug("[RuleTrigger] out of effective window, skip timing trigger. rule={}", ruleIdentification);
+                return ruleDetails;
+            }
 
             // Set tenant ID in policy context
             PolicyContext policyContext = new PolicyContext();
@@ -304,7 +333,7 @@ public class RuleServiceImpl extends SuperServiceImpl<RuleManager, Long, Rule> i
             policyContext.setTenantId(tenantId.toString());
 
             // Convert rule details to policy DTO
-            RulePolicyDTO rulePolicyDTO = convertToRulePolicyDTO(ruleDetails);
+            RulePolicyDTO rulePolicyDTO = RuleCompiler.compile(ruleDetails).policy();
 
             // Execute the policy
             policyContext.setRulePolicyDTO(rulePolicyDTO);
@@ -326,30 +355,31 @@ public class RuleServiceImpl extends SuperServiceImpl<RuleManager, Long, Rule> i
             return;
         }
         try {
-            // 事件路径高频:规则详情走缓存(TTL 见 RuleTriggerCacheKeys.DETAILS_TTL),miss 回源 DB
-            RuleDetailsResultVO ruleDetails = getRuleDetailsWithCache(ruleIdentification);
-            if (Objects.isNull(ruleDetails)) {
+            // 事件路径高频:取进程内编译产物,miss 才落到 Redis / DB(见 getCompiledRule)
+            RuleCompiler.CompiledRule compiled = getCompiledRule(ruleIdentification);
+            if (Objects.isNull(compiled)) {
                 log.warn("[RuleTrigger] rule not found, skip. ruleIdentification={}", ruleIdentification);
                 return;
             }
-            if (!Objects.equals(ruleDetails.getStatus(), RuleStatusEnum.ACTIVATED.getValue())) {
-                log.info("[RuleTrigger] rule disabled, skip event trigger. rule={}", ruleIdentification);
+            RulePolicyDTO rulePolicyDTO = compiled.policy();
+            if (!Objects.equals(rulePolicyDTO.getStatus(), RuleStatusEnum.ACTIVATED.getValue())) {
+                log.debug("[RuleTrigger] rule disabled, skip event trigger. rule={}", ruleIdentification);
                 return;
             }
             // 生效时间窗校验(effectiveType=指定时间的 week/timeframe 窗口)
-            if (!RuleEffectiveWindowChecker.isEffectiveNow(ruleDetails.getEffectiveType(), ruleDetails.getAppointContent())) {
-                log.info("[RuleTrigger] out of effective window, skip. rule={}", ruleIdentification);
+            if (!RuleEffectiveWindowChecker.isEffectiveNow(rulePolicyDTO.getEffectiveType(), compiled.appoint())) {
+                log.debug("[RuleTrigger] out of effective window, skip. rule={}", ruleIdentification);
                 return;
             }
 
             PolicyContext policyContext = new PolicyContext();
             policyContext.setRuleExecutionId(Long.valueOf(SnowflakeIdUtil.nextId()));
             policyContext.setRuleIdentification(ruleIdentification);
-            policyContext.setRuleName(ruleDetails.getRuleName());
+            policyContext.setRuleName(rulePolicyDTO.getRuleName());
             policyContext.setTenantId(tenantId.toString());
             policyContext.setTriggerConditionType(triggerConditionType);
             policyContext.setTriggerEvent(triggerEvent);
-            policyContext.setRulePolicyDTO(convertToRulePolicyDTO(ruleDetails));
+            policyContext.setRulePolicyDTO(rulePolicyDTO);
 
             ruleExecutionService.executePolicy(policyContext);
         } catch (Exception e) {
@@ -378,20 +408,32 @@ public class RuleServiceImpl extends SuperServiceImpl<RuleManager, Long, Rule> i
         return result == null ? null : result.getValue();
     }
 
-    private RulePolicyDTO convertToRulePolicyDTO(RuleDetailsResultVO ruleDetails) {
-        RulePolicyDTO rulePolicyDTO = BeanPlusUtil.toBeanIgnoreError(ruleDetails, RulePolicyDTO.class);
-        List<RuleConditionPolicyDTO> conditionPolicyDTOs = ruleDetails.getConditionDetailsResultVOS().stream()
-                .map(conditionDetails -> {
-                    RuleConditionPolicyDTO conditionPolicyDTO = BeanPlusUtil.toBeanIgnoreError(conditionDetails, RuleConditionPolicyDTO.class);
-                    List<RuleConditionActionPolicyDTO> actionPolicyDTOs = conditionDetails.getConditionActionDetailsResultVOS().stream()
-                            .map(actionDetails -> BeanPlusUtil.toBeanIgnoreError(actionDetails, RuleConditionActionPolicyDTO.class))
-                            .collect(Collectors.toList());
-                    conditionPolicyDTO.setConditionActionPolicyDTOS(actionPolicyDTOs);
-                    return conditionPolicyDTO;
-                })
-                .collect(Collectors.toList());
-        rulePolicyDTO.setRuleConditionPolicyDTOS(conditionPolicyDTOs);
-        return rulePolicyDTO;
+    /**
+     * 取规则的编译产物 ── 事件路径每条消息 × 每条命中规则调用一次。
+     *
+     * <p>三层:进程内编译缓存 → Redis 规则详情 → DB。L1 命中时整条链路零网络往返、零 JSON 解析,
+     * 只是一次 map 查找;L1 未命中才走原来的 Redis 读并现场编译。
+     *
+     * <p>配置变更的最大生效延迟 = {@link #COMPILED_RULE_CACHE_TTL_MS} + Redis {@code DETAILS_TTL}。
+     */
+    private RuleCompiler.CompiledRule getCompiledRule(String ruleIdentification) {
+        CompiledEntry entry = compiledRuleCache.getIfPresent(ruleIdentification);
+        long now = System.currentTimeMillis();
+        if (entry != null && entry.expireAt() > now) {
+            return entry.compiled();
+        }
+        RuleCompiler.CompiledRule compiled = compileFromCache(ruleIdentification);
+        compiledRuleCache.put(ruleIdentification, new CompiledEntry(now + COMPILED_RULE_CACHE_TTL_MS, compiled));
+        return compiled;
+    }
+
+    private RuleCompiler.CompiledRule compileFromCache(String ruleIdentification) {
+        RuleDetailsResultVO ruleDetails = getRuleDetailsWithCache(ruleIdentification);
+        return ruleDetails == null ? null : RuleCompiler.compile(ruleDetails);
+    }
+
+    /** 编译产物 + 本地过期时刻;{@code compiled} 为 null 表示"查无此规则"的结论也缓存 */
+    private record CompiledEntry(long expireAt, RuleCompiler.CompiledRule compiled) {
     }
 
     /**

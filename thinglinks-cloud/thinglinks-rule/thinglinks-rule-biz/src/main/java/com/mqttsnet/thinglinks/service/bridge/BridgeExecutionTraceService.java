@@ -3,6 +3,7 @@ package com.mqttsnet.thinglinks.service.bridge;
 import com.mqttsnet.basic.base.service.SuperService;
 import com.mqttsnet.thinglinks.entity.bridge.BridgeExecutionTrace;
 import com.mqttsnet.thinglinks.vo.query.bridge.BridgeExecutionTracePageQuery;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceResultVO;
 import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceStatsResultVO;
 
@@ -28,7 +29,7 @@ public interface BridgeExecutionTraceService extends SuperService<Long, BridgeEx
      * @param query 查询参数（含规则ID/状态/时间区间/设备等过滤）
      * @return {@link List<BridgeExecutionTraceResultVO>} trace VO 列表，不含 steps 子集合
      */
-    List<BridgeExecutionTraceResultVO> getTraceResultVOList(BridgeExecutionTracePageQuery query);
+    List<BridgeExecutionTraceResultVO> getTraceResultVOList(BridgeExecutionTracePageQuery query, int limit);
 
     /**
      * 查询桥接执行日志统计。
@@ -66,10 +67,13 @@ public interface BridgeExecutionTraceService extends SuperService<Long, BridgeEx
     String replay(String traceId);
 
     /**
-     * 删除 createdTime 早于 cutoff 的历史 trace(定时清理用)。
+     * 物理删除开始时间早于截止时间的桥接执行日志。
      *
-     * @param cutoff 截止时间;早于该时间的全部物理删除
-     * @return 实际删除是否生效(boolean,具体行数依赖 mybatis-plus 实现)
+     * <p>以父 trace 的开始时间作为唯一过期标准。step 和 trace 使用物理删除并分别提交，
+     * 避免高频清理形成跨表大事务；删除顺序为 step、trace，失败的数据由下一次任务继续清理。</p>
+     *
+     * @param cutoff trace 开始时间截止点，不包含该时刻
+     * @return trace、step 的实际删除数量
      */
-    boolean removeBefore(LocalDateTime cutoff);
+    BridgeExecutionTraceCleanupResultVO cleanupExpiredLogs(LocalDateTime cutoff);
 }

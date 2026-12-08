@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -87,6 +88,11 @@ public class RuleExecutionLogManagerImpl extends SuperManagerImpl<RuleExecutionL
     @Override
     public List<Long> getRuleExecutionLogIds(RuleExecutionLogPageQuery query, int limit) {
         return ruleExecutionLogMapper.selectIdsForClear(safeQuery(query), limit);
+    }
+
+    @Override
+    public long deleteExpiredBefore(LocalDateTime cutoff) {
+        return ruleExecutionLogMapper.deleteExpiredBefore(cutoff);
     }
 
     private RuleExecutionLogPageQuery safeQuery(RuleExecutionLogPageQuery query) {

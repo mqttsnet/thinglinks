@@ -95,7 +95,10 @@ public class SubscriptionSource extends Entity<Long> {
     private Boolean enable;
 
     /**
-     * 上次消费位点（Kafka offset / MQTT messageId / HTTP 时间戳；重启后接续消费）。
+     * 最近成功转发消息的观测水位（Kafka topic-partition-offset / MQTT messageId / HTTP 请求标识）。
+     *
+     * <p>该字段按分钟节流回写，仅用于运维观测，不参与断点恢复。Kafka 的真实恢复位点
+     * 由 Broker 中对应 Consumer Group 的 committed offset 管理。</p>
      */
     @TableField(value = "last_consume_offset")
     private String lastConsumeOffset;

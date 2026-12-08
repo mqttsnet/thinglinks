@@ -1,17 +1,17 @@
 package com.mqttsnet.thinglinks.rule.api;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
-import com.mqttsnet.thinglinks.rule.api.hystrix.RuleJobHandlerApiFallback;
 import com.mqttsnet.thinglinks.vo.param.script.RuleGroovyScriptExecuteScriptParam;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.script.GroovyScriptEngineExecutorResultVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  *
  * @author xiaonannet
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.tenant-server:thinglinks-rule-server}", fallback = RuleJobHandlerApiFallback.class, path = "/")
+@HttpExchange
 public interface RuleJobHandlerApi {
 
 
@@ -41,7 +41,7 @@ public interface RuleJobHandlerApi {
             @Parameter(name = "tenantId", description = "Tenant ID", required = true),
             @Parameter(name = "ruleIdentification", description = "Rule Identification", required = true),
     })
-    @PostMapping("/inner/ruleOpen/triggerRulePolicy")
+    @PostExchange("/inner/ruleOpen/triggerRulePolicy")
     R<RuleDetailsResultVO> triggerRulePolicy(@RequestParam("tenantId") Long tenantId, @RequestParam("ruleIdentification") String ruleIdentification);
 
 
@@ -51,7 +51,7 @@ public interface RuleJobHandlerApi {
      * @return {@link R<Boolean>} 包含刷新结果的布尔值
      */
     @Operation(summary = "刷新Groovy脚本缓存", description = "Flushes the Groovy script cache")
-    @GetMapping("/flushGroovyScriptCache")
+    @GetExchange("/inner/ruleOpen/flushGroovyScriptCache")
     R<Boolean> flushGroovyScriptCache();
 
 
@@ -68,7 +68,7 @@ public interface RuleJobHandlerApi {
      * @return {@link R< GroovyScriptEngineExecutorResultVO >} 标准化执行结果包装
      */
     @Operation(summary = "直接编译脚本", description = "实时编译脚本内容并执行，适用于动态脚本编译场景")
-    @PostMapping("/executeScript")
+    @PostExchange("/inner/ruleOpen/executeScript")
     R<GroovyScriptEngineExecutorResultVO> executeScript(@RequestBody RuleGroovyScriptExecuteScriptParam param);
 
 
@@ -79,7 +79,7 @@ public interface RuleJobHandlerApi {
      */
     @Operation(summary = "运行桥接数据源健康检查",
             description = "扫描所有启用数据源调 testConnection 更新 health_status")
-    @PostMapping("/inner/ruleOpen/runBridgeHealthCheck")
+    @PostExchange("/inner/ruleOpen/runBridgeHealthCheck")
     R<Boolean> runBridgeHealthCheck();
 
     /**
@@ -90,7 +90,25 @@ public interface RuleJobHandlerApi {
      */
     @Operation(summary = "运行桥接 trace 历史清理",
             description = "删除超过保留期的 bridge_execution_trace + step")
-    @PostMapping("/inner/ruleOpen/runBridgeTraceCleanup")
+    @PostExchange("/inner/ruleOpen/runBridgeTraceCleanup")
     R<Boolean> runBridgeTraceCleanup(@RequestParam(value = "retentionDays", required = false) Integer retentionDays);
+
+    /**
+     * 清理当前租户过期的场景联动执行日志。
+     */
+    @Operation(summary = "清理当前租户场景联动执行日志",
+            description = "按统一截止时间清理 rule_execution_log 及其条件、动作明细")
+    @PostExchange("/inner/ruleOpen/runSceneExecutionLogCleanup")
+    R<RuleExecutionLogCleanupResultVO> runSceneExecutionLogCleanup(
+            @RequestParam(value = "retentionDays", required = false) Integer retentionDays);
+
+    /**
+     * 清理当前租户过期的北向桥接执行日志。
+     */
+    @Operation(summary = "清理当前租户北向桥接执行日志",
+            description = "按统一截止时间清理 bridge_execution_trace 及 step")
+    @PostExchange("/inner/ruleOpen/runTenantBridgeTraceCleanup")
+    R<BridgeExecutionTraceCleanupResultVO> runTenantBridgeTraceCleanup(
+            @RequestParam(value = "retentionDays", required = false) Integer retentionDays);
 
 }

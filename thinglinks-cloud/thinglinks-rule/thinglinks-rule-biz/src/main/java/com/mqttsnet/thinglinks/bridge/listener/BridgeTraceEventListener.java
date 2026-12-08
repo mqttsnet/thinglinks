@@ -48,7 +48,7 @@ public class BridgeTraceEventListener {
                     .filter(steps -> !steps.isEmpty())
                     .ifPresent(this::saveSteps);
         } catch (DuplicateKeyException dup) {
-            // RocketMQ 重投 / 死信回放下,同一 traceId 二次落盘是预期(uk_trace_id 拦截)
+            // Kafka 重试 / DLT 回放下，同一 traceId 二次落盘是预期(uk_trace_id 拦截)。
             log.info("[BridgeTraceEventListener] trace already persisted traceId={}", traceId);
         } catch (Exception e) {
             log.warn("[BridgeTraceEventListener] persist failed (non-blocking) traceId={}", traceId, e);

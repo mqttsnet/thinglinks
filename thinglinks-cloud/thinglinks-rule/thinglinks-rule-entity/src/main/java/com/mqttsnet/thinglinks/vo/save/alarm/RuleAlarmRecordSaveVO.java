@@ -44,6 +44,14 @@ public class RuleAlarmRecordSaveVO implements Serializable {
     @Schema(description = "应用ID")
     @NotEmpty(message = "请填写应用ID")
     @Size(max = 64, message = "应用ID长度不能超过{max}")
+    /**
+     * 落库生成的主键，仅作<b>出参</b>回带。
+     *
+     * <p>入参不需要填。告警自动结单要凭它记住「这一轮开出的是哪条记录」，
+     * 而保存接口原本只回一个没有主键的 VO。
+     */
+    private Long id;
+
     private String appId;
     /**
      * 告警编码

@@ -8,6 +8,10 @@
                 <if test="query.id != null">
                     AND id = #{query.id}
                 </if>
+                <if test="query.ruleIdentificationEq != null and query.ruleIdentificationEq != ''">
+                    <!-- 精确匹配：走 idx_rule_identification，且不会把 1234 的记录算进 123 里 -->
+                    AND rule_identification = #{query.ruleIdentificationEq}
+                </if>
                 <if test="query.ruleIdentification != null and query.ruleIdentification != ''">
                     AND rule_identification LIKE CONCAT('%', #{query.ruleIdentification}, '%')
                 </if>
@@ -92,6 +96,10 @@
             <if test="query != null">
                 <if test="query.id != null">
                     AND id = #{query.id}
+                </if>
+                <if test="query.ruleIdentificationEq != null and query.ruleIdentificationEq != ''">
+                    <!-- 精确匹配：走 idx_rule_identification，且不会把 1234 的记录算进 123 里 -->
+                    AND rule_identification = #{query.ruleIdentificationEq}
                 </if>
                 <if test="query.ruleIdentification != null and query.ruleIdentification != ''">
                     AND rule_identification LIKE CONCAT('%', #{query.ruleIdentification}, '%')

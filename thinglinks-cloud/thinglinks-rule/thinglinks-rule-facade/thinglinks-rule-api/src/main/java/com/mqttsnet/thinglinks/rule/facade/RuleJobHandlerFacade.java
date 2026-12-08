@@ -2,7 +2,9 @@ package com.mqttsnet.thinglinks.rule.facade;
 
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.vo.param.script.RuleGroovyScriptExecuteScriptParam;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.script.GroovyScriptEngineExecutorResultVO;
 
 /**
@@ -60,5 +62,21 @@ public interface RuleJobHandlerFacade {
      * @return {@code R<Boolean>} 执行成功返回 true
      */
     R<Boolean> runBridgeTraceCleanup(Integer retentionDays);
+
+    /**
+     * 清理当前租户过期的场景联动执行日志。
+     *
+     * @param retentionDays 保留天数；null 时使用默认值
+     * @return 当前租户本次清理汇总
+     */
+    R<RuleExecutionLogCleanupResultVO> runSceneExecutionLogCleanup(Integer retentionDays);
+
+    /**
+     * 清理当前租户过期的北向桥接 trace 与 step 日志。
+     *
+     * @param retentionDays 保留天数；null 时使用默认值
+     * @return 当前租户本次清理汇总
+     */
+    R<BridgeExecutionTraceCleanupResultVO> runTenantBridgeTraceCleanup(Integer retentionDays);
 
 }

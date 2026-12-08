@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -47,8 +48,10 @@ public class RuleActionExecutionLogServiceImpl extends SuperServiceImpl<RuleActi
         actionLog.setEndTime(event.getEndTime());
         actionLog.setExtendParams(event.getExtendParams());
         actionLog.setRemark(event.getRemark());
+        actionLog.setCreatedBy(event.getRuleCreatedBy());
+        actionLog.setCreatedOrgId(event.getRuleCreatedOrgId());
         superManager.save(actionLog);
-        log.info("Action execution log saved: {}", actionLog);
+        log.debug("Action execution log saved: {}", actionLog);
     }
 
 
@@ -72,5 +75,9 @@ public class RuleActionExecutionLogServiceImpl extends SuperServiceImpl<RuleActi
         return superManager.remove(Wrappers.<RuleActionExecutionLog>lambdaQuery()
                 .in(RuleActionExecutionLog::getRuleExecutionId, ruleExecutionIds));
     }
-}
 
+    @Override
+    public long deleteExpiredByRuleExecutionStartTime(LocalDateTime cutoff) {
+        return superManager.deleteExpiredByRuleExecutionStartTime(cutoff);
+    }
+}

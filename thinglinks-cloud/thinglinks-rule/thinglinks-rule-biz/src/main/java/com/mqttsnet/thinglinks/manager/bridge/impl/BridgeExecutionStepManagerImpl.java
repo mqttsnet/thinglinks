@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 
@@ -64,5 +65,10 @@ public class BridgeExecutionStepManagerImpl extends SuperManagerImpl<BridgeExecu
                 .eq(BridgeExecutionStep::getBridgeRuleId, ruleId)
                 .orderByAsc(BridgeExecutionStep::getStepNo);
         return stepMapper.selectList(wrap);
+    }
+
+    @Override
+    public long deleteExpiredByTraceStartTime(LocalDateTime cutoff) {
+        return stepMapper.deleteExpiredByTraceStartTime(cutoff);
     }
 }

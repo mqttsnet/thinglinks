@@ -1,85 +1,114 @@
 package com.mqttsnet.thinglinks.bridge.consumer;
 
 import java.util.List;
+import java.util.concurrent.ThreadPoolExecutor;
 
-import com.mqttsnet.basic.rocketmq.listener.AbstractTenantAwareRocketmqListener;
 import com.mqttsnet.thinglinks.bridge.dispatcher.SinkDispatcher;
 import com.mqttsnet.thinglinks.bridge.matcher.BridgeRuleMatcher;
 import com.mqttsnet.thinglinks.cache.vo.bridge.DataBridgeCacheVO;
 import com.mqttsnet.thinglinks.common.event.bridge.BridgeMessageEnvelope;
-import com.mqttsnet.thinglinks.common.mq.BizMqRouteConstant;
-import lombok.RequiredArgsConstructor;
+import com.mqttsnet.thinglinks.common.mq.KafkaConsumerGroupConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
+import com.mqttsnet.thinglinks.context.ContextAwareExecutor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.rocketmq.common.message.MessageExt;
-import org.apache.rocketmq.spring.annotation.ConsumeMode;
-import org.apache.rocketmq.spring.annotation.MessageModel;
-import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 
 /**
- * 桥接设备事件 RocketMQ 消费器。
+ * 桥接设备事件 Kafka 消费器。
  *
- * <p>mqs.MqsBridgeEventProducer → {@link BizMqRouteConstant.Bridge#DEVICE_EVENT} → 本 Consumer
+ * <p>MQS 设备事件发布器 → {@link KafkaTopicConstant#DEVICE_EVENT} → 本 Consumer
  * → matcher 命中 N 条 → dispatcher 顺序 dispatch(下游 Sink 各自异步发送)。
- *
- * <p>{@link AbstractTenantAwareRocketmqListener} 自动从 header(X-Thinglinks-LocalMap)恢复
- * ContextUtil.LocalMap,traceId / tenantId / tenantBasePoolName 跟同步线程一致。
  *
  * @author mqttsnet
  * @since 2026-04-28
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "rocketmq", name = "name-server")
-@RocketMQMessageListener(
-    topic = BizMqRouteConstant.Bridge.DEVICE_EVENT,
-    consumerGroup = BizMqRouteConstant.Groups.BRIDGE_DEVICE_EVENT,
-    selectorExpression = "*",
-    messageModel = MessageModel.CLUSTERING,
-    consumeMode = ConsumeMode.CONCURRENTLY
-)
-public class BridgeDeviceEventConsumer extends AbstractTenantAwareRocketmqListener<BridgeMessageEnvelope> {
+public class BridgeDeviceEventConsumer extends AbstractBridgeEventKafkaConsumer {
 
     private final BridgeRuleMatcher matcher;
     private final SinkDispatcher dispatcher;
 
-    @Override
-    protected Class<BridgeMessageEnvelope> getBodyClass() {
-        return BridgeMessageEnvelope.class;
+    public BridgeDeviceEventConsumer(BridgeRuleMatcher matcher,
+                                     SinkDispatcher dispatcher,
+                                     ContextAwareExecutor contextAwareExecutor,
+                                     BridgeDltPublisher dltPublisher,
+                                     @Qualifier("ruleDefaultExecutor") ThreadPoolExecutor eventExecutor) {
+        super(contextAwareExecutor, dltPublisher, eventExecutor);
+        this.matcher = matcher;
+        this.dispatcher = dispatcher;
+    }
+
+    @KafkaListener(
+        topics = KafkaTopicConstant.DEVICE_EVENT,
+        groupId = KafkaConsumerGroupConstant.DEVICE_EVENT_BRIDGE,
+        containerFactory = "kafkaListenerContainerFactory",
+        // 关闭时容器只注册不启动:不订阅、不 poll、不参与 rebalance,比在 onBatch 里丢弃彻底。
+        // 需要运行期开启时通过 KafkaListenerEndpointRegistry 启动对应容器。
+        autoStartup = "${thinglinks.rule.bridge.enabled:true}"
+    )
+    public void onBatch(List<ConsumerRecord<String, String>> records, Acknowledgment acknowledgment) {
+        consumeBatch(records, acknowledgment);
     }
 
     @Override
-    protected void onTenantMessage(BridgeMessageEnvelope envelope, MessageExt raw) {
-        if (envelope == null) {
-            log.warn("[BridgeDeviceEventConsumer] received null envelope, msgId={}", raw.getMsgId());
-            return;
+    protected void handle(BridgeMessageEnvelope envelope, ConsumerRecord<String, String> raw) {
+        Runnable task = prepareDispatch(envelope, raw);
+        if (task != null) {
+            task.run();
         }
+    }
+
+    /**
+     * 桥接匹配在 listener 线程完成。没有命中的消息不进入可能被慢 Sink 占满的共享线程池，
+     * 整批均未命中时可立即 ACK。
+     */
+    @Override
+    protected Runnable prepareHandle(BridgeMessageEnvelope envelope, ConsumerRecord<String, String> raw) {
+        return prepareDispatch(envelope, raw);
+    }
+
+    private Runnable prepareDispatch(BridgeMessageEnvelope envelope, ConsumerRecord<String, String> raw) {
+        if (envelope == null) {
+            throw new IllegalArgumentException("bridge device event envelope must not be null");
+        }
+        String msgId = messageId(raw);
         String traceId = envelope.getTraceId();
         String clientId = envelope.getClientId();
         String actionType = envelope.getActionType();
-        log.info("[BridgeDeviceEventConsumer] consume msgId={} traceId={} clientId={} product={} device={} action={} payloadKind={} topic={}",
-            raw.getMsgId(), traceId, clientId, envelope.getProductIdentification(),
+        log.debug("[BridgeDeviceEventConsumer] consume msgId={} traceId={} clientId={} product={} device={} action={} payloadKind={} topic={}",
+            msgId, traceId, clientId, envelope.getProductIdentification(),
             envelope.getDeviceIdentification(), actionType, envelope.getPayloadKind(), envelope.getTopic());
         long matchStart = System.currentTimeMillis();
+        List<DataBridgeCacheVO> hits;
         try {
-            List<DataBridgeCacheVO> hits = matcher.matchOutbound(envelope);
-            long matchLatencyMs = System.currentTimeMillis() - matchStart;
-            if (hits.isEmpty()) {
-                log.info("[BridgeDeviceEventConsumer] no matched bridge rules traceId={} clientId={} action={} topic={} latency={}ms",
-                    traceId, clientId, actionType, envelope.getTopic(), matchLatencyMs);
-                return;
-            }
-            log.info("[BridgeDeviceEventConsumer] matched {} rules traceId={} clientId={} action={} topic={} latency={}ms",
-                hits.size(), traceId, clientId, actionType, envelope.getTopic(), matchLatencyMs);
-            // 串行 dispatch:命中规则各自独立 trace,下游 Sink 连接池复用 + 异步重试,整体吞吐由 RocketMQ 线程控制
-            hits.forEach(rule -> dispatcher.dispatch(rule, envelope, matchLatencyMs));
+            hits = matcher.matchOutbound(envelope);
         } catch (Exception e) {
-            // 让 RocketMQ 触发 broker 重投(超 max-reconsume-times 进死信 group)
-            log.error("[BridgeDeviceEventConsumer] dispatch failed, will retry msgId={} traceId={} clientId={} action={}",
-                raw.getMsgId(), traceId, clientId, actionType, e);
+            log.error("[BridgeDeviceEventConsumer] match failed msgId={} traceId={} clientId={} action={}",
+                msgId, traceId, clientId, actionType, e);
             throw e;
         }
+        long matchLatencyMs = System.currentTimeMillis() - matchStart;
+        if (hits.isEmpty()) {
+            log.debug("[BridgeDeviceEventConsumer] no matched bridge rules traceId={} clientId={} action={} topic={} latency={}ms",
+                traceId, clientId, actionType, envelope.getTopic(), matchLatencyMs);
+            return null;
+        }
+        log.debug("[BridgeDeviceEventConsumer] matched {} rules traceId={} clientId={} action={} topic={} latency={}ms",
+            hits.size(), traceId, clientId, actionType, envelope.getTopic(), matchLatencyMs);
+        // 命中后才提交 worker；各规则串行 dispatch，连接由下游 Sink 复用。
+        return () -> {
+            try {
+                hits.forEach(rule -> dispatcher.dispatch(rule, envelope, matchLatencyMs));
+            } catch (Exception e) {
+                log.error("[BridgeDeviceEventConsumer] dispatch failed msgId={} traceId={} clientId={} action={}",
+                    msgId, traceId, clientId, actionType, e);
+                throw e;
+            }
+        };
     }
 }

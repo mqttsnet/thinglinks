@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.bridge.source;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
@@ -22,10 +24,12 @@ import com.mqttsnet.basic.databridge.model.ConnectorType;
 import com.mqttsnet.basic.databridge.model.SourceMessage;
 import com.mqttsnet.basic.databridge.registry.ConnectorRegistry;
 import com.mqttsnet.basic.databridge.spi.Source;
-import com.mqttsnet.basic.rocketmq.producer.RocketmqTemplate;
+import com.mqttsnet.basic.kafka.producer.KafkaProducerService;
+import com.mqttsnet.basic.utils.topic.TopicPlaceholders;
 import com.mqttsnet.thinglinks.bridge.event.SubscriptionSourceChangedEvent;
 import com.mqttsnet.thinglinks.common.event.bridge.BridgeMessageEnvelope;
-import com.mqttsnet.thinglinks.common.mq.BizMqRouteConstant;
+import com.mqttsnet.thinglinks.common.event.bridge.BridgeTargetHandlerConstant;
+import com.mqttsnet.thinglinks.common.mq.KafkaTopicConstant;
 import com.mqttsnet.thinglinks.common.enums.DeviceActionTypeEnum;
 import com.mqttsnet.thinglinks.entity.bridge.DataSource;
 import com.mqttsnet.thinglinks.entity.bridge.SubscriptionSource;
@@ -42,7 +46,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * 订阅源生命周期管理器(入站桥接核心):扫描启用源建连、{@link SourceMessage} 映射为 {@link BridgeMessageEnvelope} 投 RocketMQ、{@link SubscriptionSourceChangedEvent} 联动 start/stop、关闭时优雅释放。
+ * 订阅源生命周期管理器(入站桥接核心):扫描启用源建连、{@link SourceMessage} 映射为 {@link BridgeMessageEnvelope} 投 Kafka、{@link SubscriptionSourceChangedEvent} 联动 start/stop、关闭时优雅释放。
  * handler 回调运行在 starter 线程,无 ContextUtil 上下文,本类手动注入。
  *
  * @author mqttsnet
@@ -51,15 +55,16 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "rocketmq", name = "name-server")
+@ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class SubscriptionSourceLifecycleManager {
 
     private static final long OFFSET_WRITE_INTERVAL_MS = 60_000L;
+    private static final long KAFKA_SEND_TIMEOUT_SECONDS = 30L;
 
     private final SubscriptionSourceService subscriptionSourceService;
     private final DataSourceService dataSourceService;
     private final ConnectorRegistry connectorRegistry;
-    private final RocketmqTemplate rocketmqTemplate;
+    private final KafkaProducerService kafkaProducerService;
 
     /**
      * 已启动 source 跟踪表:sourceCode → 协议类型(stop 时找正确的 Source 实现)。
@@ -256,8 +261,8 @@ public class SubscriptionSourceLifecycleManager {
     // ============================== 回调处理 ==============================
 
     /**
-     * Source 消息回调:标准化 → 注入 ContextUtil → 投 RocketMQ INGRESS topic。
-     * 本方法在 starter 内部线程运行无 ContextUtil 上下文,必须手动注入,否则下游 Consumer 恢复的 LocalMap 为空 → @DS 切库失败 / 丢 traceId。
+     * Source 消息回调:标准化 → 注入 ContextUtil → 投 Kafka INGRESS topic。
+     * 只有 Kafka broker 确认后才推进外部 Source offset，避免发送失败却误记已消费。
      *
      * @param src 订阅源
      * @param msg Source 回调原始消息
@@ -265,23 +270,47 @@ public class SubscriptionSourceLifecycleManager {
     private void handleSourceMessage(SubscriptionSource src, SourceMessage msg) {
         try {
             BridgeMessageEnvelope envelope = mapToEnvelope(src, msg);
-            applyEnvelopeContext(envelope);  // ⭐ 让 RocketmqTemplate.wrap 可塞 header
-
-            String dest = BizMqRouteConstant.Bridge.INGRESS + ":"
-                + StrUtil.nullToDefault(src.getTargetHandler(),
-                BizMqRouteConstant.Tags.INGRESS_MQTT_FORWARD);
-            rocketmqTemplate.syncSend(dest, envelope);
+            applyEnvelopeContext(envelope);
+            envelope.setTargetHandler(StrUtil.blankToDefault(src.getTargetHandler(),
+                BridgeTargetHandlerConstant.MQTT_FORWARD));
+            String key = StrUtil.blankToDefault(envelope.getDeviceIdentification(), src.getSourceCode());
+            kafkaProducerService.thingLinksKafkaTemplateSendMsg(
+                    KafkaTopicConstant.BRIDGE_INGRESS, key, JSON.toJSONString(envelope))
+                .get(KAFKA_SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             persistLastConsumeOffsetIfChanged(src, msg);
             log.debug("[SubscriptionSourceLifecycle] forwarded sourceCode={} traceId={} tenantId={} bytes={}",
                 src.getSourceCode(), envelope.getTraceId(), envelope.getTenantId(),
                 msg.getBody() == null ? 0 : msg.getBody().length);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw sourceForwardFailure(src, e);
         } catch (Exception e) {
-            log.warn("[SubscriptionSourceLifecycle] forward failed sourceCode={}",
-                src.getSourceCode(), e);
+            throw sourceForwardFailure(src, e);
         } finally {
             // 清理 ThreadLocal + MDC,避免 worker 跨回调污染
             ContextUtil.remove();
         }
+    }
+
+    /**
+     * 将内部 Kafka 转发失败转换为 Source 回调失败。
+     *
+     * <p>Kafka Source 只有在回调正常返回后才会提交外部消费位点。异常必须继续向上传播，
+     * 否则外部 Kafka 会越过尚未进入 ThingLinks 的消息。其它 Source 按各自协议确认语义处理。</p>
+     *
+     * @param src   订阅源
+     * @param error 映射、发送、超时或中断异常
+     * @return 供 Source 识别的运行时异常
+     */
+    private IllegalStateException sourceForwardFailure(SubscriptionSource src, Exception error) {
+        Throwable cause = error instanceof java.util.concurrent.ExecutionException
+            && error.getCause() != null ? error.getCause() : error;
+        String sourceCode = src == null ? null : src.getSourceCode();
+        log.warn("[SubscriptionSourceLifecycle] forward failed sourceCode={}", sourceCode, cause);
+        return new IllegalStateException(
+            "subscription source forward failed sourceCode=" + sourceCode
+                + ": " + StrUtil.nullToDefault(cause.getMessage(), cause.getClass().getSimpleName()),
+            cause);
     }
 
     /**
@@ -344,7 +373,8 @@ public class SubscriptionSourceLifecycleManager {
      * @return 桥接消息信封
      */
     private BridgeMessageEnvelope mapToEnvelope(SubscriptionSource src, SourceMessage msg) {
-        String rawText = msg.getBody() == null ? null : new String(msg.getBody());
+        // 显式 UTF-8:入站报文要字节级保真透传给下游,不能依赖平台默认字符集
+        String rawText = msg.getBody() == null ? null : new String(msg.getBody(), StandardCharsets.UTF_8);
 
         Map<String, Object> parsedFields = new HashMap<>();
         if (StrUtil.isNotBlank(rawText) && JSON.isValidObject(rawText)) {
@@ -358,19 +388,58 @@ public class SubscriptionSourceLifecycleManager {
                 .orElseGet(ContextUtil::getLogTraceId))
             .actionType(DeviceActionTypeEnum.INBOUND.getValue())
             .protocolType(ProtocolTypeEnum.BRIDGE_INGRESS.getValue())
+            .targetHandler(StrUtil.blankToDefault(src.getTargetHandler(),
+                BridgeTargetHandlerConstant.MQTT_FORWARD))
             .ts(msg.getTs() <= 0 ? System.currentTimeMillis() : msg.getTs())
             .rawMessage(rawText)
+            .appId(MapUtil.getStr(mapped, "appId"))
             .productIdentification(MapUtil.getStr(mapped, "productIdentification"))
             .deviceIdentification(MapUtil.getStr(mapped, "deviceIdentification"))
-            .topic(StrUtil.isNotBlank(src.getTargetTopicTemplate())
-                ? src.getTargetTopicTemplate()
-                : msg.getRoutingKey());
+            .topic(resolveTopic(src, msg, mapped));
 
         // tenantId 跨租户场景需在 mapping 显式映射
         Optional.ofNullable(MapUtil.getStr(mapped, "tenantId"))
             .filter(StrUtil::isNotBlank)
             .ifPresent(b::tenantId);
         return b.build();
+    }
+
+    /**
+     * 解析入站 topic:{@code target_topic_template} 按 {@link TopicPlaceholders} 渲染占位符,
+     * 未配模板则回退 Source 侧路由键(Kafka record key / MQTT topic / HTTP path 等)。
+     *
+     * <p>与 ACL 主题模板、桥接规则主题匹配同一套占位符约定(见
+     * {@code AclTopicPatternPlaceholderReplacer}),值取自 {@code mapping_json} 的映射结果 ──
+     * 一条订阅源即可服务该源下全部设备,不必按设备各建一条。未注册占位符保留字面量。
+     *
+     * @param src    订阅源
+     * @param msg    Source 回调原始消息
+     * @param mapped mapping_json 映射后的字段
+     * @return 渲染后的 topic
+     */
+    private String resolveTopic(SubscriptionSource src, SourceMessage msg, Map<String, Object> mapped) {
+        String template = src.getTargetTopicTemplate();
+        if (StrUtil.isBlank(template)) {
+            return msg.getRoutingKey();
+        }
+        return TopicPlaceholders.replace(template, topicPlaceholderValues(mapped));
+    }
+
+    /**
+     * 占位符取值表 ── key 是平台占位符名(snake_case),value 取自 {@code mapping_json}
+     * 映射出的同义字段(camelCase)。缺失项渲染为空串。
+     *
+     * @param mapped mapping_json 映射后的字段
+     * @return 占位符到取值的映射
+     */
+    private Map<String, String> topicPlaceholderValues(Map<String, Object> mapped) {
+        Map<String, String> values = new HashMap<>(8);
+        values.put(TopicPlaceholders.KEY_DEVICE_IDENTIFICATION, MapUtil.getStr(mapped, "deviceIdentification"));
+        values.put(TopicPlaceholders.KEY_PRODUCT_IDENTIFICATION, MapUtil.getStr(mapped, "productIdentification"));
+        values.put(TopicPlaceholders.KEY_APP_ID, MapUtil.getStr(mapped, "appId"));
+        values.put(TopicPlaceholders.KEY_USER_NAME, MapUtil.getStr(mapped, "userName"));
+        values.put(TopicPlaceholders.KEY_DEVICE_SDK_VERSION, MapUtil.getStr(mapped, "deviceSdkVersion"));
+        return values;
     }
 
     /**

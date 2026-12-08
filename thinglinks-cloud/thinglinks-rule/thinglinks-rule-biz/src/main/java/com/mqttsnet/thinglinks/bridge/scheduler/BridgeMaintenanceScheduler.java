@@ -9,9 +9,9 @@ import com.mqttsnet.basic.databridge.registry.ConnectorRegistry;
 import com.mqttsnet.basic.databridge.spi.Sink;
 import com.mqttsnet.basic.databridge.spi.Source;
 import com.mqttsnet.thinglinks.entity.bridge.DataSource;
-import com.mqttsnet.thinglinks.service.bridge.BridgeExecutionStepService;
 import com.mqttsnet.thinglinks.service.bridge.BridgeExecutionTraceService;
 import com.mqttsnet.thinglinks.service.bridge.DataSourceService;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,13 +35,14 @@ import java.util.Optional;
 public class BridgeMaintenanceScheduler {
 
     private static final int DEFAULT_TRACE_RETENTION_DAYS = 90;
+    private static final int MIN_TRACE_RETENTION_DAYS = 7;
+    private static final int MAX_TRACE_RETENTION_DAYS = 3650;
     private static final String STATUS_HEALTHY = "HEALTHY";
     private static final String STATUS_DOWN = "DOWN";
     private static final String STATUS_UNKNOWN = "UNKNOWN";
 
     private final DataSourceService dataSourceService;
     private final BridgeExecutionTraceService traceService;
-    private final BridgeExecutionStepService stepService;
     private final ConnectorRegistry connectorRegistry;
 
     /**
@@ -138,25 +139,49 @@ public class BridgeMaintenanceScheduler {
      * trace + step 历史清理。先 step 后 trace,避免孤儿状态。
      */
     public void cleanupOldTraces(Integer retentionDaysOverride) {
-        int days = Optional.ofNullable(retentionDaysOverride).orElse(DEFAULT_TRACE_RETENTION_DAYS);
-        LocalDateTime cutoff = LocalDateTime.now().minusDays(days);
-        parseTenantIds().forEach(t -> cleanupOldTracesForTenant(t, cutoff, days));
+        int days = resolveRetentionDays(retentionDaysOverride);
+        parseTenantIds().forEach(t -> cleanupOldTracesForTenant(t, days));
     }
 
-    private void cleanupOldTracesForTenant(Long tenantId, LocalDateTime cutoff, int days) {
+    /**
+     * 清理调用方已设置的当前租户桥接执行日志。
+     *
+     * <p>该入口不设置也不清除租户上下文，供 IoT Executor 遍历租户后调用。</p>
+     *
+     * @param retentionDaysOverride 保留天数，null 使用 90 天
+     * @return 当前租户本次清理汇总
+     */
+    public BridgeExecutionTraceCleanupResultVO cleanupOldTracesForCurrentTenant(Integer retentionDaysOverride) {
+        int days = resolveRetentionDays(retentionDaysOverride);
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(days);
+        long start = System.currentTimeMillis();
+        BridgeExecutionTraceCleanupResultVO result = traceService.cleanupExpiredLogs(cutoff);
+        log.info("[TraceCleanup] tenant={} cutoff={} retentionDays={} stepDeleted={} traceDeleted={} latencyMs={}",
+                ContextUtil.getTenantIdStr(), cutoff, days,
+                result.getStepDeleted(), result.getTraceDeleted(), System.currentTimeMillis() - start);
+        return result;
+    }
+
+    private void cleanupOldTracesForTenant(Long tenantId, int days) {
         long start = System.currentTimeMillis();
         try {
             ContextUtil.setTenantId(tenantId);
-            long stepDeleted = stepService.removeBefore(cutoff) ? -1L : 0L;
-            long traceDeleted = traceService.removeBefore(cutoff) ? -1L : 0L;
-            log.info("[TraceCleanup] tenant={} cutoff={} retentionDays={} stepDeleted={} traceDeleted={} latencyMs={}",
-                    tenantId, cutoff, days, stepDeleted, traceDeleted,
-                    System.currentTimeMillis() - start);
+            cleanupOldTracesForCurrentTenant(days);
         } catch (Exception e) {
-            log.error("[TraceCleanup] cleanup failed tenant={}", tenantId, e);
+            log.error("[TraceCleanup] cleanup failed tenant={} latencyMs={}",
+                    tenantId, System.currentTimeMillis() - start, e);
         } finally {
             ContextUtil.remove();
         }
+    }
+
+    private int resolveRetentionDays(Integer retentionDaysOverride) {
+        int days = Optional.ofNullable(retentionDaysOverride).orElse(DEFAULT_TRACE_RETENTION_DAYS);
+        if (days < MIN_TRACE_RETENTION_DAYS || days > MAX_TRACE_RETENTION_DAYS) {
+            throw new IllegalArgumentException("retentionDays must be between "
+                    + MIN_TRACE_RETENTION_DAYS + " and " + MAX_TRACE_RETENTION_DAYS);
+        }
+        return days;
     }
 
     /**

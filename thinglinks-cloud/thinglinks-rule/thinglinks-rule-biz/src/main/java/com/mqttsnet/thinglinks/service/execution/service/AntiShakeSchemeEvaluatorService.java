@@ -40,10 +40,10 @@ public class AntiShakeSchemeEvaluatorService<T> {
      */
     public T applyAntiShakePolicy(Map<Long, T> dataCollection, Optional<AntiShakeSchemePolicyDTO> antiShakeSchemePolicyDTO) {
         if (antiShakeSchemePolicyDTO.isPresent()) {
-            log.info("Anti-shake policy is provided, applying policy...");
+            log.debug("Anti-shake policy is provided, applying policy...");
             return applyPolicy(dataCollection, antiShakeSchemePolicyDTO.get());
         } else {
-            log.info("No anti-shake policy provided, returning the latest data entry...");
+            log.debug("No anti-shake policy provided, returning the latest data entry...");
             return dataCollection.entrySet().stream()
                     .max(Map.Entry.comparingByKey())
                     .map(Map.Entry::getValue)
@@ -71,7 +71,7 @@ public class AntiShakeSchemeEvaluatorService<T> {
                 .toList();
 
         if (resultsWithinTimeFrame.size() >= antiShakeSchemePolicyDTO.getFrequency().getCount()) {
-            log.info("Frequency count condition is met, checking occurrences...");
+            log.debug("Frequency count condition is met, checking occurrences...");
             if (antiShakeSchemePolicyDTO.getOccurrence().getFirst()) {
                 return resultsWithinTimeFrame.get(0);
             } else if (antiShakeSchemePolicyDTO.getOccurrence().getLast()) {

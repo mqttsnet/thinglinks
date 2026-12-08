@@ -5,7 +5,10 @@ import com.mqttsnet.thinglinks.entity.linkage.RuleExecutionLog;
 import com.mqttsnet.thinglinks.service.execution.event.executionlog.BaseExecutionLogEvent;
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleExecutionLogPageQuery;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogStatsResultVO;
+
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -50,4 +53,15 @@ public interface RuleExecutionLogService extends SuperService<Long, RuleExecutio
      * @return 清理的主日志条数
      */
     Long clearRuleExecutionLogs(RuleExecutionLogPageQuery query);
+
+    /**
+     * 按规则执行主日志开始时间清理当前租户的过期场景联动日志。
+     *
+     * <p>条件、动作和主日志使用物理删除并分别提交，避免高频清理形成跨表大事务；
+     * 删除顺序为条件、动作、主日志，失败的数据由下一次任务继续清理。</p>
+     *
+     * @param cutoff 过期时间边界，不包含该时刻
+     * @return 清理结果
+     */
+    RuleExecutionLogCleanupResultVO cleanupExpiredLogs(LocalDateTime cutoff);
 }

@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * 设备维度策略 ── deviceIdentifications / tagsAny / groupIds 三选一(任一命中即可)。
  *
- * <p><b>fail-closed</b>:tagsAny / groupIds 当前未接通 link Feign,配了即拒绝,
+ * <p><b>fail-closed</b>:tagsAny / groupIds 当前未接通 link HTTP Interface,配了即拒绝,
  * 防止"配了但默默放行 = 误投"。运维侧应改用 {@code deviceIdentifications} 显式列表。
  *
  * @author mqttsnet
@@ -48,7 +48,7 @@ public class DeviceFilterStrategy implements BridgeMatchStrategy {
             BridgeMatchConfig.DeviceFilter filter = cfg.getDeviceFilter();
             // tagsAny / groupIds 暂未实现 → fail-closed
             if (CollUtil.isNotEmpty(filter.getTagsAny()) || CollUtil.isNotEmpty(filter.getGroupIds())) {
-                log.warn("[DeviceFilterStrategy] tagsAny/groupIds 未接通 link Feign,fail-closed");
+                log.warn("[DeviceFilterStrategy] tagsAny/groupIds 未接通 link HTTP Interface,fail-closed");
                 return MatchResult.miss("tagsAny / groupIds not yet implemented; use deviceIdentifications");
             }
             List<String> ids = filter.getDeviceIdentifications();

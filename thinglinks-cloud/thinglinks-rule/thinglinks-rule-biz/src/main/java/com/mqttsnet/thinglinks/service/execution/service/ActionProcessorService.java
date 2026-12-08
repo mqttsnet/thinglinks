@@ -55,7 +55,7 @@ public class ActionProcessorService {
      * 处理单个动作的执行
      */
     private void handleActionExecution(PolicyContext context, RuleConditionActionPolicyDTO actionPolicyDTO) {
-        log.info("Processing action: {}", actionPolicyDTO.getActionContent());
+        log.debug("Processing action: {}", actionPolicyDTO.getActionContent());
         Long ruleExecutionId = context.getRuleExecutionId();
         RuleActionTypeEnum actionType = RuleActionTypeEnum.fromValue(actionPolicyDTO.getActionType())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid action type"));
@@ -64,6 +64,9 @@ public class ActionProcessorService {
         boolean actionSuccess = executeAction(context, actionPolicyDTO, actionType);
         // 动作结束时间
         LocalDateTime actionEndTime = LocalDateTime.now();
+        // 热路径上唯一保留的 INFO:仅在动作真的执行时打一行,评估过程一律 DEBUG
+        log.info("[RuleAction] executed rule={} actionType={} result={} ruleExecutionId={}",
+                context.getRuleIdentification(), actionType, actionSuccess, ruleExecutionId);
         // 构建 extendParams
         String extendParams = buildExtendParams(actionPolicyDTO, actionStartTime, actionEndTime, actionSuccess);
         // 发布执行日志
@@ -131,7 +134,7 @@ public class ActionProcessorService {
                 extendParams,
                 actionSuccess ? "Action executed successfully" : "Action executed failed"
         );
-        log.info("Published action execution log for action: {}", actionPolicyDTO.getActionContent());
+        log.debug("Published action execution log for action: {}", actionPolicyDTO.getActionContent());
     }
 
 }

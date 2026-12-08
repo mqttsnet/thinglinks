@@ -6,6 +6,7 @@ import com.mqttsnet.thinglinks.service.execution.event.executionlog.BaseExecutio
 import com.mqttsnet.thinglinks.vo.query.linkage.RuleActionExecutionLogPageQuery;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleActionExecutionLogResultVO;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -46,5 +47,12 @@ public interface RuleActionExecutionLogService extends SuperService<Long, RuleAc
      * @return 是否执行删除
      */
     boolean removeByRuleExecutionIds(Collection<Long> ruleExecutionIds);
-}
 
+    /**
+     * 删除所属规则执行主日志已经过期的动作日志。
+     *
+     * @param cutoff 主日志开始时间截止点
+     * @return 实际删除数量
+     */
+    long deleteExpiredByRuleExecutionStartTime(LocalDateTime cutoff);
+}

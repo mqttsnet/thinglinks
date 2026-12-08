@@ -30,12 +30,15 @@ public interface BridgeExecutionStepService extends SuperService<Long, BridgeExe
     List<BridgeExecutionStepResultVO> getStepResultVOList(BridgeExecutionStepPageQuery query);
 
     /**
-     * 删除 startedAt 早于 cutoff 的历史 step(定时清理用)。
+     * 物理删除所属 trace 已经过期的步骤明细。
      *
-     * @param cutoff 截止时间;早于该时间的全部物理删除
-     * @return boolean 删除是否生效
+     * <p>过期范围使用父 trace 的 {@code start_time} 判断，不使用 step 自身的
+     * {@code started_at}，避免执行跨越截止时间时留下孤儿步骤。</p>
+     *
+     * @param cutoff trace 开始时间截止点，不包含该时刻
+     * @return 实际删除数量
      */
-    boolean removeBefore(LocalDateTime cutoff);
+    long deleteExpiredByTraceStartTime(LocalDateTime cutoff);
 
     /**
      * 按 traceId 拉所有步骤(按 stepNo 升序);同 traceId 命中多规则时返回混合数据,精确查询用 {@link #getStepsByTraceIdAndRuleId}。

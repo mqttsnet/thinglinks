@@ -4,6 +4,7 @@ import com.mqttsnet.basic.base.manager.SuperManager;
 import com.mqttsnet.thinglinks.entity.bridge.BridgeExecutionStep;
 import com.mqttsnet.thinglinks.vo.query.bridge.BridgeExecutionStepPageQuery;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -28,4 +29,12 @@ public interface BridgeExecutionStepManager extends SuperManager<BridgeExecution
      * 按 (traceId, ruleId) 精确取该规则的步骤序列 ── 多规则场景必用
      */
     List<BridgeExecutionStep> getStepsByTraceIdAndRuleId(String traceId, Long ruleId);
+
+    /**
+     * 物理删除所属 trace 开始时间早于截止时间的步骤明细。
+     *
+     * @param cutoff trace 开始时间截止点，不包含该时刻
+     * @return 实际删除数量
+     */
+    long deleteExpiredByTraceStartTime(LocalDateTime cutoff);
 }

@@ -5,6 +5,7 @@ import com.mqttsnet.thinglinks.entity.bridge.BridgeExecutionTrace;
 import com.mqttsnet.thinglinks.vo.query.bridge.BridgeExecutionTracePageQuery;
 import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceStatsResultVO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -19,7 +20,7 @@ import java.util.Map;
  */
 public interface BridgeExecutionTraceManager extends SuperManager<BridgeExecutionTrace> {
 
-    List<BridgeExecutionTrace> getTraceList(BridgeExecutionTracePageQuery query);
+    List<BridgeExecutionTrace> getTraceList(BridgeExecutionTracePageQuery query, int limit);
 
     /**
      * 按查询条件聚合桥接执行日志统计。
@@ -63,7 +64,15 @@ public interface BridgeExecutionTraceManager extends SuperManager<BridgeExecutio
     BridgeExecutionTrace getByTraceId(String traceId);
 
     /**
-     * 按 (traceId, ruleId) 精确查询；trace 表通过 uk_trace_rule_key 归一可空规则 ID 后保证唯一性。
+     * 按 (traceId, ruleId) 精确查询 ── trace 表 uk_trace_rule 联合唯一保证唯一性。
      */
     BridgeExecutionTrace getByTraceIdAndRuleId(String traceId, Long ruleId);
+
+    /**
+     * 物理删除开始时间早于截止时间的 trace。
+     *
+     * @param cutoff trace 开始时间截止点，不包含该时刻
+     * @return 实际删除数量
+     */
+    long deleteExpiredBefore(LocalDateTime cutoff);
 }

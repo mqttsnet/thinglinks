@@ -1,21 +1,21 @@
-package com.mqttsnet.thinglinks.rule.api.hystrix;
+package com.mqttsnet.thinglinks.rule.api.fallback;
 
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.rule.api.RuleJobHandlerApi;
 import com.mqttsnet.thinglinks.vo.param.script.RuleGroovyScriptExecuteScriptParam;
+import com.mqttsnet.thinglinks.vo.result.bridge.BridgeExecutionTraceCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.linkage.RuleDetailsResultVO;
+import com.mqttsnet.thinglinks.vo.result.linkage.RuleExecutionLogCleanupResultVO;
 import com.mqttsnet.thinglinks.vo.result.script.GroovyScriptEngineExecutorResultVO;
-import org.springframework.stereotype.Component;
 
 /**
  * @program: thinglinks-cloud
  * @description: RuleJobHandlerApi API熔断
- * @packagename: com.mqttsnet.thinglinks.rule.api.hystrix
+ * @packagename: com.mqttsnet.thinglinks.rule.api.fallback
  * @author: ShiHuan Sun
  * @e-mainl: 13733918655@163.com
  * @date: 2024-07-22 12:37
  **/
-@Component
 public class RuleJobHandlerApiFallback implements RuleJobHandlerApi {
 
     @Override
@@ -40,6 +40,16 @@ public class RuleJobHandlerApiFallback implements RuleJobHandlerApi {
 
     @Override
     public R<Boolean> runBridgeTraceCleanup(Integer retentionDays) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<RuleExecutionLogCleanupResultVO> runSceneExecutionLogCleanup(Integer retentionDays) {
+        return R.timeout();
+    }
+
+    @Override
+    public R<BridgeExecutionTraceCleanupResultVO> runTenantBridgeTraceCleanup(Integer retentionDays) {
         return R.timeout();
     }
 }

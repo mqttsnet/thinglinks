@@ -5,6 +5,7 @@ import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.core.env.Environment;
 import org.springframework.lang.NonNull;
@@ -12,9 +13,15 @@ import org.springframework.lang.NonNull;
 /**
  * GroovyRedisLoaderProperties
  *
+ * <p>刷新语义:{@code @RefreshScope} 下配置变更会重建本 Bean,即<b>重新执行下面的
+ * {@link #afterPropertiesSet()}</b>,该方法必须保持幂等。
+ * <p>另注意 scope 代理是<b>懒创建</b>的:namespace 的空值强校验因此从容器启动期推迟到首次访问,
+ * 配错不再启动即失败。当前 namespace 缺省回落 {@code spring.application.name},实际不会触发。
+ *
  * @author mqttsnet 2022/09/25 13:34
  */
 @Data
+@RefreshScope
 @ConfigurationProperties(prefix = GroovyRedisLoaderProperties.PREFIX)
 public class GroovyRedisLoaderProperties implements InitializingBean, EnvironmentAware {
 

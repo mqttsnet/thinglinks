@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.dto.linkage;
 
+import com.mqttsnet.thinglinks.dto.linkage.execution.CompiledCondition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -78,6 +79,16 @@ public class RuleConditionPolicyDTO implements Serializable {
      * 创建人组织
      */
     private Long createdOrgId;
+
+    /**
+     * 编译产物 —— {@code conditionScheme} 与 {@code antiShakeScheme} 的解析结果。
+     *
+     * <p>为空表示未编译，调用方回退到即时解析。类型分派见 {@link CompiledCondition}。
+     *
+     * <p>不参与日志：它是 {@code conditionScheme} 的等价物，打出来只是把同一份内容再刷一遍。
+     */
+    @ToString.Exclude
+    private CompiledCondition compiled;
 
 
 }

@@ -26,6 +26,7 @@ public interface RuleGroovyScriptManager extends SuperManager<RuleGroovyScript> 
      * @return {@link List<RuleGroovyScript>} 规则脚本列表
      */
     List<RuleGroovyScript> getRuleGroovyScriptList(RuleGroovyScriptPageQuery query);
+    RuleGroovyScript lockIdentity(Long id);
 }
 
 

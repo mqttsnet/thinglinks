@@ -37,17 +37,17 @@ public class RuleConditionActionEventPublisher {
     private ApplicationEventPublisher eventPublisher;
 
     public void publishCommandActionEvent(PolicyContext policyContext, RuleConditionActionPolicyDTO actionPolicyDTO) {
-        log.info("Publishing command action event: {}", actionPolicyDTO.getActionContent());
+        log.debug("Publishing command action event: {}", actionPolicyDTO.getActionContent());
         eventPublisher.publishEvent(new CommandActionEvent(this, policyContext, actionPolicyDTO));
     }
 
     public void publishAlertActionEvent(PolicyContext policyContext, RuleConditionActionPolicyDTO actionPolicyDTO) {
-        log.info("Publishing alert action event: {}", actionPolicyDTO.getActionContent());
+        log.debug("Publishing alert action event: {}", actionPolicyDTO.getActionContent());
         eventPublisher.publishEvent(new AlertActionEvent(this, policyContext, actionPolicyDTO));
     }
 
     public void publishForwardActionEvent(PolicyContext policyContext, RuleConditionActionPolicyDTO actionPolicyDTO) {
-        log.info("Publishing forward action event: {}", actionPolicyDTO.getActionContent());
+        log.debug("Publishing forward action event: {}", actionPolicyDTO.getActionContent());
         eventPublisher.publishEvent(new ForwardActionEvent(this, policyContext, actionPolicyDTO));
     }
 }

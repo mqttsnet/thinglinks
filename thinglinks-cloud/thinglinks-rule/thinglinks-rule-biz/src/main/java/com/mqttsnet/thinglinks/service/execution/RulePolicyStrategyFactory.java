@@ -62,19 +62,42 @@ public class RulePolicyStrategyFactory {
                 .filter(dto -> triggerConditionType == null
                         || Objects.equals(dto.getConditionType(), triggerConditionType))
                 .map(conditionPolicyDTO -> {
-                    ConditionTypeEnum conditionType = ConditionTypeEnum.fromValue(conditionPolicyDTO.getConditionType());
-                    RulePolicyStrategyService policyService = switch (Objects.requireNonNull(conditionType)) {
-                        case DEVICE_PROPERTIES_TRIGGER -> devicePropertiesPolicy;
-                        case TIMING_TRIGGER -> timingTriggerPolicy;
-                        case DEVICE_ACTION_TRIGGER -> deviceActionTriggerPolicy;
-                        default -> {
-                            log.error("Unknown condition type: {}", conditionType);
-                            throw new IllegalStateException("Unknown condition type: " + conditionType);
-                        }
-                    };
-                    return new PolicyPair<>(policyService, conditionPolicyDTO);
+                    RulePolicyStrategyService policyService = resolvePolicy(
+                            context.getRulePolicyDTO().getRuleIdentification(), conditionPolicyDTO.getConditionType());
+                    return policyService == null ? null : new PolicyPair<>(policyService, conditionPolicyDTO);
                 })
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 条件类型 → 策略实现。
+     *
+     * <p>无实现的类型<b>跳过该条条件</b>而不是抛出:策略装配跑在 stream 里,一处抛出会打断整条规则的装配,
+     * 使同规则下其余条件一并失效。这里逐条降级并记 error;保存侧另有拦截,
+     * 见 {@code ConditionTypeEnum.SUPPORTED_COLLECTION}。
+     *
+     * @param ruleIdentification 规则标识(仅用于日志定位)
+     * @param conditionTypeValue 条件类型取值
+     * @return 对应策略;类型未知或暂未实现返回 null
+     */
+    private RulePolicyStrategyService resolvePolicy(String ruleIdentification, Integer conditionTypeValue) {
+        ConditionTypeEnum conditionType = ConditionTypeEnum.fromValue(conditionTypeValue);
+        if (conditionType == null) {
+            log.error("[RulePolicy] unknown condition type, skip this condition. rule={} conditionType={}",
+                    ruleIdentification, conditionTypeValue);
+            return null;
+        }
+        return switch (conditionType) {
+            case DEVICE_PROPERTIES_TRIGGER -> devicePropertiesPolicy;
+            case TIMING_TRIGGER -> timingTriggerPolicy;
+            case DEVICE_ACTION_TRIGGER -> deviceActionTriggerPolicy;
+            case CUSTOM_API_TRIGGER -> {
+                log.error("[RulePolicy] condition type {} has no policy implementation, skip this condition. rule={}",
+                        conditionType, ruleIdentification);
+                yield null;
+            }
+        };
     }
 
 
