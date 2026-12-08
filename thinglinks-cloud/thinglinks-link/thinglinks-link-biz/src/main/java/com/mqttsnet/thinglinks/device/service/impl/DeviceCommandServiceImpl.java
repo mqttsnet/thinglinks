@@ -85,7 +85,9 @@ public class DeviceCommandServiceImpl extends SuperServiceImpl<DeviceCommandMana
     public DeviceCommand saveDeviceCommand(DeviceCommandSaveVO deviceCommandSaveVO) {
         // Validate the input, build the DeviceCommand object, and save it to the database.
         return Optional.of(deviceCommandSaveVO).filter(this::checkDeviceCommandSaveVO).map(this::buildDeviceCommand).map(deviceCommand -> {
-            deviceCommand.setCommandIdentification(SnowflakeIdUtil.nextId());
+            if (deviceCommand.getCommandIdentification() == null || deviceCommand.getCommandIdentification().isBlank()) {
+                deviceCommand.setCommandIdentification(SnowflakeIdUtil.nextId());
+            }
             return superManager.save(deviceCommand) ? deviceCommand : null;
         }).orElseThrow(() -> new IllegalArgumentException("Invalid DeviceCommandSaveVO input"));
     }
@@ -279,6 +281,8 @@ public class DeviceCommandServiceImpl extends SuperServiceImpl<DeviceCommandMana
         }
         // Process each device command.
         deviceResultVOList.forEach(deviceResultVO -> {
+            // Each concrete device command gets one durable correlation id; ALL must not reuse one id.
+            commandRequest.setCommandIdentification(SnowflakeIdUtil.nextId());
             // Build and send the command message.
             SendOutcome outcome = buildAndSendMessage(deviceResultVO.getDeviceIdentification(), commandRequest);
 
@@ -334,9 +338,17 @@ public class DeviceCommandServiceImpl extends SuperServiceImpl<DeviceCommandMana
         deviceCommandSaveVO.setStatus(response.getIsSuccess()
                 ? DeviceCommandStatusEnum.SUCCESS.getValue()
                 : DeviceCommandStatusEnum.FAILURE.getValue());
-        // content 存「实际发出的命令报文」(cloudReq,含 serviceCode/cmd/params/versionNo/topic),供历史展示、topic 查询与一键重发;
-        // 派发结果留痕到 remark。serviceCode/cmd/版本/topic 查询时由 content 解析,不单独建列。
+        // content 存「实际发出的命令报文」(cloudReq,含 serviceCode/cmd/params/versionNo/topic/commandIdentification),供历史展示、topic 查询与一键重发;
+        // 派发结果留痕到 remark。响应会复用同一 commandIdentification 关联原记录。
         deviceCommandSaveVO.setContent(buildCommandRecordContent(outcome));
+        try {
+            String commandIdentification = JSON.parseObject(outcome.sentPayload()).getString("commandIdentification");
+            if (commandIdentification != null && !commandIdentification.isBlank()) {
+                deviceCommandSaveVO.setCommandIdentification(commandIdentification);
+            }
+        } catch (Exception ignored) {
+            log.warn("Sent command payload did not contain a parseable commandIdentification");
+        }
         deviceCommandSaveVO.setRemark(response.toString());
         return deviceCommandSaveVO;
     }
@@ -363,52 +375,59 @@ public class DeviceCommandServiceImpl extends SuperServiceImpl<DeviceCommandMana
      * @return The response from the MQTT Or WebSocket broker.
      */
     private SendOutcome buildAndSendMessage(String deviceIdentification, CommandIssueRequestParam commandRequest) {
-        // Retrieve the device cache VO from the cache
-        Optional<DeviceCacheVO> deviceCacheVOOptional = linkCacheDataHelper.getDeviceCacheVO(deviceIdentification);
-        ArgumentAssert.isTrue(deviceCacheVOOptional.isPresent(), "Device does not exist!");
-        DeviceCacheVO deviceCacheVO = deviceCacheVOOptional.get();
-        // Build the encryption details if all necessary information is present
-        Optional<EncryptionDetailsDTO> encryptionDetailsOpt = Optional.of(deviceCacheVO).map(drv -> EncryptionDetailsDTO.builder().mId(Long.valueOf(SnowflakeIdUtil.nextId())).signKey(drv.getSignKey()).encryptKey(drv.getEncryptKey()).encryptVector(drv.getEncryptVector()).cipherFlag(drv.getEncryptMethod()).build());
-
-        // 构造命令业务体 JSON 串。buildCommandMessage 内部已 JSON.toJSONString 一次,
-        // 这里不能再 .map(JSON::toJSONString)(会把 JSON 串当对象再序列化 → dataBody 多重转义)。
-        // 单次序列化的 JSON 串交给 buildResponse,明文时其内部会还原成对象塞进 dataBody。
-        String commandMessageJson = Optional.ofNullable(commandRequest).map(cr -> buildCommandMessage(deviceCacheVO, cr)).orElse("{}");
-
-        // Try to build the response using the encryption details
-        Optional<ProtocolDataMessageDTO> handleResultOpt = encryptionDetailsOpt.flatMap(encryptionDetails -> {
-            log.info("处理报文加密....commandMessageJson:{},encryptionDetails:{}", commandMessageJson, JSON.toJSONString(encryptionDetails));
-            try {
-                // Attempt to build the response with encryption details and return as an Optional
-                return Optional.ofNullable(protocolMessageAdapter.buildResponse(commandMessageJson, encryptionDetails));
-            } catch (Exception e) {
-                // Log and handle any exceptions that occur during response building
-                log.error("Failed to build the response due to an exception....commandMessageJson:{},encryptionDetails:{}", commandMessageJson, JSON.toJSONString(encryptionDetails), e);
-                return Optional.empty();
+        DeviceCacheVO businessTarget = linkCacheDataHelper.getDeviceCacheVO(deviceIdentification)
+                .orElseThrow(() -> BizException.wrap("Device does not exist!"));
+        DeviceCacheVO recipient = businessTarget;
+        if (DeviceNodeTypeEnum.SUBDEVICE.getValue().equals(businessTarget.getNodeType())) {
+            String gatewayId = businessTarget.getGatewayId();
+            if (gatewayId == null || gatewayId.isBlank() || gatewayId.equals(businessTarget.getDeviceIdentification())) {
+                throw BizException.wrap("子设备未配置有效的父网关，无法下发命令");
             }
-        });
+            recipient = linkCacheDataHelper.getDeviceCacheVO(gatewayId)
+                    .orElseThrow(() -> BizException.wrap("子设备的父网关不存在，无法下发命令"));
+            if (!DeviceNodeTypeEnum.GATEWAY.getValue().equals(recipient.getNodeType())
+                    || !gatewayId.equals(recipient.getDeviceIdentification())) {
+                throw BizException.wrap("子设备关联的接收设备不是有效网关，无法下发命令");
+            }
+            if (businessTarget.getTenantId() == null || recipient.getTenantId() == null
+                    || !businessTarget.getTenantId().equals(recipient.getTenantId())) {
+                throw BizException.wrap("子设备与父网关租户不一致，无法下发命令");
+            }
+        }
 
-        // Prepare the MQTT message content with a default response if handleResult is absent
-        String messageContent = handleResultOpt.map(JSON::toJSONString).orElseGet(() -> {
-            // Log the absence of handleResult and use a default empty message
-            log.warn("No response object was constructed; using default empty message.");
-            return "{}";
-        });
-
-        // Generate the response topic string
-        String responseTopic = generateResponseTopic(deviceCacheVO);
-
-        // 按产品协议类型分流下行,收敛到共享派发器;协议解析不出由派发器兜底 MQTT。
-        // protocolType 取值同 ProtocolTypeEnum.getValue():MQTT 走 topic,WebSocket 走 clientId。
+        // The child remains the business target. The connected recipient owns the
+        // envelope and transport identity, including its SDK topic namespace.
+        String commandMessageJson = buildCommandMessage(businessTarget, commandRequest);
+        EncryptionDetailsDTO encryptionDetails = EncryptionDetailsDTO.builder()
+                .mId(Long.valueOf(SnowflakeIdUtil.nextId()))
+                .signKey(recipient.getSignKey())
+                .encryptKey(recipient.getEncryptKey())
+                .encryptVector(recipient.getEncryptVector())
+                .cipherFlag(recipient.getEncryptMethod())
+                .build();
+        ProtocolDataMessageDTO envelope;
+        try {
+            envelope = protocolMessageAdapter.buildResponse(commandMessageJson, encryptionDetails);
+        } catch (Exception error) {
+            // Do not log the cipher DTO, payload, or exception text: they may contain key material.
+            log.warn("构造下行信封失败 target={} recipient={} cipherFlag={} errorType={}",
+                    businessTarget.getDeviceIdentification(), recipient.getDeviceIdentification(),
+                    recipient.getEncryptMethod(), error.getClass().getSimpleName());
+            throw BizException.wrap("无法生成下行报文，请检查接收设备的协议安全配置");
+        }
+        if (envelope == null) {
+            throw BizException.wrap("下行信封构造结果为空，命令未发送");
+        }
+        String messageContent = JSON.toJSONString(envelope);
+        String responseTopic = generateResponseTopic(recipient);
         String protocolType = linkCacheDataHelper
-                .resolveProtocolType(deviceCacheVO.getProductIdentification(),
-                        deviceCacheVO.getBoundProductVersionNo())
+                .resolveProtocolType(recipient.getProductIdentification(), recipient.getBoundProductVersionNo())
                 .orElse(null);
         R response = deviceDownlinkFacade.dispatch(DownlinkCommand.builder()
                 .protocolType(protocolType)
                 .tenantId(String.valueOf(ContextUtil.getTenantId()))
-                .clientId(deviceCacheVO.getClientId())
-                .deviceIdentification(deviceCacheVO.getDeviceIdentification())
+                .clientId(recipient.getClientId())
+                .deviceIdentification(recipient.getDeviceIdentification())
                 .topic(responseTopic)
                 .qos(QosEnum.EXACTLY_ONCE.getValue().toString())
                 .payload(messageContent)

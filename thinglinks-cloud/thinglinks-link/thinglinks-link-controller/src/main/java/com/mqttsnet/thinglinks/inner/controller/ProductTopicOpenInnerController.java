@@ -17,7 +17,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 产品 Topic 内部接口(inner):Feign 服务间 RPC(Nacos 直连、不过网关),透传 TenantId、无需 Token；网关拒绝外部访问。
+ * 产品 Topic 内部接口(inner):HTTP Interface 服务间 RPC(Nacos 直连、不过网关),透传 TenantId、无需 Token；网关拒绝外部访问。
  * 主要给北向 TOPIC_IDS 桥接模式用。
  *
  * @author mqttsnet

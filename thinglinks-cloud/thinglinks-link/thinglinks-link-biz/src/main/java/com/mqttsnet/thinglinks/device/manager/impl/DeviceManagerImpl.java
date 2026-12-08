@@ -151,12 +151,17 @@ public class DeviceManagerImpl extends SuperManagerImpl<DeviceMapper, Device> im
         LbQueryWrap<Device> wrap = Wraps.lbQ();
         wrap.eq(StrUtil.isNotBlank(paramsModel.getDeviceIdentification()), Device::getDeviceIdentification, paramsModel.getDeviceIdentification())
                 .in(!CollUtil.isEmpty(paramsModel.getDeviceIdentificationList()), Device::getDeviceIdentification, paramsModel.getDeviceIdentificationList())
+                // device_name 是加密列（Device 上带 EncryptTypeHandler），库里存的是密文。
+                // typeHandler 只对实体操作生效、对 wrapper 条件无效，所以这个条件传明文匹配不到任何行；
+                // 改成 like 也没用——密文不保留子串。要按名字搜必须先有可搜索的镜像列。
                 .eq(!StringUtils.isEmpty(paramsModel.getDeviceName()), Device::getDeviceName, paramsModel.getDeviceName())
                 .eq(!StringUtils.isEmpty(paramsModel.getProductIdentification()), Device::getProductIdentification, paramsModel.getProductIdentification())
                 .eq(!StringUtils.isEmpty(paramsModel.getGatewayId()), Device::getGatewayId, paramsModel.getGatewayId())
                 .in(!CollUtil.isEmpty(paramsModel.getGatewayIdList()), Device::getGatewayId, paramsModel.getGatewayIdList())
                 .in(CollUtil.isNotEmpty(paramsModel.getDeviceStatusList()), Device::getDeviceStatus, paramsModel.getDeviceStatusList())
                 .eq(paramsModel.getDeviceStatus() != null, Device::getDeviceStatus, paramsModel.getDeviceStatus())
+                // 与 getDevicList 对齐：漏掉这条会让「只看在线设备」静默退化成「全部设备」
+                .eq(paramsModel.getConnectStatus() != null, Device::getConnectStatus, paramsModel.getConnectStatus())
                 .eq(paramsModel.getNodeType() != null, Device::getNodeType, paramsModel.getNodeType())
                 .in(CollUtil.isNotEmpty(paramsModel.getNodeTypeList()), Device::getNodeType, paramsModel.getNodeTypeList());
 

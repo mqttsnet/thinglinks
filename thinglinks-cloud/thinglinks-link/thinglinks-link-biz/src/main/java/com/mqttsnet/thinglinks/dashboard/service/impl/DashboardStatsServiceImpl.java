@@ -337,18 +337,14 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         }
 
         try {
-            if (value instanceof Integer integerValue) {
-                return integerValue;
-            } else if (value instanceof Long longValue) {
-                return longValue.intValue();
-            } else if (value instanceof String stringValue) {
-                if (!stringValue.isBlank()) {
-                    return Integer.parseInt(stringValue.trim());
-                }
-            } else if (value instanceof Number numberValue) {
-                return numberValue.intValue();
-            }
-            return Integer.parseInt(value.toString());
+            return switch (value) {
+                case Integer integerValue -> integerValue;
+                case Long longValue -> longValue.intValue();
+                // 空白字符串刻意不在此匹配，落到 default 由 parseInt 抛出后统一兜底为 0
+                case String stringValue when !stringValue.isBlank() -> Integer.parseInt(stringValue.trim());
+                case Number numberValue -> numberValue.intValue();
+                default -> Integer.parseInt(value.toString());
+            };
         } catch (NumberFormatException e) {
             log.warn("无法解析整数值: {}, 使用默认值0", value);
             return 0;

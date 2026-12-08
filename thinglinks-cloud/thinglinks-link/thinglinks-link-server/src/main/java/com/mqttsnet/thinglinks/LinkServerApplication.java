@@ -5,8 +5,6 @@ import com.mqttsnet.thinglinks.common.ServerApplication;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.dynamictp.spring.annotation.EnableDynamicTp;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
@@ -24,10 +22,8 @@ import static com.mqttsnet.thinglinks.common.constant.BizConstant.UTIL_PACKAGE;
  * @date 2023-03-09 22:37:44
  */
 @SpringBootApplication
-@EnableDiscoveryClient
 @Configuration
 @ComponentScan({UTIL_PACKAGE, BUSINESS_PACKAGE})
-@EnableFeignClients(value = {UTIL_PACKAGE, BUSINESS_PACKAGE})
 @EnableAspectJAutoProxy(proxyTargetClass = true, exposeProxy = true)
 @Slf4j
 @EnableFormValidator

@@ -14,14 +14,16 @@ import com.mqttsnet.thinglinks.broker.BifroMqFacade;
 import com.mqttsnet.thinglinks.broker.common.counter.DownLinkDataReportCounter;
 import com.mqttsnet.thinglinks.broker.mqtt.exception.SessionNotFoundException;
 import com.mqttsnet.thinglinks.broker.mqtt.service.MqttBrokerService;
+import com.mqttsnet.thinglinks.common.exception.code.BusinessExceptionCode;
 import com.mqttsnet.thinglinks.vo.query.PublishMessageRequestVO;
 import com.mqttsnet.thinglinks.vo.result.MqttSessionDetailsResultVO;
-import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * MqttBroker API 实现类
@@ -62,17 +64,20 @@ public class MqttBrokerServiceImpl implements MqttBrokerService {
             if (response.getStatusCode().is2xxSuccessful()) {
                 log.info("Successfully published message with topic: {}", publishMessageRequestVO.getTopic());
                 return publishMessageRequestVO.getPayloadAsString();
-            } else {
-                log.error("Failed to publish message with topic: {}. Response Status: {}",
-                        publishMessageRequestVO.getTopic(), response.getStatusCode());
-                throw new BizException("Failed to publish message with topic: " + publishMessageRequestVO.getTopic());
             }
-        } catch (HttpClientErrorException e) {
-            log.error("HTTP error occurred while publishing message: {}", e.getMessage());
-            throw new BizException("Error during message publishing: " + e.getResponseBodyAsString());
+            // 非 2xx ── 熔断降级生效时是 BifroMQApiFallback 给的 503(请求未送达)，
+            // 未生效时是 broker 自己返回的错误码；两种情况消息都没发出去。
+            log.error("Failed to publish message with topic: {}. Response Status: {}, body: {}",
+                    publishMessageRequestVO.getTopic(), response.getStatusCode(), response.getBody());
+            throw new BizException(BusinessExceptionCode.BROKER_UNREACHABLE.getCode(),
+                    BusinessExceptionCode.BROKER_UNREACHABLE.getMsg());
+        } catch (BizException e) {
+            // 上面按业务编码抛出的结论，原样透出，不要被下面的兜底分支重新包装
+            throw e;
         } catch (Exception e) {
-            log.error("Unexpected error occurred while publishing message: {}", e.getMessage());
-            throw new BizException("Unexpected error during message publishing: " + e.getMessage());
+            log.error("Unexpected error occurred while publishing message: {}", e.getMessage(), e);
+            throw new BizException(BusinessExceptionCode.BROKER_UNREACHABLE.getCode(),
+                    BusinessExceptionCode.BROKER_UNREACHABLE.getMsg(), e);
         }
     }
 
@@ -116,33 +121,45 @@ public class MqttBrokerServiceImpl implements MqttBrokerService {
     @Override
     public MqttSessionDetailsResultVO getSessionInfo(String tenantId, String userId, String clientId) throws Exception {
         log.info("Retrieving session info for tenantId: {}, userId: {}, clientId: {}", tenantId, userId, clientId);
+        // 三态判定同时覆盖两条路径：
+        //  1. 熔断降级生效时，代理层不抛异常，BifroMQApiFallback 把 broker 的 404 原样透出、其余透出 503；
+        //  2. 熔断未生效时（如该 group 未配降级），HTTP 错误仍以异常形式抛出。
+        // 两条路径必须归到同一组语义，否则「真离线」和「broker 不可达」会被混为一谈。
         try {
-            // 调用 Feign 客户端获取会话信息
-            ResponseEntity<String> response = bifroMQApi.getSessionInfo(Long.valueOf(SnowflakeIdUtil.nextId()), tenantId, userId, clientId);
+            ResponseEntity<String> response = bifroMQApi.getSessionInfo(
+                    Long.valueOf(SnowflakeIdUtil.nextId()), tenantId, userId, clientId);
             log.info("Received response from MQTT broker for session info: {}", response.getBody());
-            // 检查响应状态和内容
+
             if (response.getStatusCode().is2xxSuccessful()) {
                 return JsonUtil.parse(Objects.requireNonNull(response.getBody()), MqttSessionDetailsResultVO.class);
             }
+            if (response.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+                // 404 ── BifroMQ 明确返回 session 不存在。HTTP 状态码只在这里翻译一次，
+                // 往上一律用 BusinessExceptionCode.BROKER_SESSION_NOT_FOUND 表达
+                log.info("Session not found for tenantId: {}, userId: {}, clientId: {}", tenantId, userId, clientId);
+                throw new SessionNotFoundException();
+            }
+            // 其余非 2xx ── broker 不可达或异常，状态不确定，由 isOnline 等调用方按 BizException 处理为 R.fail
             log.warn("Failed to retrieve session info. Status: {}, tenantId: {}, userId: {}, clientId: {}",
                     response.getStatusCode(), tenantId, userId, clientId);
-            // 非 2xx 但又不是 404 ── 走通用业务异常,由 isOnline 等调用方按 BizException 兜底处理为 R.fail
-            throw new BizException("Failed to retrieve session info, status=" + response.getStatusCode());
-        } catch (FeignException.NotFound e) {
-            // 404 ── BifroMQ 明确返回 session 不存在;抛专属语义异常,避免调用方靠 message 字符串识别
+            throw new BizException(BusinessExceptionCode.BROKER_UNREACHABLE.getCode(),
+                    BusinessExceptionCode.BROKER_UNREACHABLE.getMsg());
+        } catch (HttpClientErrorException.NotFound e) {
             log.info("Session not found for tenantId: {}, userId: {}, clientId: {}", tenantId, userId, clientId);
-            throw new SessionNotFoundException("Session not found.", e);
-        } catch (FeignException e) {
-            log.error("FeignException while retrieving session info for tenantId: {}, userId: {}, clientId: {}. Status: {}, Message: {}",
-                    tenantId, userId, clientId, e.status(), e.getMessage());
-            throw new Exception("Error occurred while retrieving session info.", e);
+            throw new SessionNotFoundException(e);
+        } catch (RestClientResponseException e) {
+            log.error("HTTP error while retrieving session info for tenantId: {}, userId: {}, clientId: {}. Status: {}, Message: {}",
+                    tenantId, userId, clientId, e.getStatusCode().value(), e.getMessage());
+            throw new Exception(BusinessExceptionCode.BROKER_UNREACHABLE.getMsg(), e);
         }
     }
 
     /**
      * {@inheritDoc}
-     * <p>三态由异常类型驱动:{@link SessionNotFoundException}(broker 404)→ 离线;
-     * {@link BizException} / 其它 {@link Exception} → 不确定(broker 临时不可达,调用方保留现状).
+     * <p>三态由异常类型驱动:{@link SessionNotFoundException}(设备确实离线)→ 成功且值为 false;
+     * {@link BizException} / 其它 {@link Exception} → 失败并带
+     * {@link BusinessExceptionCode#BROKER_UNREACHABLE}(状态不确定,调用方保留现状).
+     * <p>调用方判定"不确定"请比对 {@code R.getCode()} 与该业务编码,不要比对提示文案。
      */
     @Override
     public R<Boolean> isOnline(String tenantId, String deviceIdentification, String clientId) {
@@ -154,18 +171,18 @@ public class MqttBrokerServiceImpl implements MqttBrokerService {
             MqttSessionDetailsResultVO info = getSessionInfo(tenantId, deviceIdentification, clientId);
             return R.success(info != null);
         } catch (SessionNotFoundException e) {
-            // 真离线 ── broker 明确返回 not found
+            // 真离线 ── broker 明确答复会话不存在，这是确定性结论
             return R.success(false);
         } catch (BizException e) {
             // broker 业务异常(非 not-found):状态不确定,调用方应保留现状
-            log.warn("[Broker.isOnline] biz-error tenantId={} deviceId={} clientId={} cause={}",
-                    tenantId, deviceIdentification, clientId, e.getMessage());
-            return R.fail(e.getMessage());
+            log.warn("[Broker.isOnline] biz-error tenantId={} deviceId={} clientId={} code={} cause={}",
+                    tenantId, deviceIdentification, clientId, e.getCode(), e.getMessage());
+            return R.fail(BusinessExceptionCode.BROKER_UNREACHABLE);
         } catch (Exception e) {
             // 网络/反序列化/未知异常 ── 状态不确定
             log.warn("[Broker.isOnline] unexpected tenantId={} deviceId={} clientId={}",
                     tenantId, deviceIdentification, clientId, e);
-            return R.fail("broker unreachable");
+            return R.fail(BusinessExceptionCode.BROKER_UNREACHABLE);
         }
     }
 

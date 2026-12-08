@@ -119,6 +119,18 @@ public class ProductPropertyServiceImpl extends SuperServiceImpl<ProductProperty
         return superManager.findAllByServiceIds(serviceIds);
     }
 
+
+    /**
+     * 数值属性的量程必填(纯校验,不依赖实例状态,同包单测直接调)。
+     */
+    static void checkedDimension(String datatype, String min, String max) {
+        if (!DataTypeEnum.isNumeric(datatype)) {
+            return;
+        }
+        ArgumentAssert.notBlank(min, "数值属性必须指定最小值");
+        ArgumentAssert.notBlank(max, "数值属性必须指定最大值");
+    }
+
     /**
      * 新增 校验参数
      *
@@ -142,6 +154,7 @@ public class ProductPropertyServiceImpl extends SuperServiceImpl<ProductProperty
         if (!DataTypeEnum.TYPE_COLLECTION.contains(saveVO.getDatatype())) {
             throw BizException.wrap("datatype does not exist");
         }
+        checkedDimension(saveVO.getDatatype(), saveVO.getMin(), saveVO.getMax());
     }
 
     /**
@@ -192,6 +205,7 @@ public class ProductPropertyServiceImpl extends SuperServiceImpl<ProductProperty
         if (!DataTypeEnum.TYPE_COLLECTION.contains(updateVO.getDatatype())) {
             throw BizException.wrap("datatype does not exist");
         }
+        checkedDimension(updateVO.getDatatype(), updateVO.getMin(), updateVO.getMax());
         //校验CODE
         List<ProductProperty> productProperties = superManager.checkCode(updateVO.getServiceId(), updateVO.getPropertyCode());
         productProperties.stream()

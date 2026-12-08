@@ -15,6 +15,22 @@
     <description>Broker服务-业务模块</description>
 
     <dependencies>
+        <!-- ws 集群路由(节点标识、注册表、Stream 投递) -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- InetUtils：多网卡/容器内按配置排除回环取 IP，用于构造 ws 集群节点标识 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-commons</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.basic</groupId>
+            <artifactId>thinglinks-dynamic-tp-starter</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-broker-entity</artifactId>
@@ -43,11 +59,6 @@
         </dependency>
 
         <dependency>
-            <groupId>com.mqttsnet.basic</groupId>
-            <artifactId>thinglinks-rocketmq-starter</artifactId>
-        </dependency>
-
-        <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-link-biz</artifactId>
             <version>${revision}</version>
@@ -56,27 +67,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-openfeign</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>com.google.guava</groupId>
-                    <artifactId>guava</artifactId>
-                </exclusion>
-                <exclusion>
-                    <artifactId>commons-fileupload</artifactId>
-                    <groupId>commons-fileupload</groupId>
-                </exclusion>
-            </exclusions>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -104,7 +100,7 @@
             <version>${revision}</version>
         </dependency>
 
-        <!-- link-api ── ws @OnOpen 设备认证 Feign(DeviceOpenAnyTenantFacade) -->
+        <!-- link-api ── ws @OnOpen 设备认证 HTTP Interface(DeviceOpenAnyTenantFacade) -->
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-link-api</artifactId>
@@ -122,9 +118,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
-        <dependency>
-            <groupId>jakarta.websocket</groupId>
-            <artifactId>jakarta.websocket-client-api</artifactId>
-        </dependency>
     </dependencies>
+
 </project>

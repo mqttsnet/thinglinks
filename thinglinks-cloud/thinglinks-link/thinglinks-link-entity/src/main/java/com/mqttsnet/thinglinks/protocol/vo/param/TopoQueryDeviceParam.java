@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
@@ -33,6 +34,7 @@ import java.util.List;
 @Builder
 @Schema(title = "TopoQueryDeviceParam", description = "查询设备信息数据模型")
 public class TopoQueryDeviceParam implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "设备标识集合")

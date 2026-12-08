@@ -45,6 +45,10 @@ public class DeviceCommandSaveVO implements Serializable {
     @Size(max = 255, message = "设备标识长度不能超过{max}")
     private String deviceIdentification;
 
+    @Schema(description = "命令关联标识；下发与设备回执必须复用同一值")
+    @Size(max = 255, message = "命令关联标识长度不能超过{max}")
+    private String commandIdentification;
+
     /**
      * 命令类型(0:命名下发、1:命令响应)
      */

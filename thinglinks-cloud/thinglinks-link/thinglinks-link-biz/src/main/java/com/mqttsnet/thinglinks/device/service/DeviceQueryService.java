@@ -97,4 +97,16 @@ public interface DeviceQueryService {
      * @return 本页设备;空表示到末页
      */
     List<Device> listRebindCursorPageByProduct(String productIdentification, Long afterId, int pageSize);
+
+    /**
+     * 判断指定网关下是否挂着某产品的子设备 ── 物模型查询(model/query)的归属校验依据。
+     *
+     * <p>请求带 productIdentification 时必须过这一关,否则同租户内任意设备都能枚举任意产品的
+     * 完整物模型定义。做成 exists 而不是列清单:网关子设备可能上千,这里只关心有没有。
+     *
+     * @param gatewayIdentification 网关设备标识
+     * @param productIdentification 产品标识
+     * @return 存在返 true;任一入参为空返 false
+     */
+    boolean existsSubDeviceUnderGateway(String gatewayIdentification, String productIdentification);
 }

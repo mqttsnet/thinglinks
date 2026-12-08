@@ -11,7 +11,7 @@ import lombok.experimental.Accessors;
 
 /**
  * 设备下行命令(协议无关)── 业务侧(mqs 设备响应 / link 设备调试等)组完命令参数填这个,经
- * {@code DeviceDownlinkFacade} Feign 投到 broker,由 broker 按 {@link #protocolType} 分流到具体协议通道。
+ * {@code DeviceDownlinkFacade} HTTP Interface 投到 broker,由 broker 按 {@link #protocolType} 分流到具体协议通道。
  *
  * <p>各协议各取所需:MQTT 用 topic/qos,WebSocket 用 clientId。
  *

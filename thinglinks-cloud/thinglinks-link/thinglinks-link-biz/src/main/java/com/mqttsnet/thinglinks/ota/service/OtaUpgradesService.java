@@ -3,6 +3,8 @@ package com.mqttsnet.thinglinks.ota.service;
 import java.util.List;
 import java.util.Optional;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.base.service.SuperService;
 import com.mqttsnet.thinglinks.ota.dto.OtaUpgradesResultDTO;
 import com.mqttsnet.thinglinks.ota.entity.OtaUpgrades;
@@ -66,6 +68,18 @@ public interface OtaUpgradesService extends SuperService<Long, OtaUpgrades> {
      * @return {@link List<OtaUpgradesResultDTO>} A list of OTA upgrade records that match the given query criteria.
      */
     List<OtaUpgradesResultDTO> getOtaUpgradesResultDTOList(OtaUpgradesPageQuery query);
+
+    /**
+     * 分页查询升级包。
+     *
+     * <p>与 {@link #getOtaUpgradesResultDTOList(OtaUpgradesPageQuery)} <b>筛选能力不同</b>：
+     * 那条走的 wrapper 只认 id / ids / status，产品标识、版本号、包类型传了会被静默丢掉。
+     * 要按产品或版本筛必须走这条。
+     *
+     * @param params 分页参数，model 为查询条件
+     * @return {@link IPage<OtaUpgradesResultDTO>} 分页结果
+     */
+    IPage<OtaUpgradesResultDTO> getOtaUpgradesResultDTOPage(PageParams<OtaUpgradesPageQuery> params);
 
     /**
      * 根据ID获取升级包Optional

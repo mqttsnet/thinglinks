@@ -98,4 +98,14 @@ public class DeviceQueryServiceImpl implements DeviceQueryService {
     public List<Device> listRebindCursorPageByProduct(String productIdentification, Long afterId, int pageSize) {
         return deviceManager.listRebindCursorPageByProduct(productIdentification, afterId, pageSize);
     }
+
+    @Override
+    public boolean existsSubDeviceUnderGateway(String gatewayIdentification, String productIdentification) {
+        if (StrUtil.hasBlank(gatewayIdentification, productIdentification)) {
+            return false;
+        }
+        return deviceManager.count(Wraps.<Device>lbQ()
+            .eq(Device::getGatewayId, gatewayIdentification)
+            .eq(Device::getProductIdentification, productIdentification)) > 0;
+    }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * 产品 Topic 开放接口 Facade。
  *
- * <p>cloud 部署 → 走 Feign(ProductTopicOpenInnerApi);单体 boot 部署 → 直接调 Service。
+ * <p>cloud 部署 → 走 HTTP Interface(ProductTopicOpenInnerApi);单体 boot 部署 → 直接调 Service。
  * 业务侧只面向 Facade 接口编程,部署模式切换零改动。
  *
  * @author mqttsnet

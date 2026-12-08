@@ -2,6 +2,7 @@ package com.mqttsnet.thinglinks.device.service.group;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import com.mqttsnet.basic.base.service.SuperService;
 import com.mqttsnet.thinglinks.device.entity.group.DeviceGroupRel;
@@ -33,6 +34,19 @@ public interface DeviceGroupRelService extends SuperService<Long, DeviceGroupRel
      * @return {@link List<String>} 设备标识列表
      */
     List<String> getDeviceIdentificationsByGroupIds(Collection<Long> groupIdList);
+
+    /**
+     * 统计每个分组下的设备数。
+     *
+     * <p>与 {@link #getDeviceIdentificationsByGroupIds(Collection)} 的区别是<b>保留分组归属</b>：
+     * 那个方法会把多个分组的成员摊平去重，拿不到「每组各多少台」。
+     *
+     * <p>一次查询算完全部分组，不要逐组调用——分组清单动辄几十个，逐组查就是几十次往返。
+     *
+     * @param groupIdList 分组ID列表
+     * @return 分组ID到设备数的映射；某个分组没有成员时<b>不会</b>出现在返回值里，由调用方按 0 处理
+     */
+    Map<Long, Long> countDevicesByGroupIds(Collection<Long> groupIdList);
 
     /**
      * 根据设备标识删除设备分组关系。

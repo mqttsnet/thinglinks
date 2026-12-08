@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 设备下行派发相关内部接口(inner)── 业务侧经 {@code DeviceDownlinkFacade} Feign 进来,
+ * 设备下行派发相关内部接口(inner)── 业务侧经 {@code DeviceDownlinkFacade} HTTP Interface 进来,
  * 按协议类型分流到 broker 各下发通道。
  *
  * @author mqttsnet

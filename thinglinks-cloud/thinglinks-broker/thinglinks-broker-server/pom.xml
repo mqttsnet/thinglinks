@@ -15,6 +15,12 @@
     <description>Broker服务-启动模块</description>
 
     <dependencies>
+        <!-- ws 集群路由：本模块装配 Stream 消费者与注册项续期 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-broker-controller</artifactId>
@@ -28,6 +34,11 @@
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-common-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
             <version>${revision}</version>
         </dependency>
         <dependency>

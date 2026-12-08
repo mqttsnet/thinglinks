@@ -5,8 +5,14 @@ import java.util.List;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.device.entity.DeviceAction;
 import com.mqttsnet.thinglinks.device.entity.DeviceCommand;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceCommandMcpResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceMcpResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.group.DeviceGroupMcpResultVO;
 import com.mqttsnet.thinglinks.device.vo.result.DeviceDetailsResultVO;
 import com.mqttsnet.thinglinks.device.vo.result.DeviceResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceTimeseriesResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceComparisonResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceMetricStatsResultVO;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceActionSaveVO;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceCommandSaveVO;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceSaveVO;
@@ -129,12 +135,55 @@ public class DeviceOpenInnerFacadeImpl implements DeviceOpenInnerFacade {
 
 
     @Override
-    public R<ProductResultVO> queryDeviceShadowByNorthbound(String deviceIdentification, Long startTime, Long endTime, String serviceCode) {
-        return deviceOpenInnerApi.queryDeviceShadowByNorthbound(deviceIdentification, startTime, endTime, serviceCode);
+    public R<ProductResultVO> queryDeviceShadowByNorthbound(String deviceIdentification, Long startTime, Long endTime,
+                                                            String serviceCode, String versionNo) {
+        return deviceOpenInnerApi.queryDeviceShadowByNorthbound(deviceIdentification, startTime, endTime, serviceCode,
+                versionNo);
+    }
+
+    @Override
+    public R<DeviceTimeseriesResultVO> queryDeviceTimeseriesByNorthbound(String deviceIdentification, String serviceCode,
+                                                                         List<String> propertyCodes, Long startTime,
+                                                                         Long endTime, Integer maxPoints, Boolean raw) {
+        return deviceOpenInnerApi.queryDeviceTimeseriesByNorthbound(deviceIdentification, serviceCode, propertyCodes,
+                startTime, endTime, maxPoints, raw);
     }
 
     @Override
     public R<Boolean> updateDeviceStatusByNorthbound(String deviceIdentification, Integer status) {
         return deviceOpenInnerApi.updateDeviceStatusByNorthbound(deviceIdentification, status);
     }
+
+    @Override
+    public R<List<DeviceMcpResultVO>> listDevicesByNorthbound(String productIdentification, Long groupId,
+                                                               Integer connectStatus, Integer limit) {
+        return deviceOpenInnerApi.listDevicesByNorthbound(productIdentification, groupId, connectStatus, limit);
+    }
+
+    @Override
+    public R<List<DeviceGroupMcpResultVO>> listDeviceGroupsByNorthbound(Integer type, Boolean state, Integer limit) {
+        return deviceOpenInnerApi.listDeviceGroupsByNorthbound(type, state, limit);
+    }
+
+    @Override
+    public R<DeviceMetricStatsResultVO> queryMetricStatsByNorthbound(String deviceIdentification, String serviceCode,
+                                                                     List<String> propertyCodes, Long startTime,
+                                                                     Long endTime) {
+        return deviceOpenInnerApi.queryMetricStatsByNorthbound(deviceIdentification, serviceCode, propertyCodes,
+                startTime, endTime);
+    }
+
+    @Override
+    public R<DeviceComparisonResultVO> compareDevicesByNorthbound(List<String> deviceIdentifications, String serviceCode,
+                                                                   String propertyCode, Long startTime, Long endTime) {
+        return deviceOpenInnerApi.compareDevicesByNorthbound(deviceIdentifications, serviceCode, propertyCode,
+                startTime, endTime);
+    }
+
+    @Override
+    public R<List<DeviceCommandMcpResultVO>> listDeviceCommandsByNorthbound(String deviceIdentification,
+                                                                             Integer status, Integer limit) {
+        return deviceOpenInnerApi.listDeviceCommandsByNorthbound(deviceIdentification, status, limit);
+    }
+
 }

@@ -1,14 +1,12 @@
 package com.mqttsnet.thinglinks.link.api.job;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
-import com.mqttsnet.thinglinks.link.api.job.hystrix.LinkJobHandlerApiFallback;
 import com.mqttsnet.thinglinks.ota.vo.result.OtaUpgradeTasksResultVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PostExchange;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -33,8 +31,7 @@ import java.util.List;
  * @email 13733918655@163.com
  * @date 2024-07-20 13:20
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.tenant-server:thinglinks-link-server}",
-        fallback = LinkJobHandlerApiFallback.class, path = "/")
+@HttpExchange
 public interface LinkJobHandlerApi {
 
 
@@ -48,7 +45,7 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "Tenant ID", required = true)
     })
-    @PostMapping("/inner/cache/refreshDeviceCache")
+    @PostExchange("/inner/cache/refreshDeviceCache")
     R<?> refreshDeviceCacheForTenant(@RequestParam("tenantId") Long tenantId);
 
 
@@ -62,7 +59,7 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "租户ID", required = true)
     })
-    @PostMapping("/inner/deviceSync/syncDeviceConnectionStatus")
+    @PostExchange("/inner/deviceSync/syncDeviceConnectionStatus")
     R<?> syncDeviceConnectionStatus(@RequestParam("tenantId") Long tenantId);
 
     /**
@@ -75,7 +72,7 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "Tenant ID", required = true)
     })
-    @PostMapping("/inner/cache/refreshProductCache")
+    @PostExchange("/inner/cache/refreshProductCache")
     R<?> refreshProductCacheForTenant(@RequestParam("tenantId") Long tenantId);
 
 
@@ -89,7 +86,7 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "Tenant ID", required = true)
     })
-    @PostMapping("/inner/cache/refreshProductModelCache")
+    @PostExchange("/inner/cache/refreshProductModelCache")
     R<?> refreshProductModelCache(@RequestParam("tenantId") Long tenantId);
 
 
@@ -97,7 +94,7 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "Tenant ID", required = true)
     })
-    @PostMapping("/inner/cache/retryProductVersionPublish")
+    @PostExchange("/inner/cache/retryProductVersionPublish")
     R<?> retryProductVersionPublish(@RequestParam("tenantId") Long tenantId);
 
 
@@ -105,14 +102,14 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "Tenant ID", required = true)
     })
-    @PostMapping("/inner/otaOpen/otaUpgradeTasksExecute")
+    @PostExchange("/inner/otaOpen/otaUpgradeTasksExecute")
     R<?> otaUpgradeTasksExecute(@RequestParam("tenantId") Long tenantId);
 
 
     /**
      * 刷新指定租户的ACL规则缓存
      *
-     * <p>此接口通过Feign客户端调用，用于分布式系统中跨服务刷新ACL规则缓存。</p>
+     * <p>此接口通过HTTP Interface客户端调用，用于分布式系统中跨服务刷新ACL规则缓存。</p>
      *
      * @param tenantId 需要刷新缓存的租户ID
      * @return 操作结果响应
@@ -121,6 +118,6 @@ public interface LinkJobHandlerApi {
     @Parameters({
             @Parameter(name = "tenantId", description = "租户ID", required = true)
     })
-    @PostMapping("/inner/cache/refreshAclRuleCache")
+    @PostExchange("/inner/cache/refreshAclRuleCache")
     R<?> refreshAclRuleCache(@RequestParam("tenantId") Long tenantId);
 }

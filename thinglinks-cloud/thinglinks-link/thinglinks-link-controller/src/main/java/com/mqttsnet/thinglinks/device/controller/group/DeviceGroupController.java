@@ -68,6 +68,8 @@ public class DeviceGroupController extends SuperController<DeviceGroupService, L
     @PostMapping("/tree")
     @WebLog("级联查询")
     public R<List<DeviceGroupResultVO>> tree(@RequestBody DeviceGroupPageQuery pageQuery) {
+        // 分组页面按树加载，与分页查询一样按数据权限过滤；父分组不可见时，可见的子分组作为顶层节点展示
+        DataScopeHelper.startDataScope("device_group");
         List<DeviceGroupResultVO> result = superService.findTree(pageQuery);
         echoService.action(result);
         return success(result);

@@ -2,7 +2,9 @@ package com.mqttsnet.thinglinks.device.service.group.impl;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
@@ -82,6 +84,21 @@ public class DeviceGroupRelServiceImpl extends SuperServiceImpl<DeviceGroupRelMa
         }
         Optional<List<DeviceGroupRel>> deviceGroupRelListOptional = superManager.getDeviceGroupRelListByGroupIds(groupIdList);
         return deviceGroupRelListOptional.map(deviceGroupRels -> deviceGroupRels.stream().map(DeviceGroupRel::getDeviceIdentification).distinct().toList()).orElseGet(List::of);
+    }
+
+    @Override
+    public Map<Long, Long> countDevicesByGroupIds(Collection<Long> groupIdList) {
+        if (CollUtil.isEmpty(groupIdList)) {
+            return Map.of();
+        }
+        // 复用同一条 in 查询，分组归属在 Java 侧聚合：一次往返算完全部分组
+        return superManager.getDeviceGroupRelListByGroupIds(groupIdList)
+                .orElseGet(List::of)
+                .stream()
+                .filter(rel -> rel.getGroupId() != null && StrUtil.isNotBlank(rel.getDeviceIdentification()))
+                .collect(Collectors.groupingBy(DeviceGroupRel::getGroupId,
+                        Collectors.mapping(DeviceGroupRel::getDeviceIdentification,
+                                Collectors.collectingAndThen(Collectors.toSet(), set -> (long) set.size()))));
     }
 
     @Override

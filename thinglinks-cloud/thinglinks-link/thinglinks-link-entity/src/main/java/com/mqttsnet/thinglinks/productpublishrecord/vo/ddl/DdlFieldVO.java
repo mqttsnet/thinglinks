@@ -10,8 +10,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * TDengine 超级表字段定义快照 ── {@link PublishDdlItemVO} 的子项,用于前端"表结构"展示。
- * 来源是 CREATE STABLE 成功后 {@code DESCRIBE STABLE} 反查(单一真相源,反映 TD 对字段的隐式调整),不是提交时的 DTO。
+ * 超级表字段定义快照 ── {@link PublishDdlItemVO} 的子项,用于前端"表结构"展示。
+ * 来源是建表成功后向时序库反查(单一真相源,反映引擎对字段的隐式调整),不是提交时的 DTO。
+ * 扩展库三选一(TDengine / ClickHouse / IoTDB),各引擎的类型都会被反查回 TDengine 类型名,故本 VO 形态统一。
  *
  * @author mqttsnet
  * @see PublishDdlItemVO
@@ -20,7 +21,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(title = "DdlFieldVO", description = "TDengine 超级表字段定义快照")
+@Schema(title = "DdlFieldVO", description = "超级表字段定义快照")
 public class DdlFieldVO implements Serializable {
 
     @Serial

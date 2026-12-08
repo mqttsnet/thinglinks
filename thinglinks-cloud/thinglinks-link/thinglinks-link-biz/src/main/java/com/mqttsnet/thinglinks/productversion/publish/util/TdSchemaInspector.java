@@ -13,15 +13,22 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * TDengine 表结构反查结果分析工具 ── 把 {@link SuperTableDescribeVO} 列表转成 {@link DdlFieldVO} 集合并按
- * schema / tag 分组,同时计算行级字节数合计(跟 TDengine 内部存储一致,单条 row 字段字节总和 ≤ 65531)。
+ * 时序库表结构反查结果分析工具 ── 把 {@link SuperTableDescribeVO} 列表转成 {@link DdlFieldVO} 集合并按
+ * schema / tag 分组,同时计算行级字节数合计。
+ *
+ * <p>类型名按 TDengine 口径解析:扩展库三选一,但各引擎的 describe 都会把类型反查回 TDengine 类型名,
+ * 所以这里只需要一套字节表。
  *
  * @author mqttsnet
  */
 public final class TdSchemaInspector {
 
     /**
-     * TDengine 单行所有字段(不含 tag)字节合计上限。
+     * 单行所有字段(不含 tag)字节合计上限。
+     *
+     * <p>这是<b>平台统一</b>的限制,对三种扩展库引擎一视同仁 —— 它源自 TDengine 的存储上限,
+     * ClickHouse 与 IoTDB 的字符串列本身并不限长。若后续要按引擎放开,前端发布明细里的
+     * 行级字节占比与告警色需同步调整。
      */
     public static final int TD_ROW_MAX_BYTES = 65531;
 

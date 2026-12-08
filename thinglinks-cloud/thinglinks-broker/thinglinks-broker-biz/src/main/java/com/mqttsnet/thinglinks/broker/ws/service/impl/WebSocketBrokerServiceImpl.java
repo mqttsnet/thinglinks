@@ -2,34 +2,32 @@ package com.mqttsnet.thinglinks.broker.ws.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.exception.BizException;
-import com.mqttsnet.basic.rocketmq.producer.RocketmqTemplate;
 import com.mqttsnet.thinglinks.broker.common.counter.DownLinkDataReportCounter;
 import com.mqttsnet.thinglinks.broker.common.session.WsDeviceSessionRegistry;
 import com.mqttsnet.thinglinks.broker.ws.service.WebSocketBrokerService;
 import com.mqttsnet.thinglinks.broker.ws.session.WebSocketSubject;
-import com.mqttsnet.thinglinks.common.mq.BizMqRouteConstant;
-import com.mqttsnet.thinglinks.entity.ws.command.WsCommandBroadcastEvent;
+import com.mqttsnet.thinglinks.broker.ws.session.WsDeviceClusterHolder;
+import com.mqttsnet.thinglinks.broker.ws.session.WsTenantResolver;
 import com.mqttsnet.thinglinks.entity.ws.protocol.WsCommandProtocolEncoder;
 import com.mqttsnet.thinglinks.vo.query.PublishWebSocketMessageRequestVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.rocketmq.client.producer.SendCallback;
-import org.apache.rocketmq.client.producer.SendResult;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+
 
 /**
  * WebSocketBroker API 实现类。
  *
- * <h3>下行命令:RocketMQ 广播</h3>
- * publishMessage 不再做 owner 路由(不存 ip:port、不点对点转发),改为:
+ * <h3>下行命令:注册表定位 + 定向投递</h3>
+ * publishMessage 流程:
  * <ol>
- *   <li>编码 ws 子协议报文(一次性,各节点直推同一份字节)</li>
- *   <li>在线校验:查 Redis session 信息,离线直接抛"设备不在线"(免无谓广播)</li>
- *   <li>RocketMQ 广播({@link BizMqRouteConstant.WebSocket#COMMAND_DOWNLINK} BROADCASTING)</li>
+ *   <li>在线校验:查 Redis session 信息,离线直接抛"设备不在线"</li>
+ *   <li>编码 ws 子协议报文</li>
+ *   <li>交 {@link WsDeviceClusterHolder} 投递:查集群注册表得到持有该设备连接的节点,
+ *       本节点持有则直推 socket(不绕 Redis),否则投一条 Redis Stream 给目标节点</li>
  * </ol>
- * 每个 broker 节点的 {@code WsCommandDownlinkListener} 收到后查本地 {@link WebSocketSubject.Holder},
- * 命中(持有该设备 TCP 的节点)才 {@link #publishLocal} 推 socket,其余节点忽略 —— 恰好一个节点投递。
+ * 不走 Kafka 全量广播:每个节点消费后自行过滤是 N 个节点 N 倍无效投递,
+ * 且为了让每个节点都收到还得用 assign 模式绕开消费组、把分区区间写死在代码里。定向投递没有这两个问题,WS 扇出也不依赖 Kafka。
  *
  * @author ShiHuan Sun
  */
@@ -40,14 +38,14 @@ public class WebSocketBrokerServiceImpl implements WebSocketBrokerService {
 
     private final DownLinkDataReportCounter downLinkDataReportCounter;
     private final WsDeviceSessionRegistry wsDeviceSessionRegistry;
-    private final ObjectProvider<RocketmqTemplate> rocketmqTemplateProvider;
+    private final WsDeviceClusterHolder wsDeviceClusterHolder;
 
     /**
-     * 下行命令入口 ── 编码 + 在线校验 + 广播。
+     * 下行命令入口 ── 在线校验 + 编码 + 定向投递。
      *
      * @param publishMessageRequestVO 命令参数(含 clientId / topic / payload / reqId)
-     * @return 已编码并广播的子协议 JSON
-     * @throws BizException 设备不在线 / RocketMQ 不可用
+     * @return 已编码并投递的子协议 JSON
+     * @throws BizException 设备不在线
      */
     @Override
     public String publishMessage(PublishWebSocketMessageRequestVO publishMessageRequestVO) throws BizException {
@@ -59,66 +57,33 @@ public class WebSocketBrokerServiceImpl implements WebSocketBrokerService {
             throw new BizException("clientId 不能为空");
         }
 
-        Long tenantId = parseTenantIdLong(publishMessageRequestVO.getTenantId());
+        // 租户口径必须与接入端点登记时完全一致(见 WsTenantResolver):
+        // 请求带了就用请求的,没带则退到 clientId 的 @租户 后缀。对不齐会直接判成"设备不在线"。
+        String tenant = WsTenantResolver.resolve(publishMessageRequestVO.getTenantId(), clientId);
+        Long tenantId = WsTenantResolver.toLong(tenant);
         // 下行数据下发计数(broker 自维护,旁路统计不影响主链路)
         downLinkDataReportCounter.incrementDownLink();
 
-        // 1. 在线校验(查 Redis session 信息,租户用下行请求里的租户;离线直接返回,免无谓广播)
+        // 1. 在线校验(查 Redis session 信息;离线直接返回,免无谓投递)
         if (!wsDeviceSessionRegistry.isOnline(tenantId, clientId)) {
             log.warn("[ws-publish] device offline (no session) clientId={}", clientId);
             throw new BizException("设备不在线: " + clientId);
         }
 
-        // 2. 编码为 ws 子协议 JSON(一次性;本地直推 / 跨节点广播都用同一份)
+        // 2. 编码为 ws 子协议 JSON(一次性;本地直推 / 跨节点投递都用同一份)
         String json = encodeCommand(publishMessageRequestVO);
 
-        // 3. 本地优先:设备就连在本节点 → 直接推 socket,免 RocketMQ 往返
-        //    (单节点部署 / 设备恰在下发入口节点时,这条就够;也不依赖 RocketMQ 是否就绪)
-        if (WebSocketSubject.Holder.getSubject().get(clientId) != null) {
-            log.info("[ws-publish] deliver locally clientId={}", clientId);
-            return publishLocal(clientId, json);
-        }
-
-        // 4. 设备连在其它 broker 节点 → RocketMQ 广播,由持有 session 的节点投递
-        log.info("[ws-publish] not local, broadcast clientId={}", clientId);
-        broadcast(publishMessageRequestVO, clientId, json);
+        // 3. 定向投递:查集群注册表定位持有该连接的节点。本节点持有则直推 socket(不绕 Redis),
+        //    否则投一条 Stream 给目标节点,由其 WsStreamConsumer 落地。
+        wsDeviceClusterHolder.push(tenant, clientId, json,
+                (target, type, payload) -> publishLocal(target.principal(), payload));
         return json;
     }
 
     /**
-     * 广播下行命令到所有 broker 节点(异步、失败仅 warn)。
-     */
-    private void broadcast(PublishWebSocketMessageRequestVO vo, String clientId, String encodedJson) {
-        RocketmqTemplate rocketmqTemplate = rocketmqTemplateProvider.getIfAvailable();
-        if (rocketmqTemplate == null) {
-            throw new BizException("RocketmqTemplate not available; cannot broadcast downlink clientId=" + clientId);
-        }
-        WsCommandBroadcastEvent event = WsCommandBroadcastEvent.builder()
-                .tenantId(vo.getTenantId())
-                .clientId(clientId)
-                .encodedMessage(encodedJson)
-                .ts(System.currentTimeMillis())
-                .build();
-        rocketmqTemplate.asyncSend(BizMqRouteConstant.WebSocket.COMMAND_DOWNLINK, event, new SendCallback() {
-            @Override
-            public void onSuccess(SendResult sendResult) {
-                if (log.isDebugEnabled()) {
-                    log.debug("[ws-publish] broadcast sent clientId={} msgId={}", clientId, sendResult.getMsgId());
-                }
-            }
-
-            @Override
-            public void onException(Throwable e) {
-                log.warn("[ws-publish] broadcast failed (non-blocking) clientId={} cause={}",
-                        clientId, e.getMessage());
-            }
-        });
-    }
-
-    /**
-     * 本节点直推 ── BROADCASTING 消费者命中本地 session 时调用。
-     * <p>用非创建式 {@code Holder.getSubject().get(clientId)} 探测:本节点未持有该 session 时返回 null
-     * (广播场景下绝大多数节点都是这种情况),据此抛出"未找到",由消费者忽略。
+     * 本节点直推 ── 集群投递判定目标是本节点、或 Stream 消费方落地时调用。
+     * <p>用非创建式 {@code Holder.getSubject().get(clientId)} 探测:本节点未持有该 session 时返回 null,
+     * 说明注册表已过期或设备刚迁走,抛出"未找到"。
      *
      * @param clientId    客户端 ID
      * @param encodedJson 已编码的子协议 JSON
@@ -144,16 +109,5 @@ public class WebSocketBrokerServiceImpl implements WebSocketBrokerService {
         return messageId == null
                 ? WsCommandProtocolEncoder.encodeDown(vo.getTopic(), vo.getPayload())
                 : WsCommandProtocolEncoder.encodeDown(vo.getTopic(), vo.getPayload(), messageId);
-    }
-
-    private Long parseTenantIdLong(String tenantId) {
-        if (StrUtil.isBlank(tenantId)) {
-            return 0L;
-        }
-        try {
-            return Long.parseLong(tenantId);
-        } catch (NumberFormatException e) {
-            return (long) tenantId.hashCode();
-        }
     }
 }

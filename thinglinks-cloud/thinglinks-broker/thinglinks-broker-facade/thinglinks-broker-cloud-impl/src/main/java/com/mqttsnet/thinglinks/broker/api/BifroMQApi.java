@@ -1,13 +1,12 @@
 package com.mqttsnet.thinglinks.broker.api;
 
-import com.mqttsnet.basic.constant.Constants;
-import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.service.annotation.DeleteExchange;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
+import org.springframework.web.service.annotation.PutExchange;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
@@ -32,7 +31,7 @@ import java.util.Map;
  * @email 13733918655@163.com
  * @date 2023-10-31 12:20
  */
-@FeignClient(name = "BifroMQApi", url = "${" + Constants.PROJECT_PREFIX + ".feign.bifromq.bifromq-api-server:http://127.0.0.1:8091}", path = "/")
+@HttpExchange
 public interface BifroMQApi {
 
     /**
@@ -47,7 +46,7 @@ public interface BifroMQApi {
      * @param payload       Message payload will be treated as binary, required.
      * @return ResponseEntity indicating success or failure.
      */
-    @PostMapping(path = "/pub", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostExchange(url = "/pub", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> publishMessage(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,
@@ -72,7 +71,7 @@ public interface BifroMQApi {
      * @param payload        The binary content of the message to be retained; zero bytes to clear retention.
      * @return ResponseEntity with the status of the operation.
      */
-    @PostMapping(path = "/retain", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostExchange(url = "/retain", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> retainMessage(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,
@@ -94,7 +93,7 @@ public interface BifroMQApi {
      * @param clientId The unique client identifier of the MQTT session.
      * @return ResponseEntity containing the session details or an error message if not found.
      */
-    @GetMapping(path = "/session", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @GetExchange("/session")
     ResponseEntity<String> getSessionInfo(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,
@@ -111,7 +110,7 @@ public interface BifroMQApi {
      * @param expirySeconds The time in seconds after which the session should be considered inactive and expired. If set to zero, all sessions will be cleared.
      * @return ResponseEntity indicating whether the operation was successful or failed.
      */
-    @DeleteMapping(path = "/session", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @DeleteExchange(url = "/session", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> expireSession(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,
@@ -130,7 +129,7 @@ public interface BifroMQApi {
      * @param clientMetadata Metadata header about the kicker client, must start with client_meta_.
      * @return ResponseEntity indicating the result of the operation.
      */
-    @DeleteMapping(path = "/kill", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @DeleteExchange(url = "/kill", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> killClientConnection(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,
@@ -151,7 +150,7 @@ public interface BifroMQApi {
      * @param subQos      The QoS of the subscription.
      * @return ResponseEntity indicating the result of the operation.
      */
-    @PutMapping(path = "/sub", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutExchange(url = "/sub", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> addTopicSubscription(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,
@@ -171,7 +170,7 @@ public interface BifroMQApi {
      * @param topicFilter The topic filter to add.
      * @return ResponseEntity indicating the result of the operation.
      */
-    @DeleteMapping(path = "/unsub", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @DeleteExchange(url = "/unsub", contentType = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> removeTopicSubscription(
             @RequestHeader(name = "req_id", required = false) Long reqId,
             @RequestHeader(name = "tenant_id", required = true) String tenantId,

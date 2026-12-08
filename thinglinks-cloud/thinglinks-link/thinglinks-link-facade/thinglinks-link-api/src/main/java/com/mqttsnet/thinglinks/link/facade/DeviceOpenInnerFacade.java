@@ -5,8 +5,14 @@ import java.util.List;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.thinglinks.device.entity.DeviceAction;
 import com.mqttsnet.thinglinks.device.entity.DeviceCommand;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceCommandMcpResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceMcpResultVO;
 import com.mqttsnet.thinglinks.device.vo.result.DeviceDetailsResultVO;
 import com.mqttsnet.thinglinks.device.vo.result.DeviceResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceTimeseriesResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.group.DeviceGroupMcpResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceComparisonResultVO;
+import com.mqttsnet.thinglinks.device.vo.result.DeviceMetricStatsResultVO;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceActionSaveVO;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceCommandSaveVO;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceSaveVO;
@@ -208,9 +214,31 @@ public interface DeviceOpenInnerFacade {
      * @param startTime            开始时间戳（选填）
      * @param endTime              结束时间戳（选填）
      * @param serviceCode          服务编码（选填）
+     * @param versionNo            产品版本序号（选填）。不传按设备当前绑定的版本解析物模型；
+     *                             传入则按该历史版本快照解析 + 读对应 TD 子表
      * @return {@link R<ProductResultVO>} 设备影子信息
      */
-    R<ProductResultVO> queryDeviceShadowByNorthbound(String deviceIdentification, Long startTime, Long endTime, String serviceCode);
+    R<ProductResultVO> queryDeviceShadowByNorthbound(String deviceIdentification, Long startTime, Long endTime,
+                                                     String serviceCode, String versionNo);
+
+    /**
+     * 北向API-查询设备时序数据。
+     *
+     * <p>与 {@link #queryDeviceShadowByNorthbound} 的分工：影子回答「现在（或某一刻）是多少」，
+     * 本接口回答「这段时间怎么变的」。子表定位、版本路由与降采样窗口的选取全在 link 内部完成，
+     * 调用方只给设备与时间窗。
+     *
+     * @param deviceIdentification 设备标识
+     * @param serviceCode          服务编码（选填）。产品只有一个服务时可省，多个服务时不传会报错并列出可选值
+     * @param propertyCodes        属性编码清单（选填）。为空时取该服务的前若干个属性，并置 propertiesTruncated
+     * @param startTime            开始时间戳，19 位纳秒
+     * @param endTime              结束时间戳，19 位纳秒
+     * @param maxPoints            期望的最大数据点数（选填），服务端据此推降采样窗口
+     * @return {@link R<DeviceTimeseriesResultVO>} 降采样后的时序数据
+     */
+    R<DeviceTimeseriesResultVO> queryDeviceTimeseriesByNorthbound(String deviceIdentification, String serviceCode,
+                                                                  List<String> propertyCodes, Long startTime,
+                                                                  Long endTime, Integer maxPoints, Boolean raw);
 
     /**
      * 北向API-修改设备状态
@@ -220,4 +248,82 @@ public interface DeviceOpenInnerFacade {
      * @return {@link R<Boolean>} 修改结果
      */
     R<Boolean> updateDeviceStatusByNorthbound(String deviceIdentification, Integer status);
+
+    /**
+     * 北向API-设备清单。
+     *
+     * <p>唯一一个不给设备标识就能拉数据的入口，条数上限是硬约束。
+     *
+     * <p><b>刻意没有按设备名筛选的入参。</b>{@code device_name} 是加密列
+     * （{@code Device} 上带 {@code EncryptTypeHandler}），库里存密文，而 typeHandler
+     * 只对实体操作生效、对 wrapper 条件无效——传明文一行都匹配不到，改成 like 也没用，
+     * 密文不保留子串。要支持按名字搜必须先有可搜索的镜像列，不能在这一层假装能筛。
+     *
+     * <p>{@code groupId} 走分组成员反查：先取该分组的设备标识清单，再按标识集合筛。
+     * 成员数超过服务端上限时只取前一批并把结果标成截断——分组成员被截掉而不声明，
+     * 会让「这组里没有异常设备」这种结论建立在不完整的集合上。
+     *
+     * @param productIdentification 产品标识，可空
+     * @param groupId               设备分组ID，可空
+     * @param connectStatus         连接状态，可空
+     * @param limit                 返回条数上限，可空
+     * @return {@link R<List<DeviceMcpResultVO>>} 设备清单
+     */
+    R<List<DeviceMcpResultVO>> listDevicesByNorthbound(String productIdentification, Long groupId,
+                                                       Integer connectStatus, Integer limit);
+
+    /**
+     * 北向API-设备分组清单，扁平返回并带 parentId 与组内设备数。
+     *
+     * <p>设备名不可搜（加密列）之后，分组是选中一批设备的主要手段，所以这个入口与
+     * {@code listDevicesByNorthbound} 的 {@code groupId} 是成对使用的。
+     *
+     * <p><b>不提供按分组名筛选</b>：{@code group_name} 同样是加密列，传明文匹配不到任何行。
+     *
+     * @param type  分组类型，可空
+     * @param state 是否启用，可空
+     * @param limit 返回条数上限，可空
+     * @return {@link R<List<DeviceGroupMcpResultVO>>} 分组清单
+     */
+    R<List<DeviceGroupMcpResultVO>> listDeviceGroupsByNorthbound(Integer type, Boolean state, Integer limit);
+
+
+    /**
+     * 北向API-设备命令历史。<b>只读</b>，不提供下发。
+     *
+     * @param deviceIdentification 设备标识
+     * @param status               命令状态，可空
+     * @param limit                返回条数上限，可空
+     * @return {@link R<List<DeviceCommandMcpResultVO>>} 命令历史
+     */
+    /**
+     * 北向API-属性区间统计。
+     *
+     * @param deviceIdentification 设备标识
+     * @param serviceCode          服务编码，可空
+     * @param propertyCodes        属性编码清单，可空
+     * @param startTime            开始时间戳，19 位纳秒
+     * @param endTime              结束时间戳，19 位纳秒
+     * @return {@link R<DeviceMetricStatsResultVO>} 区间统计
+     */
+    R<DeviceMetricStatsResultVO> queryMetricStatsByNorthbound(String deviceIdentification, String serviceCode,
+                                                              List<String> propertyCodes, Long startTime,
+                                                              Long endTime);
+
+    /**
+     * 北向API-多设备同属性横向对比。
+     *
+     * @param deviceIdentifications 参与对比的设备清单
+     * @param serviceCode           服务编码，可空
+     * @param propertyCode          被对比的属性编码
+     * @param startTime             开始时间戳，19 位纳秒
+     * @param endTime               结束时间戳，19 位纳秒
+     * @return {@link R<DeviceComparisonResultVO>} 横向对比结果
+     */
+    R<DeviceComparisonResultVO> compareDevicesByNorthbound(List<String> deviceIdentifications, String serviceCode,
+                                                           String propertyCode, Long startTime, Long endTime);
+
+    R<List<DeviceCommandMcpResultVO>> listDeviceCommandsByNorthbound(String deviceIdentification,
+                                                                      Integer status, Integer limit);
+
 }

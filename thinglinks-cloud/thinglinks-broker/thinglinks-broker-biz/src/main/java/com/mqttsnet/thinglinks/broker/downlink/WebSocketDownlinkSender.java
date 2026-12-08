@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * WebSocket 下行 ── 直调 broker 的 {@link WebSocketBrokerService}(按 clientId 编码后 RocketMQ 广播,
+ * WebSocket 下行 ── 直调 broker 的 {@link WebSocketBrokerService}(按 clientId 编码后投递 Kafka,
  * 由持有该设备 session 的 broker 节点 sendText 到 ws session)。
  *
  * @author mqttsnet

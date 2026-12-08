@@ -15,6 +15,12 @@
     <description>设备集成服务-控制器模块</description>
 
     <dependencies>
+        <!-- ws 端点握手鉴权 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-data-scope-sdk</artifactId>

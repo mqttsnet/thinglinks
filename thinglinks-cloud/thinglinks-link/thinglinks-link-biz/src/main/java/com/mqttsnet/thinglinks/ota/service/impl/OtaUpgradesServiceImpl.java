@@ -8,6 +8,7 @@ import java.util.Optional;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mqttsnet.basic.base.request.PageParams;
 import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.context.ContextUtil;
@@ -171,6 +172,12 @@ public class OtaUpgradesServiceImpl extends SuperServiceImpl<OtaUpgradesManager,
     public List<OtaUpgradesResultDTO> getOtaUpgradesResultDTOList(OtaUpgradesPageQuery query) {
         List<OtaUpgrades> otaUpgradesList = superManager.getOtaUpgradesList(query);
         return BeanPlusUtil.toBeanList(otaUpgradesList, OtaUpgradesResultDTO.class);
+    }
+
+    @Override
+    public IPage<OtaUpgradesResultDTO> getOtaUpgradesResultDTOPage(PageParams<OtaUpgradesPageQuery> params) {
+        IPage<OtaUpgrades> page = superManager.getOtaUpgradesPage(params);
+        return page.convert(item -> BeanPlusUtil.toBeanIgnoreError(item, OtaUpgradesResultDTO.class));
     }
 
     @Override

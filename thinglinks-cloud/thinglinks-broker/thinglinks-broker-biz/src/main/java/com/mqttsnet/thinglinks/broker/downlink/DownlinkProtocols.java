@@ -18,7 +18,7 @@ public final class DownlinkProtocols {
     public static final String MQTT = "MQTT";
 
     /**
-     * WebSocket 协议(按 clientId 经 RocketMQ 广播到持有 session 的节点投递)。
+     * WebSocket 协议(按 clientId 经 Kafka 广播语义 topic 到持有 session 的节点投递)。
      */
     public static final String WEBSOCKET = "WEBSOCKET";
 

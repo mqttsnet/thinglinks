@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
  * <p>用作 {@link com.mqttsnet.thinglinks.productversion.event.ProductVersionPublishedEvent} /
  * {@link com.mqttsnet.thinglinks.productversion.event.ProductVersionRolledBackEvent} /
  * {@link com.mqttsnet.thinglinks.productversion.event.ProductVersionPurgeRequestedEvent}
- * 三个事件的共用 payload,后续替换为 RocketMQ 时直接复用。</p>
+ * 三个事件的共用 payload，后续切换为分布式事件总线时直接复用。</p>
  *
  * @author mqttsnet
  */

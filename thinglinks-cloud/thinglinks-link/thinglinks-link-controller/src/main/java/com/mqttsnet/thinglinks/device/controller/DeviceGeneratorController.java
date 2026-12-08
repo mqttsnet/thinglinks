@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import cn.hutool.core.date.DateUtil;
@@ -123,8 +124,8 @@ public class DeviceGeneratorController {
         // 参数校验
         validateParameters(totalDevices, batchSize, startNumber);
 
-        // 设置租户上下文
-        ContextUtil.setTenantId(tenantId);
+        // 只能为当前登录的企业生成数据，不接受指定别的企业
+        ArgumentAssert.isTrue(Objects.equals(tenantId, ContextUtil.getTenantId()), "只能为当前登录的企业生成设备");
 
         ProductResultVO productResultVO = productService.findOneByProductIdentification(productId);
         ArgumentAssert.notNull(productResultVO, "产品不存在");
@@ -226,7 +227,7 @@ public class DeviceGeneratorController {
                 .deviceSdkVersion("v1")
                 .fwVersion("v1.0.0")
                 .swVersion("v1.0.0")
-                .remark(productResultVO.getProductName() + "批量生成设备序号-" + deviceNumber)
+                .remark(productResultVO.getProductName() + "测试设备序号-{}" + deviceNumber)
                 .build();
     }
 

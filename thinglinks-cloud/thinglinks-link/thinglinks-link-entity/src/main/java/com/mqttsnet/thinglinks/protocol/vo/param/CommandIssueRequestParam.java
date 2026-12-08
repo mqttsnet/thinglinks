@@ -69,4 +69,7 @@ public class CommandIssueRequestParam implements Serializable {
 
     @Schema(description = "Product version no. the structured command is built against (optional, for record/trace).")
     private String versionNo;
+
+    @Schema(description = "命令关联标识；下发与设备回执必须复用同一值")
+    private String commandIdentification;
 }

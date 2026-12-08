@@ -201,7 +201,7 @@ public class ProductVersionPublishOrchestrator {
 
         if (!failed.isEmpty()) {
             // DDL 部分失败 ── 不刷缓存 + 不改设备,等 Job 兜底幂等重跑到全部成功才闭环
-            // (此前老逻辑在这里也刷缓存,会让 v 新版本 entry 写入,但 TD 还缺 stable → 设备一旦改绑就上报失败)
+            // (此时不能刷缓存:会让 v 新版本 entry 写入,但 TD 还缺 stable → 设备一旦改绑就上报失败)
             productPublishRecordService.markFailed(src.getPublishRecordId(), String.join("; ", failed));
             return false;
         }
@@ -572,8 +572,8 @@ public class ProductVersionPublishOrchestrator {
             .reduce((x, y) -> x + ", " + y)
             .orElse("");
         throw BizException.wrap(String.format(
-            "服务 '%s' 字段总长度 %d 字节,超过 TDengine 单行上限 %d 字节(NCHAR 占 4 字节/字符)。"
-                + "请缩短 NCHAR 字段的 maxlength。占用 Top 3:%s",
+            "服务 '%s' 字段总长度 %d 字节,超过时序库单行上限 %d 字节(变长字符类型按 4 字节/字符计)。"
+                + "请缩短字符串字段的 maxlength。占用 Top 3:%s",
             service.getServiceCode(), total, TdSchemaInspector.TD_ROW_MAX_BYTES, topOffenders));
     }
 

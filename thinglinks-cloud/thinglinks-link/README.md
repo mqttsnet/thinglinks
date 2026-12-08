@@ -10,19 +10,20 @@
 
 | 我想了解 / 改 | 跳到 | 关键入口 |
 |---|---|---|
-| **服务整体定位 / 5 子模块分工** | [§1](#1-服务定位--5-子模块分工) | [pom.xml](pom.xml) / [LinkServerApplication](thinglinks-link-server/src/main/java/com/mqttsnet/thinglinks/LinkServerApplication.java) |
-| **业务大维度俯瞰图(七大域)** | [§2](#2-业务大维度俯瞰图) | — |
-| **设备域(Device / Action / ACL / Shadow / Location / Group / Sync)** | [§3](#3-设备域-device) | [DeviceService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceService.java) |
-| **产品域(Product / 物模型 properties services commands / Topic / Cmd Req/Resp)** | [§4](#4-产品域-product--物模型) | [ProductService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/service/ProductService.java) |
-| **OTA 升级(包/任务/记录/目标 + 状态机)** | [§5](#5-ota-升级) | [OtaUpgradeStateMachine](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/ota/service/statemachine/OtaUpgradeStateMachine.java) |
-| **命令通路(平台 → 设备命令下发)** | [§6](#6-命令通路平台--设备命令下发) | [DeviceCommandService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceCommandService.java) |
-| **证书(cacert)** | [§7](#7-证书-cacert) | [CaCertLicenseService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/cacert/service/license/CaCertLicenseService.java) |
-| **缓存层(DeviceCacheVO / ProductModelCacheVO)** | [§8](#8-缓存层-被-mqs-重度使用) | [LinkCacheDataHelper](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/cache/helper/LinkCacheDataHelper.java) |
-| **Facade 三态部署 / Open vs Sync vs AnyTenant 接口分类** | [§9](#9-facade-三态部署--接口分类) | [thinglinks-link-api/](thinglinks-link-facade/thinglinks-link-api/) |
-| **跨服务联动(broker / mqs / rule 谁调谁)** | [§10](#10-跨服务联动) | — |
-| **HLC 单调写实现(配合 mqs §8 看)** | [§11](#11-hlc-单调写实现) | [DeviceServiceImpl#updateDeviceConnectionStatusByEvent](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceServiceImpl.java) |
-| **常见排查路径** | [§12](#12-排查路径) | — |
-| **文档维护索引** | [§13](#13-文档维护索引) | — |
+| **服务整体定位 / 5 子模块分工** | [第 1 节](#1-服务定位--5-子模块分工) | [pom.xml](pom.xml) / [LinkServerApplication](thinglinks-link-server/src/main/java/com/mqttsnet/thinglinks/LinkServerApplication.java) |
+| **业务大维度俯瞰图(七大域)** | [第 2 节](#2-业务大维度俯瞰图) | — |
+| **设备域(Device / Action / ACL / Shadow / Location / Group / Sync)** | [第 3 节](#3-设备域-device) | [DeviceService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceService.java) |
+| **产品域(Product / 物模型 properties services commands / Topic / Cmd Req/Resp)** | [第 4 节](#4-产品域-product--物模型) | [ProductService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/service/ProductService.java) |
+| **产品版本发布(全量 / 灰度 / 影子 + 回滚)** | [第 4.4 节](#44-产品版本发布) | [ProductVersionPublishOrchestrator](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/orchestrator/ProductVersionPublishOrchestrator.java) |
+| **OTA 升级(包/任务/记录/目标 + 状态机)** | [第 5 节](#5-ota-升级) | [OtaUpgradeStateMachine](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/ota/service/statemachine/OtaUpgradeStateMachine.java) |
+| **命令通路(平台 → 设备命令下发)** | [第 6 节](#6-命令通路平台--设备命令下发) | [DeviceCommandService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceCommandService.java) |
+| **证书(cacert)** | [第 7 节](#7-证书-cacert) | [CaCertLicenseService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/cacert/service/license/CaCertLicenseService.java) |
+| **缓存层(DeviceCacheVO / ProductModelCacheVO)** | [第 8 节](#8-缓存层-被-mqs-重度使用) | [LinkCacheDataHelper](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/cache/helper/LinkCacheDataHelper.java) |
+| **Facade 三态部署 / Open vs Sync vs AnyTenant 接口分类** | [第 9 节](#9-facade-三态部署--接口分类) | [thinglinks-link-api/](thinglinks-link-facade/thinglinks-link-api/) |
+| **跨服务联动(broker / mqs / rule 谁调谁)** | [第 10 节](#10-跨服务联动) | — |
+| **HLC 单调写实现(配合 mqs 第 8 节 看)** | [第 11 节](#11-hlc-单调写实现) | [DeviceServiceImpl#updateDeviceConnectionStatusByEvent](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceServiceImpl.java) |
+| **常见排查路径** | [第 12 节](#12-排查路径) | — |
+| **文档维护索引** | [第 13 节](#13-文档维护索引) | — |
 
 ---
 
@@ -32,7 +33,7 @@
 |---|---|
 | 服务职责 | IoT 元数据中心 ── 设备 / 产品 / 物模型 / OTA / 证书 / ACL / 仪表板 的 CRUD + 业务语义 |
 | **上游(谁调本服务)** | ① 控制台(用户 / 租户管理设备)<br>② [thinglinks-broker](../thinglinks-broker/README.md)(MQTT 客户端连接 / ACL 校验)<br>③ [thinglinks-mqs](../thinglinks-mqs/README.md)(设备事件入站后回查元数据 / 回写状态 / Facade `saveDeviceAction`)<br>④ [thinglinks-rule](../thinglinks-rule/README.md)(规则引擎条件求值、命令下发)<br>⑤ xxl-job(LinkJobHandler 定时任务) |
-| **下游(本服务依赖)** | ① MySQL/PG(13 个 mapper 命名空间,详见 §2)<br>② Redis(DeviceCacheVO / ProductModelCacheVO / 集合池 / OTA offset)<br>③ [thinglinks-tds](../thinglinks-tds/README.md)(物模型超级表 schema 同步)<br>④ thinglinks-system(用户 / 字典 / 文件 / 短信 Feign) |
+| **下游(本服务依赖)** | ① MySQL(mapper XML 目录见 第 2.1 节)<br>② Redis(DeviceCacheVO / ProductModelCacheVO / 集合池 / OTA offset)<br>③ [thinglinks-tds](../thinglinks-tds/README.md)(物模型超级表 schema 同步)<br>④ thinglinks-system / thinglinks-base(用户 / 字典 / 文件 / 消息) |
 | 启动入口 | [LinkServerApplication](thinglinks-link-server/src/main/java/com/mqttsnet/thinglinks/LinkServerApplication.java) |
 | 配置 | [application.yml](thinglinks-link-server/src/main/resources/application.yml) + Nacos `thinglinks-link-server.yml` / `common.yml` / `redis.yml` / `database.yml` |
 | 服务路径前缀 | `/link`(网关层 + `spring.application.path`) |
@@ -42,7 +43,7 @@
 | 子模块 | 职责 | 关键路径 |
 |---|---|---|
 | **thinglinks-link-entity** | DTO / VO / Entity / Enum / Converter ── 跨模块 / 跨服务复用的纯数据 | [src/main/java/com/mqttsnet/thinglinks](thinglinks-link-entity/src/main/java/com/mqttsnet/thinglinks/) |
-| **thinglinks-link-facade** | Feign 接口 + 三态实现(`api` / `boot-impl` / `cloud-impl`,详见 §9) | [thinglinks-link-facade/](thinglinks-link-facade/) |
+| **thinglinks-link-facade** | 对外契约 + 三态实现(`api` / `boot-impl` / `cloud-impl`,详见 第 9 节) | [thinglinks-link-facade/](thinglinks-link-facade/) |
 | **thinglinks-link-biz** ⭐ | **业务核心** ── 15 个子域 service / manager / mapper / event / cache / utils / ws | [src/main/java/com/mqttsnet/thinglinks](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/) |
 | **thinglinks-link-controller** | REST 控制器 ── 控制台 + 北向开放 + 跨租户 + 缓存运维 | [src/main/java/com/mqttsnet/thinglinks](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/) |
 | **thinglinks-link-server** | Spring Boot 启动 + Nacos / Sentinel / Seata / WebSocketConfig 装配 | [LinkServerApplication](thinglinks-link-server/src/main/java/com/mqttsnet/thinglinks/LinkServerApplication.java) |
@@ -59,6 +60,9 @@
 | [productservice/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productservice/) | 物模型服务 | ⭐⭐ |
 | [productcommand/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productcommand/) | 产品命令模板 | ⭐⭐ |
 | [producttopic/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/producttopic/) | 产品 topic 配置 | ⭐ |
+| [productversion/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/) | **产品物模型版本** ── 快照 / 差异 / 发布编排 / 设备改绑策略 / 回滚 | ⭐⭐⭐ |
+| [productversionchangelog/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversionchangelog/) | 版本变更日志 | ⭐ |
+| [productpublishrecord/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productpublishrecord/) | 产品发布记录 | ⭐ |
 | [productcommandrequest/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productcommandrequest/) | 命令请求落表 | ⭐ |
 | [productcommandresponse/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productcommandresponse/) | 命令响应落表 | ⭐ |
 | [ota/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/ota/) | OTA 包 / 任务 / 记录 / 目标 + 状态机 | ⭐⭐⭐ |
@@ -105,9 +109,11 @@
 - **产品 ↔ 物模型**:product → properties / services / commands 一对多,组合后产生 ProductModelCacheVO(给 mqs 解析 payload 用)。
 - **设备 ↔ OTA**:OTA 任务按 `productIdentification` 圈设备,通过 commandRequest 下发到设备。
 - **设备 ↔ 命令**:用户下发 → ProductCommandRequest → DeviceCommand → broker → 设备响应 → ProductCommandResponse。
-- **设备 ↔ 证书**:SSL 模式下设备由 CaCertLicense 签发,撤销时联动设备状态(详见 §7)。
+- **设备 ↔ 证书**:SSL 模式下设备由 CaCertLicense 签发,撤销时联动设备状态(详见 第 7 节)。
 
-### 2.1 13 个 mapper 命名空间(MyBatis-Plus)
+### 2.1 mapper XML 目录(MyBatis-Plus)
+
+只有需要手写 SQL 的表才有 XML;productversion / productpublishrecord / productversionchangelog 等纯注解 mapper 不在此列。
 
 | mapper_xxx 目录 | 表数 | 主表 |
 |---|---|---|
@@ -120,7 +126,7 @@
 | [mapper_productCommandRequest/](thinglinks-link-biz/src/main/resources/mapper_productCommandRequest/) | 1 | product_command_request |
 | [mapper_productCommandResponse/](thinglinks-link-biz/src/main/resources/mapper_productCommandResponse/) | 1 | product_command_response |
 | [mapper_ota/](thinglinks-link-biz/src/main/resources/mapper_ota/) | 4 | ota_upgrades / ota_upgrade_tasks / ota_upgrade_records / ota_upgrade_targets |
-| [mapper_cacert/](thinglinks-link-biz/src/main/resources/mapper_cacert/) | 2 | ca_cert_license / ca_cert_audit_log |
+| [mapper_cacert/](thinglinks-link-biz/src/main/resources/mapper_cacert/) | 1 | ca_cert_license |
 
 ---
 
@@ -140,6 +146,7 @@
 | [DeviceQrcodeService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceQrcodeService.java) | 设备二维码绑定 / 扫码激活 | [DeviceQrcodeServiceImpl](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceQrcodeServiceImpl.java) |
 | [DeviceShadowService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceShadowService.java) | 设备影子(期望值 / 实时值) | [DeviceShadowServiceImpl](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceShadowServiceImpl.java) |
 | [DeviceSyncInnerService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceSyncInnerService.java) | 设备同步 ── broker session 探活 / 与 link 设备表对账 | [DeviceSyncInnerServiceImpl](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceSyncInnerServiceImpl.java) |
+| [DeviceTimeseriesService](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/DeviceTimeseriesService.java) | 设备时序区间查询与统计(与影子同源取数,差别只在聚合:影子取窗口内最后一条,这里按 `INTERVAL` 分窗返回 avg/min/max/last) | [DeviceTimeseriesServiceImpl](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceTimeseriesServiceImpl.java) |
 
 ### 3.2 分组子域 (group/)
 
@@ -176,7 +183,7 @@ DDD 风格,4 个子包配合:
 
 ### 3.6 ⭐ DeviceActionTypeEnum 13 项(跨服务字典契约)
 
-[DeviceActionTypeEnum](../thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/enums/DeviceActionTypeEnum.java) 是跨 broker / mqs / rule 共用的**设备动作类型核心字典**,13 项语义稳定(改它要走 [mqs README §5](../thinglinks-mqs/README.md#5--action-type-完整规范设备事件统一字典) 7 处同步流程)。
+[DeviceActionTypeEnum](../thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/enums/DeviceActionTypeEnum.java) 是跨 broker / mqs / rule 共用的**设备动作类型核心字典**,13 项语义稳定(改它要走 [mqs README 第 5 节](../thinglinks-mqs/README.md#5--action-type-完整规范设备事件统一字典) 7 处同步流程)。
 
 | 枚举 | 业务含义 | affectsConnectionStatus |
 |---|---|---|
@@ -218,8 +225,45 @@ DDD 风格,4 个子包配合:
 
 | 路径 | 用途 |
 |---|---|
-| [product/event/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/) | [ProductInfoUpdatedEvent](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/ProductInfoUpdatedEvent.java) / [ProductModelUpdatedEvent](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/ProductModelUpdatedEvent.java) |
-| handler / listener / publisher / source | 同 §3.4 模式 |
+| [product/event/](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/) | [ProductModelChangedEvent](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/ProductModelChangedEvent.java)(物模型结构变了)/ [ProductCacheEvictEvent](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/ProductCacheEvictEvent.java)(要清缓存) |
+| handler / listener / publisher / source | 同 第 3.4 节 模式;两个 handler 分别是 [ProductInfoUpdatedCacheHandler](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/handler/ProductInfoUpdatedCacheHandler.java) 与 [ProductModelUpdatedCacheHandler](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/product/event/handler/ProductModelUpdatedCacheHandler.java) |
+
+### 4.4 产品版本发布
+
+物模型不是就地改的:每次改动落成一个**版本快照**,设备按 `bound_product_version_no` 各自绑定版本,
+时序超表名带版本号 —— 所以同一产品的新旧版本可以并存,老设备继续写老表。
+
+| 组件 | 作用 |
+|---|---|
+| [ProductSnapshotMaintainer](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/draft/ProductSnapshotMaintainer.java) | 维护草稿快照(product + property + service + command 的整体镜像) |
+| [ProductSnapshotDiffCalculator](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/diff/ProductSnapshotDiffCalculator.java) / [EntityFieldDiffer](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/diff/EntityFieldDiffer.java) | 版本间差异,给变更日志与 DDL diff 用 |
+| [ProductVersionPublishOrchestrator](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/orchestrator/ProductVersionPublishOrchestrator.java) ⭐ | **publish / rollback / purge 三种动作统一收口**:schema sync 编排 → 设备改绑路由 → 记录回写 → retry 兜底。事件入口与定时兜底 job 共享同一份逻辑 |
+| [TdSchemaInspector](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/util/TdSchemaInspector.java) | 反查时序库现有表结构算 diff(按 TDengine 类型名查字节数算 rowBytes —— tds 的 `describe` 必须回填 TD 类型名,见 [tds README](../thinglinks-tds/README.md)) |
+| [ProductTdsNamer](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/util/ProductTdsNamer.java) | 超表 / 子表命名 |
+| [ProductVersionSchemaSyncListener](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/event/listener/ProductVersionSchemaSyncListener.java) | 监听发布 / 回滚 / 清理事件,驱动编排器 |
+
+**三种发布策略**([DeviceRebindStrategy](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/strategy/DeviceRebindStrategy.java)):
+
+| 策略 | 设备改绑 | 激活指针 |
+|---|---|---|
+| [FullDeviceRebindStrategy](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/strategy/FullDeviceRebindStrategy.java) 全量 | 该产品全部设备改到新版本(走 [DeviceRebindStreamer](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/strategy/DeviceRebindStreamer.java) 流式分批) | 切 |
+| [CanaryDeviceRebindStrategy](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/strategy/CanaryDeviceRebindStrategy.java) 灰度 | 只改灰度名单里的设备 | 切 |
+| [ShadowDeviceRebindStrategy](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/productversion/publish/strategy/ShadowDeviceRebindStrategy.java) 影子 | **不改绑任何设备** | **不切** |
+
+⚠️ **影子发布的边界**:三种策略都会按快照**预建超表**,影子版本也照建。但影子既不改绑设备也不切激活指针,
+设备上报仍按各自绑定版本写表 —— **影子表发布后是空表,这是预期行为**。真正启用靠外部把设备的
+`bound_product_version_no` 改到影子版本,不是靠发布时自动写影子表。
+
+其中一条自动切换通路是 OTA:[OtaModelVersionSwitcher](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/ota/service/support/OtaModelVersionSwitcher.java)
+在「升级成功」与「设备上报固件/软件版本」两个口径下,按升级包上配置的 `productVersionNo` 把设备逐台迁到目标版本
+—— 灰度跟着固件版本走,而不是随机哈希。切换**幂等 + fail-soft**:目标版本非法或已清理只记日志,绝不中断 OTA 上报与记录落库;
+升级包没配目标版本就直接跳过。
+
+**幂等性是 retry 兜底的前提**:`CREATE STABLE IF NOT EXISTS` 重复建表无副作用;设备改绑 SET 到同一目标值幂等;
+`markSuccess` / `markFailed` 是单行 update。
+
+> 版本查询接口 `findByProductIdentificationAndVersionNo` **不过滤状态**,能查出草稿版本。
+> 处理不可信入参时要自己挡掉 DRAFT;但影子 / 回滚 / 归档这几条路径必须放行。
 
 ---
 
@@ -358,7 +402,6 @@ DeviceCommandService(校验设备 + 物模型 + 序列化 payload)
 |---|---|---|
 | [DeviceCacheVO](thinglinks-link-entity/src/main/java/com/mqttsnet/thinglinks/cache/vo/device/DeviceCacheVO.java) ⭐ | `getDeviceCacheVO(idOrClientId)` / `deleteDeviceCacheVO(...)` | 设备元数据快照(被 mqs `DeviceCacheEnricher` 高频读) |
 | [ProductModelCacheVO](thinglinks-link-entity/src/main/java/com/mqttsnet/thinglinks/cache/vo/product/ProductModelCacheVO.java) ⭐ | `getProductModelCacheVO(productIdentification)` / `delete...` | 物模型快照(被 mqs `DevicePayloadDecodeStage` 高频读) |
-| `SuperTableDescribeVO[]` | `getProductModelSuperTableCacheVO(...)` / `set...` | TDS 超级表 schema 缓存 |
 | Sorted Set 设备数据池 | `setDeviceDataCollectionPoolCacheVO` / `get...` / `delete...` | 设备数据时序临时池(用于聚合) |
 | Sorted Set 设备动作池 | `setDeviceActionCacheVO` / `get...` / `delete...` | 设备动作临时池([DeviceActionCacheVO](thinglinks-link-entity/src/main/java/com/mqttsnet/thinglinks/cache/vo/device/DeviceActionCacheVO.java)) |
 | 上下行计数器 | `incrementUpLinkCounter()` / `incrementDownLinkCounter()` | 按"日 + 分"Hash 计数(给仪表板) |
@@ -390,23 +433,25 @@ DeviceCommandService(校验设备 + 物模型 + 序列化 payload)
 |---|---|---|
 | [thinglinks-link-api](thinglinks-link-facade/thinglinks-link-api/) | **Facade 接口定义** ── 服务消费方 / 实现方都依赖此 | 必须 |
 | [thinglinks-link-boot-impl](thinglinks-link-facade/thinglinks-link-boot-impl/) | 单体 / 进程内调用实现 ── 直接 `@Autowired` 本地 Service | 单体启动 |
-| [thinglinks-link-cloud-impl](thinglinks-link-facade/thinglinks-link-cloud-impl/) | 微服务 Feign 远程调用实现 + Hystrix Fallback | 微服务部署 |
+| [thinglinks-link-cloud-impl](thinglinks-link-facade/thinglinks-link-cloud-impl/) | 微服务远程调用实现 ── Spring HTTP Interface(`@HttpExchange`)+ 降级类,统一在 [LinkServerHttpServiceConfiguration](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/http/LinkServerHttpServiceConfiguration.java) 注册 | 微服务部署 |
 
 **核心设计**:Facade 接口在 `api` 模块定义,boot-impl / cloud-impl 各自提供实现 ── 消费方代码不变,部署形态切换无感知。
 
-### 9.2 Facade 接口分类(8 个)
+### 9.2 Facade 接口分类
 
 按访问语义分三类:
 
-| 类别 | Facade | 路径(cloud-impl FeignClient path) | 用途 |
+| 类别 | Facade | 路径(cloud-impl `@HttpExchange` path) | 用途 |
 |---|---|---|---|
-| **设备本体** | [DeviceFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceFacade.java) | `/device` | 内部设备查询(boot-impl: [DeviceFacadeImpl](thinglinks-link-facade/thinglinks-link-boot-impl/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceFacadeImpl.java) / cloud-impl Feign: [DeviceApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/device/DeviceApi.java))|
+| **设备本体** | [DeviceFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceFacade.java) | `/device` | 内部设备查询(boot-impl: [DeviceFacadeImpl](thinglinks-link-facade/thinglinks-link-boot-impl/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceFacadeImpl.java) / cloud-impl: [DeviceApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/device/DeviceApi.java))|
 | **设备命令** | [DeviceCommandFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceCommandFacade.java) | `/device/command` | 命令查询 / 回写(cloud: [DeviceCommandApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/device/DeviceCommandApi.java)) |
 | **inner 内部** | [DeviceOpenInnerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceOpenInnerFacade.java) ⭐ | `/inner/deviceOpen` | 给 mqs / broker / rule 调用的设备内部接口(cloud: [DeviceOpenInnerApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/inner/DeviceOpenInnerApi.java)) |
 | **inner 内部** | [ProductOpenInnerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/ProductOpenInnerFacade.java) | `/inner/productOpen` | 产品 / 物模型查询(cloud: [ProductOpenInnerApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/inner/ProductOpenInnerApi.java)) |
 | **inner 内部** | [ProductTopicOpenInnerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/ProductTopicOpenInnerFacade.java) | `/inner/productTopicOpen` | Topic 配置查询(cloud: [ProductTopicOpenInnerApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/inner/ProductTopicOpenInnerApi.java)) |
 | **inner 内部** | [OtaOpenInnerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/OtaOpenInnerFacade.java) | `/inner/otaOpen` | OTA 上报 / 拉包 / 命令响应(cloud: [OtaOpenInnerApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/inner/OtaOpenInnerApi.java),mqs OTA 系列 service 调用) |
 | **anyTenant 跨租户** | [DeviceOpenAnyTenantFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceOpenAnyTenantFacade.java) | `/anyTenant/deviceOpen` | 跨租户设备查询(cloud: [DeviceOpenAnyTenantApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/anytenant/DeviceOpenAnyTenantApi.java)) |
+| **MCP 只读** | [DeviceMcpFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceMcpFacade.java) | `/inner/mcp/device` | 给 ai 服务的设备只读视图(cloud: [DeviceMcpApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/mcp/DeviceMcpApi.java)) |
+| **MCP 只读** | [ProductMcpFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/ProductMcpFacade.java) | `/inner/mcp/product` | 给 ai 服务的产品 / 物模型只读视图(cloud: [ProductMcpApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/mcp/ProductMcpApi.java)) |
 | **定时任务** | [LinkJobHandlerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/LinkJobHandlerFacade.java) | `/job/linkHandler` | xxl-job 调用入口(OTA offset / 设备探活)(cloud: [LinkJobHandlerApi](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/job/LinkJobHandlerApi.java)) |
 
 ### 9.3 三类前缀语义
@@ -414,7 +459,7 @@ DeviceCommandService(校验设备 + 物模型 + 序列化 payload)
 | 前缀 | 控制器目录 | 语义 |
 |---|---|---|
 | (业务前缀) | [device/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/device/controller/) / [product*/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/product/controller/) / [ota/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/ota/controller/) / [cacert/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/cacert/controller/) | 控制台用户态接口(走 oauth 鉴权) |
-| `/inner/...` | [inner/controller/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/) | **服务间内部 RPC** ── Feign / Nacos 直连;经网关命中 `/inner/**` 会被拒绝;租户上下文按需透传 |
+| `/inner/...` | [inner/controller/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/) | **服务间内部 RPC** ── HTTP Interface 客户端经 Nacos 负载直连;经网关命中 `/inner/**` 会被拒绝;租户上下文按需透传 |
 | `/anyTenant/...` | [anytenant/controller/](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/anytenant/controller/) | **跨租户调用** ── 显式带 tenantId 参数访问其他租户数据,运维 / 平台级 |
 
 ### 9.4 inner controllers 一览
@@ -427,6 +472,7 @@ DeviceCommandService(校验设备 + 物模型 + 序列化 payload)
 | [ProductTopicOpenInnerController](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/ProductTopicOpenInnerController.java) | Topic 配置查询 |
 | [OtaOpenInnerController](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/OtaOpenInnerController.java) | OTA 上报 / 拉包 / 命令响应 |
 | [CacheInnerController](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/CacheInnerController.java) | 缓存运维(刷新 / 清除) |
+| [DeviceMcpInnerController](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/DeviceMcpInnerController.java) / [ProductMcpInnerController](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/ProductMcpInnerController.java) | MCP 只读接口,给 [thinglinks-ai](../thinglinks-ai/README.md) 用 |
 
 ---
 
@@ -458,11 +504,11 @@ mqs 是 link 的**最重要的消费方**:
 | mqs 类 | 调用 link | 用途 |
 |---|---|---|
 | `DeviceCacheEnricher` | [LinkCacheDataHelper#getDeviceCacheVO](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/cache/helper/LinkCacheDataHelper.java) | 每条设备事件查 DeviceCacheVO |
-| `DevicePayloadDecodeStage` | LinkCacheDataHelper#getProductModelCacheVO | 物模型解析 |
-| `DeviceLifecycleStage` | [DeviceOpenInnerFacade#updateDeviceConnectionStatusByEvent](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceOpenInnerFacade.java) ⭐ | 设备状态 CAS 单调写(详见 §11) |
-| `DeviceActionPersistStage` | DeviceOpenInnerFacade#saveDeviceAction | 设备动作审计落 `device_action` |
-| `BridgeIngressRocketmqConsumerHandler` | DeviceOpenInnerFacade#saveDeviceAction | 桥接入站设备动作落表 |
-| `MqttEventOtaReportService` 等 4 个 | [OtaOpenInnerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/OtaOpenInnerFacade.java) `otaReport*` / `otaPull*` / `saveOtaUpgradeRecord*` | OTA 上报 / 拉包 / 命令响应回 link |
+| `DevicePublishProcessor` / `DeviceDataProcessingServiceImpl` | LinkCacheDataHelper#getProductModelCacheVO | 物模型解析 |
+| `DeviceConnectStatusSyncHook` / `DevicePingProcessor` | [DeviceOpenInnerFacade#updateDeviceConnectionStatusByEvent](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceOpenInnerFacade.java) ⭐ | 设备状态 CAS 单调写(详见 第 11 节) |
+| `DeviceEventDispatcher`(统一落库) | DeviceOpenInnerFacade#saveDeviceAction | 设备动作审计落 `device_action`(排除高频 PING) |
+| `BridgeIngressKafkaConsumer` | DeviceOpenInnerFacade#saveDeviceAction | 桥接入站设备动作落表 |
+| `EventOtaReportService` / `EventOtaPullService` / `EventOtaReadResponseService` / `EventOtaCommandResponseService` | [OtaOpenInnerFacade](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/OtaOpenInnerFacade.java) `otaReport*` / `otaPull*` / `saveOtaUpgradeRecord*` | OTA 上报 / 拉包 / 命令响应回 link |
 
 ### 10.3 rule → link
 
@@ -504,8 +550,8 @@ UPDATE device
 
 | 角色 | 行为 |
 |---|---|
-| mqs `DeviceLifecycleStage` | 拿到 actionType + 上游事件 hlc,通过 Facade 调入 |
-| Facade(cloud-impl Feign)| [DeviceOpenInnerApi#updateDeviceConnectionStatusByEvent](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/inner/DeviceOpenInnerApi.java) (HTTP PUT `/inner/deviceOpen/updateDeviceConnectionStatusByEvent/{clientId}`) |
+| mqs `DeviceConnectStatusSyncHook`(生命周期)/ `DevicePingProcessor`(心跳) | 拿到 actionType + 上游事件 hlc,通过 Facade 调入 |
+| Facade(cloud-impl)| [DeviceOpenInnerApi#updateDeviceConnectionStatusByEvent](thinglinks-link-facade/thinglinks-link-cloud-impl/src/main/java/com/mqttsnet/thinglinks/link/api/inner/DeviceOpenInnerApi.java) (HTTP PUT `/inner/deviceOpen/updateDeviceConnectionStatusByEvent/{clientId}`) |
 | Controller | [DeviceOpenInnerController#updateDeviceConnectionStatusByEvent](thinglinks-link-controller/src/main/java/com/mqttsnet/thinglinks/inner/controller/DeviceOpenInnerController.java) |
 | Service CAS | [DeviceServiceImpl L812](thinglinks-link-biz/src/main/java/com/mqttsnet/thinglinks/device/service/impl/DeviceServiceImpl.java) |
 | 旧方法(无 HLC)| Facade [#updateDeviceConnectionStatus(clientId, status)](thinglinks-link-facade/thinglinks-link-api/src/main/java/com/mqttsnet/thinglinks/link/facade/DeviceOpenInnerFacade.java) ── **无条件覆盖**,仅控制台 / xxl-job / 老监听器用 |
@@ -517,7 +563,7 @@ UPDATE device
 [Device.updateByEvent] CAS rejected (stale event) clientId=...→ 老事件被拒
 ```
 
-mqs 端配套日志关键字见 [mqs README §8](../thinglinks-mqs/README.md#8-设备状态-hlc-单调写--eventutc-物理时间) / `[bus.lifecycle]`。
+mqs 端配套日志关键字见 [mqs README 第 8 节](../thinglinks-mqs/README.md#8-设备状态-hlc-单调写--eventutc-物理时间) / `[bus.lifecycle]`。
 
 ### 11.5 网关联动
 
@@ -532,7 +578,7 @@ CAS 命中后,如果设备节点类型 = GATEWAY 且新状态 = OFFLINE,**联动
 | 现象 | 排查路径 |
 |---|---|
 | mqs 报"设备不存在" / 物模型解析失败 | ① 控制台查设备是否存在 → ② curl `CacheInnerController` 清缓存 → ③ 检查 `LinkCacheDataHelper#getDeviceCacheVO` 日志看是否回查 DB 失败 |
-| 设备状态总是 OFFLINE | 看 link 日志 `[Device.updateByEvent] CAS rejected` ── 上游 hlc 比 DB 老;或 mqs `DeviceLifecycleStage` 未投递 |
+| 设备状态总是 OFFLINE | 看 link 日志 `[Device.updateByEvent] CAS rejected` ── 上游 hlc 比 DB 老;或 mqs 侧根本没投递生命周期事件 |
 | 字典回显错乱 | `LINK_DEVICE_ACTION_TYPE` 字典对齐 [DeviceActionTypeEnum](../thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/enums/DeviceActionTypeEnum.java) |
 
 ### 12.2 OTA 卡住
@@ -547,7 +593,7 @@ CAS 命中后,如果设备节点类型 = GATEWAY 且新状态 = OFFLINE,**联动
 
 | 现象 | 排查路径 |
 |---|---|
-| Command 一直 SENT,无回执 | ① 设备订阅 topic 是否正确 → ② mqs `MqttEventCommandResponseService` 日志 → ③ broker plugin DISPATCH_ERROR 计数(Redis stats) |
+| Command 一直 SENT,无回执 | ① 设备订阅 topic 是否正确 → ② mqs `CommandResponseHandler` / `EventCommandService` 日志 → ③ broker 侧 DISPATCH_ERROR(mqs `DistributionResultStage` 计数) |
 | 命令请求落表但 broker 没投出 | DeviceCommandService → broker 链路;查 broker `MqttBrokerService` 日志 |
 
 ### 12.4 证书签发 / 撤销
@@ -571,9 +617,9 @@ CAS 命中后,如果设备节点类型 = GATEWAY 且新状态 = OFFLINE,**联动
 
 | 改这里 | 必须同步改 |
 |---|---|
-| `DeviceActionTypeEnum` 新增 / 删除 | [mqs README §5.5 7 处流程](../thinglinks-mqs/README.md#55-新增-action-type-流程开发约定) + 字典 SQL + 本 README §3.6 |
+| `DeviceActionTypeEnum` 新增 / 删除 | [mqs README 第 5.5 节 7 处流程](../thinglinks-mqs/README.md#55-新增-action-type-流程开发约定) + 字典 SQL + 本 README 第 3.6 节 |
 | 任何 entity / 表结构 | `docs/db/thinglinks_base.sql`(参考用户记忆 schema-sync 规则) |
-| Facade 接口签名 | api + boot-impl + cloud-impl(Feign + Fallback)三处 |
+| Facade 接口签名 | api + boot-impl + cloud-impl(`@HttpExchange` 接口 + 降级类 + `LinkServerHttpServiceConfiguration` 注册)三处 |
 | DeviceCacheVO / ProductModelCacheVO 字段 | mqs Enricher / Stage 同步;清 Redis 旧数据 |
 | OTA 状态机 / 枚举 | 状态机 config + action + condition 三处 |
 
@@ -598,4 +644,4 @@ CAS 命中后,如果设备节点类型 = GATEWAY 且新状态 = OFFLINE,**联动
 
 ---
 
-> **最后维护**:2026-05-18 ── 改 README 与改代码同步,过期文档比没文档更糟糕。
+> 改 README 与改代码同步 —— 过期文档比没文档更糟糕。

@@ -9,8 +9,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.mqttsnet.basic.utils.ArgumentAssert;
-import jakarta.websocket.CloseReason;
-import jakarta.websocket.Session;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
 
 /**
  * WS 设备会话表(按 clientId 聚合该设备的所有本地 ws session)。
@@ -18,8 +19,8 @@ import jakarta.websocket.Session;
  * <p>broker 微服务作为协议接入层持有 ws session;mqs 微服务不持有 socket / session,
  * 纯消费 Kafka 做业务处理(DeviceAction 持久化、物模型解析、桥接旁路)。
  *
- * <p>直接持有 {@link Session} 列表:下行命令 {@link #notify} 遍历发送、心跳超时 {@link #closeAllSessions}
- * 主动关连接(close 后 jakarta.websocket 自动回调 @OnClose,触发 endpoint 清理 + Kafka 投 disconnect 事件)。
+ * <p>直接持有 {@link WebSocketSession} 列表:下行命令 {@link #notify} 遍历发送、心跳超时 {@link #closeAllSessions}
+ * 主动关连接(close 后 Spring 自动回调 afterConnectionClosed,触发 handler 清理 + Kafka 投 disconnect 事件)。
  * 同一 clientId 多次连接时(如设备重连未 close 旧链接),sessions 内可能多个;close 时全关。
  *
  * @author mqttsnet
@@ -45,7 +46,7 @@ public class WebSocketSubject {
      * 本 subject 持有的所有 ws session(集群部署下需主动 close socket 触发 @OnClose)。
      * <p>用 {@link CopyOnWriteArrayList} 因为读多写少(写=connect/close,读=发送/close all)。
      */
-    private final List<Session> sessions = new CopyOnWriteArrayList<>();
+    private final List<WebSocketSession> sessions = new CopyOnWriteArrayList<>();
 
     private WebSocketSubject(String principal) {
         this.principal = principal;
@@ -76,7 +77,7 @@ public class WebSocketSubject {
     /**
      * 注册 session ── @OnOpen 时调用。
      */
-    public void registerSession(Session session) {
+    public void registerSession(WebSocketSession session) {
         if (session == null) {
             return;
         }
@@ -86,7 +87,7 @@ public class WebSocketSubject {
     /**
      * 注销 session ── @OnClose 时调用。
      */
-    public void unregisterSession(Session session) {
+    public void unregisterSession(WebSocketSession session) {
         if (session == null) {
             return;
         }
@@ -95,11 +96,11 @@ public class WebSocketSubject {
 
     /**
      * 主动关闭所有 session ── 心跳超时 checker 调用。
-     * <p>session.close() 会触发 jakarta.websocket 容器调用 endpoint 的 @OnClose,
+     * <p>session.close() 会触发 Spring 调用 handler 的 afterConnectionClosed,
      * 后者再清除 Redis session 信息 + 投 Kafka disconnect 事件,链路自洽。
      */
-    public void closeAllSessions(CloseReason reason) {
-        for (Session s : sessions) {
+    public void closeAllSessions(CloseStatus reason) {
+        for (WebSocketSession s : sessions) {
             try {
                 if (s != null && s.isOpen()) {
                     s.close(reason);
@@ -121,7 +122,7 @@ public class WebSocketSubject {
     /**
      * 当前持有的所有 session(只读视图)── 供在线续期 / 诊断遍历。
      */
-    public List<Session> getSessions() {
+    public List<WebSocketSession> getSessions() {
         return Collections.unmodifiableList(sessions);
     }
 
@@ -135,12 +136,15 @@ public class WebSocketSubject {
             return;
         }
         String text = String.valueOf(rawData);
-        for (Session s : sessions) {
+        for (WebSocketSession s : sessions) {
             if (s == null || !s.isOpen()) {
                 continue;
             }
             try {
-                s.getBasicRemote().sendText(text);
+                // WebSocketSession 并非线程安全，同一连接的并发发送需串行化
+                synchronized (s) {
+                    s.sendMessage(new TextMessage(text));
+                }
             } catch (IOException e) {
                 throw new RuntimeException("ws 发送消息失败", e);
             }

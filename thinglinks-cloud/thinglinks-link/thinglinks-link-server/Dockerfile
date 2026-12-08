@@ -1,5 +1,5 @@
 # 使用 Java 运行环境
-FROM registry.cn-hangzhou.aliyuncs.com/mqttsnet-community/openjdk:17-jdk
+FROM registry.cn-hangzhou.aliyuncs.com/mqttsnet-community/eclipse-temurin:25-jdk
 
 # 维护者信息
 LABEL maintainer="mqttsnet"
@@ -9,11 +9,15 @@ ENV TZ=Asia/Shanghai
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # 环境配置（可根据实际情况调整）
+# JVM_COMPACT_HEADERS：紧凑对象头（JEP 519，JDK 25 起为 product 特性，默认关闭）。
+# 对象头 12/16B 压到 8B，小对象密集的堆典型省 10-20%。
+# 置空即可关闭，无需重新构建镜像；启停前后均以压测数据为准。
 ENV JVM_XMS=4g \
     JVM_XMX=8g \
     JVM_MAX_METASPACE=1g \
     JVM_RESERVED_CODE_CACHE=512m \
     JVM_INITIAL_CODE_CACHE=256m \
+    JVM_COMPACT_HEADERS="-XX:+UseCompactObjectHeaders" \
     SPRING_PROFILES_ACTIVE=prod
 
 
@@ -33,6 +37,7 @@ HEALTHCHECK --interval=30s --timeout=30s --retries=3 \
 # 启动 Java 应用
 ENTRYPOINT ["sh", "-c", "exec java \
   --add-opens=java.base/java.lang=ALL-UNNAMED \
+  --enable-native-access=ALL-UNNAMED \
   -Xms${JVM_XMS} \
   -Xmx${JVM_XMX} \
   -XX:MaxMetaspaceSize=${JVM_MAX_METASPACE} \
@@ -40,6 +45,7 @@ ENTRYPOINT ["sh", "-c", "exec java \
   -XX:InitialCodeCacheSize=${JVM_INITIAL_CODE_CACHE} \
   -XX:+UnlockExperimentalVMOptions \
   -XX:+UseZGC \
+  ${JVM_COMPACT_HEADERS} \
   -XX:+UnlockDiagnosticVMOptions \
   -XX:-ZProactive \
   -XX:+HeapDumpOnOutOfMemoryError \

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * 产品版本事件发布器。
  *
  * <p>当前使用 Spring {@link ApplicationEventPublisher},事务提交后由
- * @TransactionalEventListener 异步消费,后续替换 RocketMQ 时
+ * @TransactionalEventListener 异步消费，后续替换为 Kafka 时
  * 切换发布器实现即可,事件 source 保持不变。</p>
  *
  * @author mqttsnet

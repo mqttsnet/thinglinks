@@ -15,6 +15,12 @@
     <description>Broker服务-控制器模块</description>
 
     <dependencies>
+        <!-- ws 端点解析路径变量与握手鉴权 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-broker-biz</artifactId>

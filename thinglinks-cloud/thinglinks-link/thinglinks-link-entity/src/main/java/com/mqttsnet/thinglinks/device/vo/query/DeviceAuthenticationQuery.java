@@ -10,7 +10,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
-import org.checkerframework.common.value.qual.IntRange;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -68,7 +67,6 @@ public class DeviceAuthenticationQuery implements Serializable {
      */
     @Schema(description = "认证方式0-用户名密码，1-ssl证书")
     @NotNull(message = "请填写认证方式0-用户名密码，1-ssl证书")
-    @IntRange(from = 0, to = 2)
     private Integer authMode;
 
 

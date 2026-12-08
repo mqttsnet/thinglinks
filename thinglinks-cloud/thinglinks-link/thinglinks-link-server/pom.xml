@@ -20,6 +20,16 @@
             <artifactId>thinglinks-link-controller</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!-- ws 握手鉴权与集群路由：本模块装配 Stream 消费者与注册项续期 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-websocket-ext</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-oauth-api</artifactId>
@@ -33,6 +43,11 @@
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-common-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
             <version>${revision}</version>
         </dependency>
         <dependency>

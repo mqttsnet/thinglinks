@@ -5,6 +5,7 @@ import java.util.Optional;
 import com.mqttsnet.basic.cache.repository.CachePlusOps;
 import com.mqttsnet.basic.cache.utils.CachePlusUtil;
 import com.mqttsnet.basic.model.cache.CacheKey;
+import com.mqttsnet.thinglinks.broker.ws.session.WsTenantResolver;
 import com.mqttsnet.thinglinks.common.cache.broker.ws.WsDeviceSessionCacheKeyBuilder;
 import com.mqttsnet.thinglinks.common.cache.broker.ws.WsDeviceSessionInfo;
 import lombok.RequiredArgsConstructor;
@@ -17,10 +18,10 @@ import org.springframework.stereotype.Component;
  * <p>把设备整条会话的渠道信息({@link WsDeviceSessionInfo})以 JSON 存 Redis,供<b>多节点共享读取</b>:
  * 任一 broker / 业务节点都能据此判断设备是否在线、走什么渠道。
  *
- * <h3>key 的租户 ── 用传入的真实租户</h3>
- * 写(@OnOpen,租户来自连接路径段 = 当前登录租户)与读(下行在线校验,租户来自请求上下文 = 当前登录租户)
- * 都用<b>明确传入的租户</b>(同租户操作下两端一致)。<b>不从 clientId 的 {@code @} 后缀猜租户</b> ──
- * 有些设备 clientId 不遵守该规则,且跨租户可能撞 key。<b>不参与下行路由</b>(下行走 RocketMQ 广播)。
+ * <h3>key 的租户</h3>
+ * 写入侧(接入端点)与读取侧(下行在线校验)必须落在同一租户上,统一由
+ * {@link WsTenantResolver} 解析:连接路径段优先,缺失时退到 {@code clientId} 的 {@code @} 后缀
+ * ── 后者正是 link 认证接口的取值口径,两端因此天然对齐。
  *
  * <h3>故障容忍</h3>
  * Redis 读写失败仅 warn 不抛 ── session 信息是软状态,90s TTL 自然兜底,不应阻塞设备接入 / 心跳路径。
@@ -47,7 +48,7 @@ public class WsDeviceSessionRegistry {
             return;
         }
         try {
-            CacheKey key = WsDeviceSessionCacheKeyBuilder.build(parseTenantIdLong(info.getTenantId()), info.getClientId());
+            CacheKey key = WsDeviceSessionCacheKeyBuilder.build(WsTenantResolver.toLong(info.getTenantId()), info.getClientId());
             cachePlusOps.set(key, info);
             if (log.isDebugEnabled()) {
                 log.debug("[ws-session] save tenantId={} clientId={}", info.getTenantId(), info.getClientId());
@@ -83,7 +84,7 @@ public class WsDeviceSessionRegistry {
     }
 
     /**
-     * 设备 ws @OnClose / 心跳超时时清除 session 信息。
+     * 无条件清除 session 信息 ── 仅用于确定要让该设备整体下线的场景。
      */
     public void remove(Long tenantId, String clientId) {
         try {
@@ -97,16 +98,27 @@ public class WsDeviceSessionRegistry {
     }
 
     /**
-     * 把字符串 tenantId 转 Long;非法 → hashCode 兜底(保持 key 一致性),空 → 0L。
+     * 关闭回调专用 ── 只在 Redis 里那条记录确实属于<b>本次关闭的这条连接</b>时才删。
+     *
+     * <p>设备重连时新连接常常先建、旧连接后关。旧连接若无条件删 key,会把新连接刚写进去的
+     * session 信息一起抹掉,设备明明在线却要等下一轮心跳续期(最长 30s)才自愈,
+     * 这段时间所有下行都会被在线校验挡成"设备不在线"。按 {@code channelId} 认领后,
+     * 旧连接只会删掉自己那条,已被新连接覆盖的记录原样保留。
+     *
+     * @param tenantId  租户 ID
+     * @param clientId  客户端 ID
+     * @param channelId 本次关闭的 ws session id
      */
-    private Long parseTenantIdLong(String tenantId) {
-        if (tenantId == null || tenantId.isBlank()) {
-            return 0L;
+    public void removeIfChannel(Long tenantId, String clientId, String channelId) {
+        Optional<WsDeviceSessionInfo> current = get(tenantId, clientId);
+        if (current.isEmpty()) {
+            return;
         }
-        try {
-            return Long.parseLong(tenantId);
-        } catch (NumberFormatException e) {
-            return (long) tenantId.hashCode();
+        if (channelId != null && !channelId.equals(current.get().getChannelId())) {
+            log.info("[ws-session] skip remove, session already taken over clientId={} closing={} current={}",
+                clientId, channelId, current.get().getChannelId());
+            return;
         }
+        remove(tenantId, clientId);
     }
 }

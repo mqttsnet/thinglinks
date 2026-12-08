@@ -1,15 +1,13 @@
 package com.mqttsnet.thinglinks.link.api.device;
 
 import com.mqttsnet.basic.base.R;
-import com.mqttsnet.basic.constant.Constants;
 import com.mqttsnet.thinglinks.device.entity.DeviceCommand;
 import com.mqttsnet.thinglinks.device.vo.save.DeviceCommandSaveVO;
-import com.mqttsnet.thinglinks.link.api.device.hystrix.DeviceCommandApiFallback;
 import com.mqttsnet.thinglinks.protocol.vo.param.DeviceCommandWrapperParam;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.HttpExchange;
+import org.springframework.web.service.annotation.PostExchange;
 import org.springframework.web.bind.annotation.RequestBody;
 
 /**
@@ -31,8 +29,7 @@ import org.springframework.web.bind.annotation.RequestBody;
  * @email 13733918655@163.com
  * @date 2023-11-12 03:20
  */
-@FeignClient(name = "${" + Constants.PROJECT_PREFIX + ".feign.tenant-server:thinglinks-link-server}",
-        fallback = DeviceCommandApiFallback.class, path = "/deviceCommand")
+@HttpExchange("/deviceCommand")
 public interface DeviceCommandApi {
 
 
@@ -43,7 +40,7 @@ public interface DeviceCommandApi {
      * @return The saved device command data.
      */
     @Operation(summary = "Create Device Command", description = "Saves a new device command to the database.")
-    @PostMapping("/save")
+    @PostExchange("/save")
     R<DeviceCommand> saveDeviceCommand(@RequestBody DeviceCommandSaveVO deviceCommandSaveVO);
 
 
@@ -54,7 +51,7 @@ public interface DeviceCommandApi {
      * @return The result of the command execution.
      */
     @Operation(summary = "Issue commands to devices", description = "Issues a list of commands to devices, handling both serial and parallel execution.")
-    @PostMapping("/issueCommands")
+    @PostExchange("/issueCommands")
     R<?> issueCommands(@RequestBody @Valid DeviceCommandWrapperParam commandWrapper);
 
 }

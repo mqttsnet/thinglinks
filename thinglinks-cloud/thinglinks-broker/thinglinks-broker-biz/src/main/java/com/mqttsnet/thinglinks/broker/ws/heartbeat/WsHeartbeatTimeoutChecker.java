@@ -2,14 +2,14 @@ package com.mqttsnet.thinglinks.broker.ws.heartbeat;
 
 import com.mqttsnet.thinglinks.broker.common.session.WsDeviceSessionRegistry;
 import com.mqttsnet.thinglinks.broker.ws.session.WebSocketSubject;
+import com.mqttsnet.thinglinks.broker.ws.session.WsCloseReason;
 import com.mqttsnet.thinglinks.common.cache.broker.ws.WsDeviceSessionInfo;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import jakarta.websocket.CloseReason;
-import jakarta.websocket.Session;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.WebSocketSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit;
  * 周期(默认 30s)扫本地所有 ws session:
  * <ul>
  *   <li><b>超时关闭</b>:{@code now - lastActiveTime > timeoutMs} 即视为掉线,关闭其 socket
- *       (close 后由 jakarta.websocket 回调 @OnClose 统一清理:删 Redis session 信息 + 投 disconnect)</li>
+ *       (close 后由 Spring 回调 afterConnectionClosed 统一清理:删 Redis session 信息 + 投 disconnect)</li>
  *   <li><b>在线续期</b>:未超时的会话把 {@code WsDeviceSessionInfo} 重写进 Redis(刷 90s TTL + 自愈缺失),
  *       使"本地持有 session ⟺ Redis 有 session 信息"始终成立,不依赖设备是否发上行 ── 这样连着但不发
  *       报文的设备也能被下行(在线校验)正确判定为在线</li>
@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
  * 仅本节点扫本节点的 session,不是分布式调度任务。多节点 broker 各自跑各自的 checker,无重复。
  *
  * <h3>与 WsDeviceSessionRegistry 关系</h3>
- * checker 关 socket 后,session 的 @OnClose 回调会调 {@code WsDeviceSessionRegistry.remove}
+ * checker 关 socket 后,session 的 afterConnectionClosed 回调会调 {@code WsDeviceSessionRegistry.remove}
  * 自动清除 Redis session 信息(已在 endpoint 实现)。
  *
  * @author mqttsnet
@@ -46,18 +46,7 @@ import java.util.concurrent.TimeUnit;
 public class WsHeartbeatTimeoutChecker {
 
     private final WsDeviceSessionRegistry wsDeviceSessionRegistry;
-
-    /**
-     * 心跳超时阈值(ms),默认 90s ── 设备 30s 一次 PING,3 次失败容忍度
-     */
-    @Value("${thinglinks.ws.heartbeat.timeout-ms:90000}")
-    private long timeoutMs;
-
-    /**
-     * 扫描周期(ms),默认 30s
-     */
-    @Value("${thinglinks.ws.heartbeat.check-interval-ms:30000}")
-    private long checkIntervalMs;
+    private final WsHeartbeatProperties heartbeatProperties;
 
     private ScheduledExecutorService scheduler;
 
@@ -68,8 +57,11 @@ public class WsHeartbeatTimeoutChecker {
             t.setDaemon(true);
             return t;
         });
+        // 周期一经排定不可更改,只在这里读一次;超时阈值每轮扫描重新读,支持 Nacos 热调
+        long checkIntervalMs = heartbeatProperties.getCheckIntervalMs();
         scheduler.scheduleAtFixedRate(this::checkOnce, checkIntervalMs, checkIntervalMs, TimeUnit.MILLISECONDS);
-        log.info("[ws-hb-checker] started timeoutMs={} intervalMs={}", timeoutMs, checkIntervalMs);
+        log.info("[ws-hb-checker] started timeoutMs={} intervalMs={}",
+                heartbeatProperties.getTimeoutMs(), checkIntervalMs);
     }
 
     @PreDestroy
@@ -85,10 +77,11 @@ public class WsHeartbeatTimeoutChecker {
      *
      * <h3>关闭流程</h3>
      * <ol>
-     *   <li>{@link WebSocketSubject#closeAllSessions} 调 {@code session.close(CloseReason)}</li>
-     *   <li>jakarta.websocket 容器自动回调 endpoint @OnClose</li>
-     *   <li>endpoint @OnClose 清除 Redis session 信息 + 投 Kafka disconnect 事件</li>
-     *   <li>本方法不主动 remove sessions Map(由 endpoint @OnClose 内部统一 removeSubject)</li>
+     *   <li>打上 {@link WsCloseReason#HEART_TIMEOUT} 标记</li>
+     *   <li>{@link WebSocketSubject#closeAllSessions} 调 {@code session.close(CloseStatus)}</li>
+     *   <li>Spring 自动回调 handler 的 afterConnectionClosed</li>
+     *   <li>该回调清除 Redis session 信息 + 按标记投 Kafka HEART_TIMEOUT 事件</li>
+     *   <li>本方法不主动 remove sessions Map(由关闭回调统一 removeSubject)</li>
      * </ol>
      */
     void checkOnce() {
@@ -97,6 +90,8 @@ public class WsHeartbeatTimeoutChecker {
             return;
         }
         long now = System.currentTimeMillis();
+        // 每轮取一次快照:同一轮内所有会话用同一阈值判定,同时保证改 Nacos 下一轮即生效
+        long timeoutMs = heartbeatProperties.getTimeoutMs();
         int closed = 0;
         try {
             for (Map.Entry<String, WebSocketSubject> e : sessions.entrySet()) {
@@ -111,9 +106,11 @@ public class WsHeartbeatTimeoutChecker {
                 String clientId = e.getKey();
                 log.info("[ws-hb-checker] timeout clientId={} idleMs={}", clientId, idle);
                 try {
-                    // 触发 session.close → @OnClose 自动跑清理流程(remove session 信息 + Kafka disconnect)
-                    subject.closeAllSessions(new CloseReason(
-                            CloseReason.CloseCodes.GOING_AWAY,
+                    // 打标记再关:关闭回调据此投 HEART_TIMEOUT 而不是普通 DISCONNECT。
+                    // 不靠 CloseStatus 的 reason 文本判定 —— 那是自由文本,前缀匹配太脆。
+                    markHeartTimeout(subject);
+                    // 触发 session.close → 关闭回调自动跑清理流程(清 session 信息 + 投生命周期事件)
+                    subject.closeAllSessions(CloseStatus.GOING_AWAY.withReason(
                             "heartbeat timeout " + idle + "ms"));
                     closed++;
                 } catch (Exception ex) {
@@ -130,13 +127,22 @@ public class WsHeartbeatTimeoutChecker {
     }
 
     /**
+     * 关闭前打上"心跳超时"标记,供关闭回调区分事件类型。
+     */
+    private void markHeartTimeout(WebSocketSubject subject) {
+        for (WebSocketSession s : subject.getSessions()) {
+            s.getAttributes().put(WsCloseReason.SESSION_KEY, WsCloseReason.HEART_TIMEOUT);
+        }
+    }
+
+    /**
      * 在线续期 ── 把该 subject 持有的每条会话的 {@link WsDeviceSessionInfo} 重写进 Redis(刷 90s TTL + 自愈缺失)。
-     * <p>会话信息存在 jakarta session 的 userProperties 里(@OnOpen 鉴权通过时写入);
+     * <p>会话信息存在 {@code WebSocketSession} 属性里(连接建立、鉴权通过时写入);
      * 顺带把 Redis 里的 lastActiveTime 对齐到本地真实活跃时间。
      */
     private void refreshRedisSession(WebSocketSubject subject) {
-        for (Session s : subject.getSessions()) {
-            WsDeviceSessionInfo ctx = (WsDeviceSessionInfo) s.getUserProperties().get(WsDeviceSessionInfo.SESSION_KEY);
+        for (WebSocketSession s : subject.getSessions()) {
+            WsDeviceSessionInfo ctx = (WsDeviceSessionInfo) s.getAttributes().get(WsDeviceSessionInfo.SESSION_KEY);
             if (ctx != null) {
                 ctx.setLastActiveTime(subject.getLastActiveTime());
                 wsDeviceSessionRegistry.save(ctx);

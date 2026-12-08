@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.cache.helper;
 
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import cn.hutool.core.util.StrUtil;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.stats.CacheStats;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.basic.cache.redis2.CacheResult;
 import com.mqttsnet.basic.cache.repository.CachePlusOps;
@@ -76,6 +80,43 @@ public class LinkCacheDataHelper {
      * ACL 规则缓存 DB 回源依赖,调 {@link DeviceAclRuleCacheService#loadEnabledAclRulesFromDb(String, String)}.
      */
     private final DeviceAclRuleCacheService deviceAclRuleCacheService;
+
+    /**
+     * 物模型一级本地缓存的最大条目数。
+     *
+     * <p>单个物模型快照约 20~40 KB(含全部服务、属性与命令定义),按 500 条估算常驻约 10~20 MB。
+     * 条目数应覆盖「在线产品数 × 在用版本数」;超出时 Caffeine 按 W-TinyLFU 淘汰,
+     * 被淘汰的 key 退化为原有的 Redis 读取路径,不会出错,只是失去加速。
+     */
+    private static final int PRODUCT_MODEL_L1_MAX_SIZE = 500;
+
+    /**
+     * 物模型一级本地缓存的存活时间。
+     *
+     * <p>版本快照按 (productIdentification, versionNo) 不可变,理论上可以永久缓存;
+     * 设置 TTL 只为兜住一种情况:他人在【其他实例】上手工删除了 Redis 快照(见
+     * {@link #deleteProductModelCacheVOByVersionNo}),本实例的 L1 需要在有限时间内自行过期。
+     * 本实例自己删除时会同步失效 L1,不依赖该 TTL。
+     */
+    private static final Duration PRODUCT_MODEL_L1_TTL = Duration.ofMinutes(10);
+
+    /**
+     * 物模型一级本地缓存 ── 挡在 Redis 前面。
+     *
+     * <p>物模型是设备上报主链路上每条消息都要读的对象,且体积大(20~40 KB)。
+     * 没有本层时,每条消息都要一次 Redis 往返加一次完整对象图的 Jackson 反序列化;
+     * 按 900 TPS 估算仅此一项就有约 27 MB/s 的网络与反序列化开销。
+     *
+     * <p>能安全共享同一实例的前提:key 带版本号因而值不可变,且全仓没有任何调用方修改取回的模型
+     * (Groovy 脚本拿到的是 JSON 序列化后的副本,不是活对象)。
+     *
+     * <p>开启 {@code recordStats} 便于用 Arthas 读取命中率验证收益,统计基于 LongAdder,开销可忽略。
+     */
+    private final Cache<String, ProductModelCacheVO> productModelL1 = Caffeine.newBuilder()
+        .maximumSize(PRODUCT_MODEL_L1_MAX_SIZE)
+        .expireAfterWrite(PRODUCT_MODEL_L1_TTL)
+        .recordStats()
+        .build();
 
 
     /**
@@ -215,11 +256,24 @@ public class LinkCacheDataHelper {
             return Optional.empty();
         }
         CacheKey cacheKey = ProductModelCacheKeyBuilder.build(productIdentification, versionNo);
-        return cachePlusOpsUtil.getOrLoad(
+        // L1 未命中才落到 Redis;loader 返 null 时 Caffeine 不写入,与 cacheNullValues=false 的语义保持一致,
+        // 避免把「模型尚未发布」缓存成本地空值,挡住随后真正发布的快照。
+        return Optional.ofNullable(productModelL1.get(cacheKey.getKey(), key -> cachePlusOpsUtil.getOrLoad(
             cacheKey,
             (k) -> productModelCacheService.loadProductModelFromDbByVersionNo(productIdentification, versionNo),
             ProductModelCacheVO.class,
-            false);
+            false).orElse(null)));
+    }
+
+    /**
+     * 物模型一级本地缓存的运行时统计,用于验证命中率与容量是否够用。
+     *
+     * <p>命中率长期低于 90% 或 evictionCount 持续增长,说明 {@link #PRODUCT_MODEL_L1_MAX_SIZE} 偏小。
+     *
+     * @return Caffeine 统计快照
+     */
+    public CacheStats productModelL1Stats() {
+        return productModelL1.stats();
     }
 
     /**
@@ -254,13 +308,15 @@ public class LinkCacheDataHelper {
         }
         CacheKey cacheKey = ProductModelCacheKeyBuilder.build(productIdentification, versionNo);
         cachePlusOps.del(cacheKey);
+        // 本实例的 L1 同步失效;其他实例的 L1 依赖 PRODUCT_MODEL_L1_TTL 自行过期
+        productModelL1.invalidate(cacheKey.getKey());
         log.info("[product-model-version] cache deleted productIdentification={} versionNo={}",
             productIdentification, versionNo);
     }
 
 
     /**
-     * 读取设备子表 TDengine 表结构缓存(超级表 describe 结果),按 (pi, versionNo, serviceCode, deviceIdentification) 维度。
+     * 读取设备子表的时序库表结构缓存(超级表 describe 结果),按 (pi, versionNo, serviceCode, deviceIdentification) 维度。
      * cache-only,故意不做 read-through 回源:数据真相在 TDengine 运行时表结构(非 RDBMS),回源需注入 TdsFacade,
      * 会让本 helper 跨域引用 tds feign client 拉低边界纯净度。cache miss 时由调用方主动查 TDengine 表结构
      * (不存在则触发子表初始化)再调 setProductModelSuperTableCacheVO 回填。
