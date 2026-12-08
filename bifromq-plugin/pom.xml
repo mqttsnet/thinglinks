@@ -32,17 +32,17 @@
 
     <properties>
         <maven.compiler.plugin.version>3.10.1</maven.compiler.plugin.version>
+        <maven.enforcer.plugin.version>3.5.0</maven.enforcer.plugin.version>
         <maven.assembly.plugin.version>3.4.1</maven.assembly.plugin.version>
         <maven.resources.plugin.version>3.2.0</maven.resources.plugin.version>
 
-        <java.source.version>17</java.source.version>
-        <java.target.version>17</java.target.version>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
+        <!-- JDK 23+ 不再自动发现 classpath 上的注解处理器，缺此项 Lombok 会静默失效 -->
+        <maven.compiler.proc>full</maven.compiler.proc>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <revision>1.4.0</revision>
+        <revision>1.5.0</revision>
     </properties>
 
     <repositories>
@@ -78,6 +78,29 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven.enforcer.plugin.version}</version>
+                <inherited>false</inherited>
+                <executions>
+                    <execution>
+                        <id>enforce-build-jdk</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[${maven.compiler.release},)</version>
+                                    <message>当前 Maven 正在使用 JDK ${java.version}，构建目标要求 JDK ${maven.compiler.release} 或更高版本。请运行 mvn -v，并将 JAVA_HOME 或 IDE Maven Runner JDK 切换到 JDK ${maven.compiler.release}。</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- 产品配置只读门禁，绑定根聚合工程的 validate 阶段。 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

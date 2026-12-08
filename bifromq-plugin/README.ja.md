@@ -2,7 +2,7 @@
 
 # bifromq-plugin
 
-**ThingLinks IoT — BifroMQ プラグインライブラリ**
+**thinglinks IoT — BifroMQ プラグインライブラリ**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語 | [한국어](README.ko.md)
 
@@ -10,13 +10,13 @@
 
 ---
 
-BifroMQ MQTT Broker の [ThingLinks](https://mqttsnet.com) IoT プラットフォーム向けプラグインライブラリ。認証、イベント収集、リソース制御、動的設定の 4 プラグイン。
+BifroMQ MQTT Broker の [thinglinks](https://mqttsnet.com) IoT プラットフォーム向けプラグインライブラリ。認証、イベント収集、リソース制御、動的設定の 4 プラグイン。
 
 製品メタデータと互換バージョンは、ルートの [`.thinglinks-product.env`](.thinglinks-product.env) で確認できます。
 
 ## 🤖 Agent Skills(AI 支援開発)
 
-本リポジトリには公式 **Agent Skill** が用意されており、AI エージェント(Claude Code · Codex · Cursor)が実コードに基づき必要な分だけ読み込んで理解できます。**[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** コレクションの一部です(1 リポジトリ = 1 skill)。
+本リポジトリには公式 **Agent Skill** が用意されており、AI エージェント(Claude Code · Codex · Cursor)が実コードに基づき必要な分だけ読み込んで理解できます。**[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** コレクションの一部です(1 リポジトリ = 1 skill)。
 
 ```bash
 # グローバル(-g);-g を外すと現在のプロジェクトのみ
@@ -27,6 +27,6 @@ BifroMQ の認証/ACL、イベントコレクター(Kafka)、設定/リソース
 
 ## ライセンス
 
-[LICENSE](LICENSE) と製品メタデータで参照される追加条件を確認してください。
+[LICENSE](LICENSE) と[コンポーネントのライセンス一覧](../licenses/README.md)をご確認ください。
 
 Copyright &copy; 2019-present [MqttsNet](https://mqttsnet.com)

@@ -1,0 +1,5 @@
+thinglinks BifroMQ plugins
+Copyright 2019-present MqttsNet (https://mqttsnet.com)
+
+This distribution contains plugins for BifroMQ. Dependencies retain their own
+licenses and notices, including those distributed inside the bundled JARs.

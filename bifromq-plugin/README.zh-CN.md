@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="https://avatars.githubusercontent.com/u/94173946?s=200&v=4" alt="ThingLinks" width="160"></a>
+<a href="https://mqttsnet.com"><img src="https://avatars.githubusercontent.com/u/94173946?s=200&v=4" alt="thinglinks" width="160"></a>
 
 # bifromq-plugin
 
-**ThingLinks 物联网平台 — BifroMQ MQTT Broker 插件库**
+**thinglinks 物联网平台 — BifroMQ MQTT Broker 插件库**
 
 [English](README.md) | 简体中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -14,7 +14,7 @@
 
 ## 简介
 
-`bifromq-plugin` 是 [ThingLinks](https://mqttsnet.com) 物联网平台的 BifroMQ MQTT Broker 插件库，通过 BifroMQ 插件机制实现自定义业务逻辑与 ThingLinks IoT 系统的运行时集成。
+`bifromq-plugin` 是 [thinglinks](https://mqttsnet.com) 物联网平台的 BifroMQ MQTT Broker 插件库，通过 BifroMQ 插件机制实现自定义业务逻辑与 thinglinks IoT 系统的运行时集成。
 
 产品元数据与兼容版本见根目录 [`.thinglinks-product.env`](.thinglinks-product.env)。
 
@@ -35,7 +35,7 @@ mvn clean package -DskipTests
 
 ## 🤖 Agent Skills(AI 辅助开发)
 
-本仓库配套官方 **Agent Skill**,让 AI Agent(Claude Code · Codex · Cursor)基于真实代码、按需加载地理解这套 BifroMQ 插件。隶属 **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 合集(一仓一 skill)。
+本仓库配套官方 **Agent Skill**,让 AI Agent(Claude Code · Codex · Cursor)基于真实代码、按需加载地理解这套 BifroMQ 插件。隶属 **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 合集(一仓一 skill)。
 
 ```bash
 # 全局(-g);去掉 -g 仅装当前项目
@@ -46,6 +46,6 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g
 
 ## 开源协议
 
-授权范围以 [LICENSE](LICENSE) 及产品元数据清单引用的附加条款为准。
+许可及第三方声明见 [LICENSE](LICENSE) 和[组件许可索引](../licenses/README.md)。
 
 Copyright &copy; 2019-present [MqttsNet](https://mqttsnet.com)

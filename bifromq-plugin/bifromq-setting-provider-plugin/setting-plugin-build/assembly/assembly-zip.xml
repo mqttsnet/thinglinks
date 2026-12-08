@@ -10,6 +10,14 @@
     <!-- Include project classes -->
     <fileSets>
         <fileSet>
+            <directory>${project.basedir}/../..</directory>
+            <outputDirectory>/</outputDirectory>
+            <includes>
+                <include>LICENSE</include>
+                <include>NOTICE</include>
+            </includes>
+        </fileSet>
+        <fileSet>
             <directory>${project.build.outputDirectory}</directory>
             <outputDirectory>classes</outputDirectory>
             <includes>
@@ -17,7 +25,6 @@
             </includes>
         </fileSet>
         <fileSet>
-            <lineEnding>unix</lineEnding>
             <directory>conf</directory>
             <outputDirectory>conf</outputDirectory>
             <includes>

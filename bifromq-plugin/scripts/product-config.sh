@@ -17,7 +17,7 @@ FORBIDDEN_PATTERN='thinglinks[-_ ]+[[:alnum:]_ -]+[-_ ]+pro([^[:alnum:]]|$)|thin
 CAMEL_FORBIDDEN_PATTERN='(ThingLinks|thinglinks)[[:alnum:]_]*Pro([[:upper:]][[:alnum:]_]*|[0-9][[:alnum:]_]*)|(Bifromq|BifroMQ|bifromq)[[:alnum:]_]*Pro([[:upper:]][[:alnum:]_]*|[0-9][[:alnum:]_]*)|(Cloud|cloud|Util|util|Web|web|Plugin|plugin)[[:alnum:]_]*Pro([[:upper:]][[:alnum:]_]*|[0-9][[:alnum:]_]*)|(ThingLinks|thinglinks|Bifromq|BifroMQ|bifromq|Cloud|cloud|Util|util|Web|web|Plugin|plugin)[[:alnum:]_]*pro[[:upper:]][[:alnum:]_]*'
 IDENTITY_EDITION_PATTERN='(^|[^[:alnum:]])(pro|community|commercial|enterprise)([^[:alnum:]]|$)|thinglinks[[:alnum:]_]*pro($|[^[:alnum:]])|bifromq[[:alnum:]_]*pro($|[^[:alnum:]])|(util|cloud|web|plugin)pro($|[^[:alnum:]])|(professional|open[-_ ]*source)[-_ ]+edition([^[:alnum:]]|$)|旗舰版|商业版|社区版|开源版'
 CAMEL_IDENTITY_EDITION_PATTERN="$CAMEL_FORBIDDEN_PATTERN"
-LOCK_REF='refs/thinglinks/product-config-lock/bifromq-plugin'
+LOCK_REF='refs/thinglinks/product-config-lock'
 LOCK_OWNED=0
 LOCK_TOKEN=''
 LOCK_OID=''
@@ -317,16 +317,12 @@ check_versions() {
     plugin_files=("${PLUGIN_POMS[@]}")
   fi
   assert_xml_path_value "$root_file" project/properties/revision "$THINGLINKS_COMPONENT_VERSION"
-  assert_xml_path_value "$root_file" project/properties/java.source.version "$THINGLINKS_JAVA_VERSION"
-  assert_xml_path_value "$root_file" project/properties/java.target.version "$THINGLINKS_JAVA_VERSION"
-  assert_xml_path_value "$root_file" project/properties/maven.compiler.source "$THINGLINKS_JAVA_VERSION"
-  assert_xml_path_value "$root_file" project/properties/maven.compiler.target "$THINGLINKS_JAVA_VERSION"
+  assert_xml_path_value "$root_file" project/properties/maven.compiler.release "$THINGLINKS_JAVA_VERSION"
   for index in "${!plugin_files[@]}"; do
     pom="${plugin_files[$index]}"
     assert_xml_path_value "$pom" project/properties/revision "$THINGLINKS_COMPONENT_VERSION"
     assert_xml_path_value "$pom" project/properties/bifromq.version "$THINGLINKS_BIFROMQ_VERSION"
-    assert_xml_path_value "$pom" project/properties/java.source.version "$THINGLINKS_JAVA_VERSION"
-    assert_xml_path_value "$pom" project/properties/java.target.version "$THINGLINKS_JAVA_VERSION"
+    assert_xml_path_value "$pom" project/properties/maven.compiler.release "$THINGLINKS_JAVA_VERSION"
   done
   assert_xml_path_value "${plugin_files[0]}" project/properties/thinglinks-util.version "$THINGLINKS_UTIL_VERSION"
 }
@@ -700,15 +696,11 @@ prepare_stage() {
   check_manifest_comments "$stage_dir/.thinglinks-product.env"
   check_required_values
   replace_tag "$stage_dir/pom.xml" revision "$THINGLINKS_COMPONENT_VERSION"
-  replace_tag "$stage_dir/pom.xml" java.source.version "$THINGLINKS_JAVA_VERSION"
-  replace_tag "$stage_dir/pom.xml" java.target.version "$THINGLINKS_JAVA_VERSION"
-  replace_tag "$stage_dir/pom.xml" maven.compiler.source "$THINGLINKS_JAVA_VERSION"
-  replace_tag "$stage_dir/pom.xml" maven.compiler.target "$THINGLINKS_JAVA_VERSION"
+  replace_tag "$stage_dir/pom.xml" maven.compiler.release "$THINGLINKS_JAVA_VERSION"
   for stage_pom in "${stage_plugin_poms[@]}"; do
     replace_tag "$stage_pom" revision "$THINGLINKS_COMPONENT_VERSION"
     replace_tag "$stage_pom" bifromq.version "$THINGLINKS_BIFROMQ_VERSION"
-    replace_tag "$stage_pom" java.source.version "$THINGLINKS_JAVA_VERSION"
-    replace_tag "$stage_pom" java.target.version "$THINGLINKS_JAVA_VERSION"
+    replace_tag "$stage_pom" maven.compiler.release "$THINGLINKS_JAVA_VERSION"
   done
   replace_tag "${stage_plugin_poms[0]}" thinglinks-util.version "$THINGLINKS_UTIL_VERSION"
   check_versions "$stage_dir/pom.xml" "${stage_plugin_poms[@]}"
@@ -790,7 +782,7 @@ main() {
       run_locked set_java_version "$2"
       ;;
     *)
-      fail "未知命令：${command}；可用命令：check、render、set-version、set-bifromq-version、set-util-version、set-java-version"
+      fail "未知命令：$command；可用命令：check、render、set-version、set-bifromq-version、set-util-version、set-java-version"
       ;;
   esac
 }

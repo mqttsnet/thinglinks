@@ -34,9 +34,9 @@ trap cleanup EXIT HUP INT TERM
 source_fingerprint() {
   (
     cd "$SOURCE_ROOT"
-    git status --porcelain=v1 --untracked-files=all
-    git diff --binary
-    git diff --cached --binary
+    git status --porcelain=v1 --untracked-files=all -- .
+    git diff --binary -- .
+    git diff --cached --binary -- .
     while IFS= read -r -d '' file; do
       if [ -f "$file" ]; then
         printf '%s\n' "$file"
@@ -69,7 +69,7 @@ copy_fixture
 PRODUCT_SCRIPT="$FIXTURE_ROOT/scripts/product-config.sh"
 MANIFEST="$FIXTURE_ROOT/.thinglinks-product.env"
 EVENT_PROVIDER="$FIXTURE_ROOT/$EVENT_PROVIDER_REL"
-LOCK_REF='refs/thinglinks/product-config-lock/bifromq-plugin'
+LOCK_REF='refs/thinglinks/product-config-lock'
 
 for file in "${FILES[@]}"; do
   mkdir -p "$BASELINE_DIR/$(dirname "$file")"
