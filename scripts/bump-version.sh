@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# ThingLinks 五组件版本升级编排器。
+# thinglinks 六组件版本升级编排器。
 # 组件版本只从各自的 .thinglinks-product.env 读取，并由各组件产品配置工具写入。
 
 set -u
@@ -14,6 +14,10 @@ COMPONENT_NAMES=(
   "BifroMQ 插件"
   "Web"
   "可视化大屏"
+  "Util"
+  "Cloud 的 Util 依赖"
+  "Job 的 Util 依赖"
+  "BifroMQ 的 Util 依赖"
 )
 
 COMPONENT_DIRS=(
@@ -22,6 +26,10 @@ COMPONENT_DIRS=(
   "bifromq-plugin"
   "thinglinks-web"
   "thinglinks-web-visualize"
+  "thinglinks-util"
+  "thinglinks-cloud"
+  "thinglinks-job"
+  "bifromq-plugin"
 )
 
 PRODUCT_TOOLS=(
@@ -30,6 +38,10 @@ PRODUCT_TOOLS=(
   "bifromq-plugin/scripts/product-config.sh"
   "thinglinks-web/scripts/product-config.mjs"
   "thinglinks-web-visualize/scripts/product-config.mjs"
+  "thinglinks-util/scripts/product-config.sh"
+  "thinglinks-cloud/scripts/product-config.sh"
+  "thinglinks-job/scripts/product-config.sh"
+  "bifromq-plugin/scripts/product-config.sh"
 )
 
 SET_VERSION_COMMANDS=(
@@ -38,6 +50,10 @@ SET_VERSION_COMMANDS=(
   "set-version"
   "set-version"
   "set-version"
+  "set-version"
+  "set-util-version"
+  "set-util-version"
+  "set-util-version"
 )
 
 ORIGINAL_VERSIONS=()
@@ -65,6 +81,10 @@ read_manifest_version() {
   local index="$1"
   local manifest
   local definition_count
+  local field=THINGLINKS_COMPONENT_VERSION
+  if [ "${SET_VERSION_COMMANDS[$index]}" = set-util-version ]; then
+    field=THINGLINKS_UTIL_VERSION
+  fi
   local version
 
   manifest="$(manifest_path "$index")"
@@ -73,13 +93,13 @@ read_manifest_version() {
     return 1
   }
 
-  definition_count="$(awk '$0 ~ /^THINGLINKS_COMPONENT_VERSION=/ { count += 1 } END { print count + 0 }' "$manifest")" || return 1
+  definition_count="$(awk -F= -v field="$field" '$1 == field { count += 1 } END { print count + 0 }' "$manifest")" || return 1
   [ "$definition_count" -eq 1 ] || {
-    printf '错误：%s 产品清单必须且只能定义一次 THINGLINKS_COMPONENT_VERSION。\n' "${COMPONENT_NAMES[$index]}" >&2
+    printf '错误：%s 产品清单必须且只能定义一次 %s。\n' "${COMPONENT_NAMES[$index]}" "$field" >&2
     return 1
   }
 
-  version="$(awk -F= '$1 == "THINGLINKS_COMPONENT_VERSION" { print substr($0, index($0, "=") + 1) }' "$manifest")" || return 1
+  version="$(awk -F= -v field="$field" '$1 == field { print substr($0, index($0, "=") + 1) }' "$manifest")" || return 1
   validate_version "$version" || {
     printf '错误：%s 产品清单中的组件版本格式不正确：%s\n' "${COMPONENT_NAMES[$index]}" "$version" >&2
     return 1
@@ -130,6 +150,8 @@ preflight_component() {
 
 check_component() {
   local index="$1"
+  # 消费者的组件检查同时校验其 Util POM 引用。
+  [ "${SET_VERSION_COMMANDS[$index]}" != set-util-version ] || return 0
   printf '  → 检查 %s\n' "${COMPONENT_NAMES[$index]}"
   run_product_tool "$index" check
 }
@@ -234,7 +256,7 @@ main() {
 
   new_version="$1"
   if [ "$new_version" = "check" ]; then
-    printf 'ThingLinks 五组件产品配置检查\n\n'
+    printf 'thinglinks 六组件产品配置检查\n\n'
     printf '第一步：检查产品清单与工具\n'
     for ((index = 0; index < ${#COMPONENT_NAMES[@]}; index += 1)); do
       preflight_component "$index" || return 1
@@ -247,7 +269,13 @@ main() {
         return 1
       fi
     done
-    printf '\n✓ 五个组件的产品配置均通过检查。\n'
+    for ((index = 1; index < ${#COMPONENT_NAMES[@]}; index += 1)); do
+      if [ "${ORIGINAL_VERSIONS[$index]}" != "${ORIGINAL_VERSIONS[0]}" ]; then
+        printf '错误：%s 的版本 %s 与统一版本 %s 不一致。\n' "${COMPONENT_NAMES[$index]}" "${ORIGINAL_VERSIONS[$index]}" "${ORIGINAL_VERSIONS[0]}" >&2
+        return 1
+      fi
+    done
+    printf '\n✓ 六个组件的产品配置均通过检查。\n'
     return 0
   fi
 
@@ -257,7 +285,7 @@ main() {
     return 2
   fi
 
-  printf 'ThingLinks 五组件统一版本升级\n'
+  printf 'thinglinks 六组件统一版本升级\n'
   printf '目标版本：%s\n\n' "$new_version"
   printf '第一步：检查产品清单与工具\n'
   for ((index = 0; index < ${#COMPONENT_NAMES[@]}; index += 1)); do
@@ -313,9 +341,8 @@ main() {
   ROLLBACK_LAST_INDEX=-1
   trap - EXIT HUP INT TERM
 
-  printf '\n✓ 五个组件均已更新并通过检查，当前版本为 %s。\n' "$new_version"
-  printf 'ThingLinks Util 采用独立版本周期，本脚本不会修改各组件清单中的 Util 依赖版本。\n'
-  printf '可使用 git diff -- scripts/bump-version.sh thinglinks-cloud thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize 查看变更。\n'
+  printf '\n✓ 六个组件均已更新并通过检查，当前版本为 %s。\n' "$new_version"
+  printf '可使用 git diff -- scripts/bump-version.sh thinglinks-cloud thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize thinglinks-util 查看变更。\n'
 }
 
 main "$@"

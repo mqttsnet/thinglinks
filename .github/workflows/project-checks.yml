@@ -1,0 +1,23 @@
+name: Project checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  release-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: thinglinks-web/.nvmrc
+      - name: Check component versions and Maven references
+        run: bash scripts/bump-version.sh check
+      - name: Exercise version updates and rollback
+        run: bash scripts/tests/bump-version-test.sh

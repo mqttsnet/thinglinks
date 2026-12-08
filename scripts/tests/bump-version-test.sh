@@ -43,11 +43,16 @@ make_fixture() {
   cp "$SCRIPT_UNDER_TEST" "$fixture/scripts/bump-version.sh"
   chmod +x "$fixture/scripts/bump-version.sh"
 
-  for component in thinglinks-cloud thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize; do
+  for component in thinglinks-cloud thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize thinglinks-util; do
     mkdir -p "$fixture/$component"
     printf '# 组件发布版本。\nTHINGLINKS_COMPONENT_VERSION=1.4.0\n' > "$fixture/$component/.thinglinks-product.env"
   done
 
+  for component in thinglinks-cloud thinglinks-job bifromq-plugin; do
+    printf 'THINGLINKS_UTIL_VERSION=1.4.0\n' >> "$fixture/$component/.thinglinks-product.env"
+  done
+
+  write_fake_tool "$fixture/thinglinks-util/scripts/product-config.sh"
   write_fake_tool "$fixture/thinglinks-cloud/scripts/product-config.sh"
   write_fake_tool "$fixture/thinglinks-job/scripts/product-config.sh"
   write_fake_tool "$fixture/bifromq-plugin/scripts/product-config.sh"
@@ -62,9 +67,13 @@ assert_all_versions() {
   local component
   local actual
 
-  for component in thinglinks-cloud thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize; do
+  for component in thinglinks-cloud thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize thinglinks-util; do
     actual="$(read_version "$fixture/$component/.thinglinks-product.env")"
     assert_equals "$expected" "$actual" "$component 版本"
+  done
+  for component in thinglinks-cloud thinglinks-job bifromq-plugin; do
+    actual="$(awk -F= '$1 == "THINGLINKS_UTIL_VERSION" {print $2}' "$fixture/$component/.thinglinks-product.env")"
+    assert_equals "$expected" "$actual" "$component Util 依赖版本"
   done
 }
 
@@ -119,6 +128,11 @@ case "$COMMAND" in
       exit 75
     fi
     ;;
+  set-util-version)
+    printf 'dependency:%s:%s\n' "$COMPONENT" "$2" >> "$LOG_FILE"
+    awk -F= -v value="$2" '$1 == "THINGLINKS_UTIL_VERSION" {print $1 "=" value; next} {print}' "$MANIFEST" > "$MANIFEST.tmp"
+    mv "$MANIFEST.tmp" "$MANIFEST"
+    ;;
   set-component-version|set-version)
     [ "$#" -eq 2 ] || exit 72
     printf 'set:%s:%s\n' "$COMPONENT" "$2" >> "$LOG_FILE"
@@ -139,22 +153,27 @@ SUCCESS_FIXTURE="$(make_fixture success)"
 BUMP_VERSION_TEST_LOG="$SUCCESS_FIXTURE/operations.log" \
   "$SUCCESS_FIXTURE/scripts/bump-version.sh" 1.5.0 > "$SUCCESS_FIXTURE/output.log"
 assert_all_versions "$SUCCESS_FIXTURE" 1.5.0
-assert_equals 5 "$(grep -c '^set:' "$SUCCESS_FIXTURE/operations.log")" '成功流程写入次数'
-assert_equals 10 "$(grep -c '^check:' "$SUCCESS_FIXTURE/operations.log")" '成功流程检查次数'
+assert_equals 6 "$(grep -c '^set:' "$SUCCESS_FIXTURE/operations.log")" '成功流程写入次数'
+assert_equals 12 "$(grep -c '^check:' "$SUCCESS_FIXTURE/operations.log")" '成功流程检查次数'
 FIRST_SET_LINE="$(grep -n '^set:' "$SUCCESS_FIXTURE/operations.log" | head -1 | cut -d: -f1)"
 CHECKS_BEFORE_FIRST_SET="$(sed -n "1,$((FIRST_SET_LINE - 1))p" "$SUCCESS_FIXTURE/operations.log" | grep -c '^check:')"
-assert_equals 5 "$CHECKS_BEFORE_FIRST_SET" '首次写入前检查次数'
+assert_equals 6 "$CHECKS_BEFORE_FIRST_SET" '首次写入前检查次数'
 
 CHECK_ONLY_FIXTURE="$(make_fixture check-only)"
 : > "$CHECK_ONLY_FIXTURE/operations.log"
 BUMP_VERSION_TEST_LOG="$CHECK_ONLY_FIXTURE/operations.log" \
   "$CHECK_ONLY_FIXTURE/scripts/bump-version.sh" check > "$CHECK_ONLY_FIXTURE/output.log"
 assert_all_versions "$CHECK_ONLY_FIXTURE" 1.4.0
-assert_equals 5 "$(grep -c '^check:' "$CHECK_ONLY_FIXTURE/operations.log")" '只读检查次数'
+assert_equals 6 "$(grep -c '^check:' "$CHECK_ONLY_FIXTURE/operations.log")" '只读检查次数'
 if grep -q '^set:' "$CHECK_ONLY_FIXTURE/operations.log"; then
   fail '只读检查发生了写入'
 fi
-grep -q '五个组件的产品配置均通过检查' "$CHECK_ONLY_FIXTURE/output.log" || fail '只读检查缺少成功提示'
+grep -q '六个组件的产品配置均通过检查' "$CHECK_ONLY_FIXTURE/output.log" || fail '只读检查缺少成功提示'
+
+sed -i.bak 's/THINGLINKS_UTIL_VERSION=1.4.0/THINGLINKS_UTIL_VERSION=1.3.0/' "$CHECK_ONLY_FIXTURE/thinglinks-job/.thinglinks-product.env"
+if BUMP_VERSION_TEST_LOG="$CHECK_ONLY_FIXTURE/operations.log" "$CHECK_ONLY_FIXTURE/scripts/bump-version.sh" check > "$CHECK_ONLY_FIXTURE/drift.log" 2>&1; then
+  fail '只读检查未识别 Util 依赖版本不一致'
+fi
 
 IDEMPOTENT_FIXTURE="$(make_fixture idempotent)"
 : > "$IDEMPOTENT_FIXTURE/operations.log"
@@ -184,7 +203,7 @@ if BUMP_VERSION_TEST_LOG="$FINAL_CHECK_FIXTURE/operations.log" \
   fail '最终检查失败时根脚本仍返回成功'
 fi
 assert_all_versions "$FINAL_CHECK_FIXTURE" 1.4.0
-assert_equals 5 "$(grep -c '^set:.*:1.4.0$' "$FINAL_CHECK_FIXTURE/operations.log")" '最终检查失败后的回滚次数'
+assert_equals 6 "$(grep -c '^set:.*:1.4.0$' "$FINAL_CHECK_FIXTURE/operations.log")" '最终检查失败后的回滚次数'
 
 CONCURRENT_FIXTURE="$(make_fixture concurrent-change)"
 : > "$CONCURRENT_FIXTURE/operations.log"
@@ -195,7 +214,7 @@ if BUMP_VERSION_TEST_LOG="$CONCURRENT_FIXTURE/operations.log" \
   fail '并发修改场景下根脚本仍返回成功'
 fi
 assert_equals 9.9.9 "$(read_version "$CONCURRENT_FIXTURE/thinglinks-cloud/.thinglinks-product.env")" '并发修改后的 Cloud 版本'
-for component in thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize; do
+for component in thinglinks-job bifromq-plugin thinglinks-web thinglinks-web-visualize thinglinks-util; do
   assert_equals 1.4.0 "$(read_version "$CONCURRENT_FIXTURE/$component/.thinglinks-product.env")" "$component 回滚版本"
 done
 grep -q '未覆盖事务外的并发修改' "$CONCURRENT_FIXTURE/output.log" || fail '并发修改未给出保护提示'
