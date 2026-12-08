@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  全局日志入口。放在 thinglinks-log-starter 的类路径根目录,
+  所有依赖本 starter 的服务由 Spring Boot 自动加载,无需各自再配。
+
+  日志格式由 logging.common-pattern / logging.common-pattern-color 控制(见 defaults.xml),
+  在 Nacos 里可覆盖,不需要改本文件。
+-->
+<configuration>
+
+    <!-- 本地开发:同步输出,日志即时可见,便于断点调试 -->
+    <springProfile name="dev">
+        <include resource="logback/defaults-dev.xml"/>
+    </springProfile>
+
+    <!-- 其余环境:全异步,业务线程只入队不落盘 -->
+    <springProfile name="!dev">
+        <include resource="logback/defaults-prod.xml"/>
+    </springProfile>
+
+</configuration>

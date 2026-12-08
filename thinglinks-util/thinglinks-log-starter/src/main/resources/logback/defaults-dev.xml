@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<included>
+    <include resource="logback/defaults.xml"/>
+
+    <!-- 同步记录，建议本地使用 -->
+    <root level="${log.level.console}">
+        <appender-ref ref="CONSOLE_APPENDER"/>
+        <appender-ref ref="ROOT_APPENDER"/>
+    </root>
+    <logger name="com.mqttsnet.basic" additivity="true" level="${log.level.console}">
+        <appender-ref ref="PROJECT_APPENDER"/>
+    </logger>
+    <logger name="com.mqttsnet.basic.boot.handler" additivity="true" level="${log.level.console}">
+        <appender-ref ref="EXCEPTION_APPENDER"/>
+    </logger>
+
+    <logger name="com.alibaba.nacos.client" level="${log.level.nacos}" additivity="false">
+        <appender-ref ref="THIRD_PARTY_APPENDER"/>
+    </logger>
+
+    <logger name="com.alibaba.nacos.client.config" level="${log.level.nacos}" additivity="false">
+        <appender-ref ref="THIRD_PARTY_APPENDER"/>
+    </logger>
+
+    <logger name="com.alibaba.nacos.client.naming" level="${log.level.nacos}" additivity="false">
+        <appender-ref ref="THIRD_PARTY_APPENDER"/>
+    </logger>
+
+    <logger name="com.alibaba.nacos.client.naming" level="${log.level.nacos}" additivity="false">
+        <appender-ref ref="THIRD_PARTY_APPENDER"/>
+    </logger>
+
+    <logger name="com.mqttsnet.basic.log.monitor" level="debug" addtivity="false">
+        <appender-ref ref="POINT_LOG_APPENDER"/>
+    </logger>
+</included>
