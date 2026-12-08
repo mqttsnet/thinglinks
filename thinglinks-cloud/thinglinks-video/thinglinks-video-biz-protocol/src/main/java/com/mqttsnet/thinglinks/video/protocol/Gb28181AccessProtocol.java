@@ -1,271 +1,335 @@
 package com.mqttsnet.thinglinks.video.protocol;
 
+import cn.hutool.core.util.StrUtil;
+import com.mqttsnet.thinglinks.video.gb28181.SipLayer;
+import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.thinglinks.video.dto.gb28181.subscribe.DeviceSubscribeEventType;
 import com.mqttsnet.thinglinks.video.dto.media.stream.StreamInfo;
 import com.mqttsnet.thinglinks.video.enumeration.device.AccessProtocolEnum;
+import com.mqttsnet.thinglinks.video.gb28181.cmd.QueryCommander;
+import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolAdapter;
+import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolVersionResolver;
+import com.mqttsnet.thinglinks.video.service.device.DeviceControlService;
+import com.mqttsnet.thinglinks.video.service.device.DeviceSubscriptionLifecycleService;
+import com.mqttsnet.thinglinks.video.service.device.PresetQueryService;
+import com.mqttsnet.thinglinks.video.service.device.PtzService;
+import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.service.stream.PlayService;
+import com.mqttsnet.thinglinks.video.service.stream.PlaybackService;
+import com.mqttsnet.thinglinks.video.service.stream.RecordInfoService;
+import com.mqttsnet.thinglinks.video.vo.result.device.VideoChannelPresetResultVO;
+import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
+import com.mqttsnet.thinglinks.video.vo.result.record.DeviceRecordResultVO;
+import com.mqttsnet.thinglinks.video.vo.save.device.DeviceControlSaveVO;
+import com.mqttsnet.thinglinks.video.vo.save.device.PtzControlSaveVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import com.mqttsnet.thinglinks.video.vo.result.device.ProtocolAccessResultVO;
+import java.util.List;
+import org.springframework.util.StringUtils;
+import com.mqttsnet.thinglinks.video.config.gb28181.SipConfig;
 
 /**
- * Description:
- * GB/T 28181 协议接入实现。
+ * GB/T 28181 协议路由实现。
  *
- * <p>委托给现有的 {@link PlayService} 等服务完成具体操作，
- * 本类只做协议路由层，不包含业务逻辑。
- *
- * <p>此实现完全独立于 ISUP 和 JT1078，修改此类不影响其他协议。
- * GB28181 协议支持全部能力：实时预览、录像回放、PTZ 控制、语音广播等。
- *
- * @author mqttsnet
- * @version 1.0.0
- * @since 2026-03-30
- * @see DeviceAccessProtocol
- * @see DeviceAccessProtocolFactory
- * @see PlayService
+ * <p>本类只负责把统一协议契约委托给已有 GB28181 服务，不复制 SIP 业务逻辑。</p>
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class Gb28181AccessProtocol implements DeviceAccessProtocol {
 
-    private final PlayService playService;
+    private static final int DEFAULT_SIP_PORT = 5060;
+    private static final String DEFAULT_TRANSPORT = "UDP";
+    private final SipConfig sipConfig;
+    private final SipLayer sipLayer;
 
-    /**
-     * {@inheritDoc}
-     */
+    private final PlayService playService;
+    private final PlaybackService playbackService;
+    private final PtzService ptzService;
+    private final DeviceControlService deviceControlService;
+    private final QueryCommander queryCommander;
+    private final RecordInfoService recordInfoService;
+    private final PresetQueryService presetQueryService;
+    private final DeviceSubscriptionLifecycleService subscriptionLifecycleService;
+    private final VideoDeviceService videoDeviceService;
+    private final GbProtocolVersionResolver gbProtocolVersionResolver;
+
     @Override
     public AccessProtocolEnum getProtocolType() {
         return AccessProtocolEnum.GB28181;
     }
 
-    // ========== 实时预览 ==========
-
-    /**
-     * {@inheritDoc}
-     * <p>委托给 {@link PlayService#play(String, String)} 执行。
-     */
     @Override
     public StreamInfo startRealPlay(String deviceIdentification, String channelIdentification) {
-        log.debug("GB28181 startRealPlay: deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
+        log.debug("GB28181 startRealPlay: deviceIdentification={}, channelIdentification={}",
+                deviceIdentification, channelIdentification);
         return playService.play(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     * <p>委托给 {@link PlayService#stop(String, String)} 执行。
-     */
     @Override
     public void stopRealPlay(String deviceIdentification, String channelIdentification) {
-        log.debug("GB28181 stopRealPlay: deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
         playService.stop(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     * <p>委托给 {@link PlayService#getStreamInfo(String, String)} 执行。
-     */
     @Override
     public Optional<StreamInfo> getStreamInfo(String deviceIdentification, String channelIdentification) {
         return playService.getStreamInfo(deviceIdentification, channelIdentification);
     }
 
-    // ========== 录像回放 ==========
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public StreamInfo startPlayback(String deviceIdentification, String channelIdentification, LocalDateTime startTime, LocalDateTime endTime) {
-        // TODO: delegate to PlaybackService when available
-        throw new UnsupportedOperationException("PlaybackService integration pending");
+    public StreamInfo startPlayback(String deviceIdentification, String channelIdentification,
+                                    LocalDateTime startTime, LocalDateTime endTime) {
+        return playbackService.playback(deviceIdentification, channelIdentification, startTime, endTime);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void stopPlayback(String deviceIdentification, String channelIdentification) {
-        // TODO: delegate to PlaybackService when available
-        log.warn("GB28181 stopPlayback: PlaybackService integration pending, deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
+        playbackService.stopPlayback(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void pausePlayback(String deviceIdentification, String channelIdentification) {
-        // TODO: delegate to PlaybackService when available
-        log.warn("GB28181 pausePlayback: PlaybackService integration pending, deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
+        playbackService.pause(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void resumePlayback(String deviceIdentification, String channelIdentification) {
-        // TODO: delegate to PlaybackService when available
-        log.warn("GB28181 resumePlayback: PlaybackService integration pending, deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
+        playbackService.resume(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void setPlaybackSpeed(String deviceIdentification, String channelIdentification, Double speed) {
-        // TODO: delegate to PlaybackService when available
-        log.warn("GB28181 setPlaybackSpeed: PlaybackService integration pending, deviceIdentification={}, channelIdentification={}, speed={}", deviceIdentification, channelIdentification, speed);
+        playbackService.speed(deviceIdentification, channelIdentification, speed);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void seekPlayback(String deviceIdentification, String channelIdentification, Long seekSeconds) {
-        // TODO: delegate to PlaybackService when available
-        log.warn("GB28181 seekPlayback: PlaybackService integration pending, deviceIdentification={}, channelIdentification={}, seekSeconds={}", deviceIdentification, channelIdentification, seekSeconds);
+        playbackService.seek(deviceIdentification, channelIdentification, seekSeconds);
     }
 
-    // ========== PTZ 控制 ==========
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void ptzDirection(String deviceIdentification, String channelIdentification, String direction, Integer speed) {
-        // TODO: delegate to PtzService when available
-        log.warn("GB28181 ptzDirection: PtzService integration pending, deviceIdentification={}, channelIdentification={}, direction={}, speed={}", deviceIdentification, channelIdentification, direction, speed);
+    public void executePtzControl(PtzControlSaveVO saveVO) {
+        ptzService.executeCommand(saveVO);
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    @Override
+    public void ptzDirection(String deviceIdentification, String channelIdentification,
+                             String direction, Integer speed) {
+        ptzService.directionControl(deviceIdentification, channelIdentification, direction, speed);
+    }
+
     @Override
     public void ptzStop(String deviceIdentification, String channelIdentification) {
-        // TODO: delegate to PtzService when available
-        log.warn("GB28181 ptzStop: PtzService integration pending, deviceIdentification={}, channelIdentification={}", deviceIdentification, channelIdentification);
+        ptzService.stopPtz(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void ptzZoom(String deviceIdentification, String channelIdentification, String zoomType, Integer speed) {
-        // TODO: delegate to PtzService when available
-        log.warn("GB28181 ptzZoom: PtzService integration pending, deviceIdentification={}, channelIdentification={}, zoomType={}, speed={}", deviceIdentification, channelIdentification, zoomType, speed);
+    public void ptzZoom(String deviceIdentification, String channelIdentification,
+                        String zoomType, Integer speed) {
+        int inOut = switch (zoomType == null ? "" : zoomType) {
+            case "ZOOM_IN" -> 2;
+            case "ZOOM_OUT" -> 1;
+            default -> throw BizException.wrap("无效的变倍类型: " + zoomType);
+        };
+        ptzService.zoomControl(deviceIdentification, channelIdentification, inOut, speed);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void ptzPreset(String deviceIdentification, String channelIdentification, String command, Integer presetId) {
-        // TODO: delegate to PtzService when available
-        log.warn("GB28181 ptzPreset: PtzService integration pending, deviceIdentification={}, channelIdentification={}, command={}, presetId={}", deviceIdentification, channelIdentification, command, presetId);
+    public void ptzPreset(String deviceIdentification, String channelIdentification,
+                          String command, Integer presetId) {
+        switch (command == null ? "" : command) {
+            case "SET" -> ptzService.presetSet(deviceIdentification, channelIdentification, presetId);
+            case "CALL" -> ptzService.presetCall(deviceIdentification, channelIdentification, presetId);
+            case "DELETE" -> ptzService.presetDelete(deviceIdentification, channelIdentification, presetId);
+            default -> throw BizException.wrap("无效的预置位操作: " + command);
+        }
     }
 
-    // ========== 设备控制 ==========
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void reboot(String deviceIdentification) {
-        // TODO: delegate to DeviceControlService when available
-        log.warn("GB28181 reboot: DeviceControlService integration pending, deviceIdentification={}", deviceIdentification);
+    public void reboot(String deviceIdentification, String channelIdentification) {
+        deviceControlService.teleBoot(deviceIdentification, channelIdentification);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void guard(String deviceIdentification, Boolean enable) {
-        // TODO: delegate to DeviceControlService when available
-        log.warn("GB28181 guard: DeviceControlService integration pending, deviceIdentification={}, enable={}", deviceIdentification, enable);
+    public void guard(String deviceIdentification, String channelIdentification, Boolean enable) {
+        if (Boolean.TRUE.equals(enable)) {
+            deviceControlService.setGuard(deviceIdentification, channelIdentification);
+        } else {
+            deviceControlService.resetGuard(deviceIdentification, channelIdentification);
+        }
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void recordControl(String deviceIdentification, String channelIdentification, Boolean start) {
-        // TODO: delegate to DeviceControlService when available
-        log.warn("GB28181 recordControl: DeviceControlService integration pending, deviceIdentification={}, channelIdentification={}, start={}", deviceIdentification, channelIdentification, start);
+        if (Boolean.TRUE.equals(start)) {
+            deviceControlService.startRecord(deviceIdentification, channelIdentification);
+        } else {
+            deviceControlService.stopRecord(deviceIdentification, channelIdentification);
+        }
     }
 
-    // ========== 设备查询 ==========
+    @Override
+    public void executeDeviceControl(DeviceControlSaveVO saveVO) {
+        deviceControlService.deviceControl(
+                saveVO.getDeviceIdentification(), saveVO.getChannelIdentification(),
+                saveVO.getControlType(), saveVO.getControlValue());
+    }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void queryCatalog(String deviceIdentification) {
-        // TODO: delegate to QueryCommander when available
-        log.warn("GB28181 queryCatalog: QueryCommander integration pending, deviceIdentification={}", deviceIdentification);
+        DeviceQueryContext context = resolveDeviceQueryContext(deviceIdentification);
+        queryCommander.catalogQuery(deviceIdentification, context.host(), context.port(),
+                context.transport(), context.adapter());
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void queryDeviceInfo(String deviceIdentification) {
-        // TODO: delegate to QueryCommander when available
-        log.warn("GB28181 queryDeviceInfo: QueryCommander integration pending, deviceIdentification={}", deviceIdentification);
+        DeviceQueryContext context = resolveDeviceQueryContext(deviceIdentification);
+        queryCommander.deviceInfoQuery(deviceIdentification, context.host(), context.port(),
+                context.transport(), context.adapter());
     }
 
-    // ========== 告警 ==========
+    @Override
+    public void queryRecordInfo(String deviceIdentification, String channelIdentification,
+                                LocalDateTime startTime, LocalDateTime endTime, String type) {
+        recordInfoService.queryRecordInfo(
+                deviceIdentification, channelIdentification, startTime, endTime, type);
+    }
 
-    /**
-     * {@inheritDoc}
-     */
+    @Override
+    public List<DeviceRecordResultVO> listDeviceRecords(String deviceIdentification,
+                                                        String channelIdentification,
+                                                        LocalDateTime startTime,
+                                                        LocalDateTime endTime) {
+        return recordInfoService.listDeviceRecords(
+                deviceIdentification, channelIdentification, startTime, endTime);
+    }
+
+    @Override
+    public List<VideoChannelPresetResultVO> listPresets(String deviceIdentification,
+                                                        String channelIdentification) {
+        return presetQueryService.listPresets(deviceIdentification, channelIdentification);
+    }
+
     @Override
     public void subscribeAlarm(String deviceIdentification) {
-        // TODO: delegate to SubscribeCommander when available
-        log.warn("GB28181 subscribeAlarm: SubscribeCommander integration pending, deviceIdentification={}", deviceIdentification);
+        subscriptionLifecycleService.subscribeIfAbsent(deviceIdentification, DeviceSubscribeEventType.ALARM);
     }
 
-    // ========== 能力查询 ==========
-
     /**
-     * {@inheritDoc}
+     * SIP 没监听起来时一切能力都无从谈起：既收不到设备注册，也发不出 INVITE。
      *
-     * @return {@code true}，GB28181 支持实时播放
+     * <p>这几个能力位不能硬编码 true：否则端口被占、网卡扫不到可用地址时照样说支持，
+     * 页面把入口放出来，点下去才失败。判据与 {@link #accessInfo()} 的可用性保持一致——
+     * 两处标准不同的话，会出现「显示可用但所有能力都是关的」这种没人能解释的状态。
      */
     @Override
     public boolean supportsRealPlay() {
-        return true;
+        return sipLayer.isListening();
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * @return {@code true}，GB28181 支持录像回放
-     */
     @Override
     public boolean supportsPlayback() {
-        return true;
+        return sipLayer.isListening();
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * @return {@code true}，GB28181 支持 PTZ 控制
-     */
     @Override
     public boolean supportsPtz() {
-        return true;
+        return sipLayer.isListening();
+    }
+
+    @Override
+    public boolean supportsBroadcast() {
+        // 这个标志喂给 /videoDevice/capability，决定前端给不给设备的对讲入口，
+        // 所以它要回答的是「这台设备能不能对讲」，而不是「这个抽象接口实现了没有」。
+        // 国标对讲是能用的，只是走 BroadcastController → BroadcastService 这条独立通路。
+        return sipLayer.isListening();
+    }
+
+    @Override
+    public boolean supportsDeviceRecordControl() {
+        // RecordCmd 走的是和其它设备控制一样的 MESSAGE 通路，SIP 没起来就发不出去。
+        return sipLayer.isListening();
+    }
+
+    @Override
+    public boolean supportsPresetQuery() {
+        // PresetQuery 同样是 MESSAGE 查询，判据与其它能力位保持一致。
+        return sipLayer.isListening();
+    }
+
+    @Override
+    public boolean supportsDeviceRecordSearch(String deviceIdentification) {
+        return sipLayer.isListening();
     }
 
     /**
-     * {@inheritDoc}
+     * 国标对讲不走这个抽象。
      *
-     * @return {@code true}，GB28181 支持语音广播
+     * <p>接口要求返回 {@code StreamInfo}（播放描述），而对讲实际产出的是
+     * {@code BroadcastStartResultVO}——推流地址、会话号、令牌有效期。
+     * 形状对不上，硬转会丢掉调用方必需的会话号与有效期，
+     * 所以这里明确指路而不是做一个有损的适配。
      */
     @Override
-    public boolean supportsBroadcast() {
-        return true;
+    public StreamInfo startBroadcast(String deviceIdentification, String channelIdentification) {
+        throw new UnsupportedOperationException(
+                "国标对讲不经过 DeviceAccessProtocol，请调 /broadcast/start；"
+                        + "该接口返回推流地址与会话号，与 StreamInfo 的形状不同");
+    }
+
+    @Override
+    public void stopBroadcast(String deviceIdentification, String channelIdentification) {
+        throw new UnsupportedOperationException(
+                "国标对讲不经过 DeviceAccessProtocol，请调 /broadcast/stop");
+    }
+
+    private DeviceQueryContext resolveDeviceQueryContext(String deviceIdentification) {
+        VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
+        if (device == null) {
+            throw BizException.wrap("设备不存在: " + deviceIdentification);
+        }
+        int port = device.getPort() == null ? DEFAULT_SIP_PORT : device.getPort();
+        String transport = StrUtil.isBlank(device.getTransport())
+                ? DEFAULT_TRANSPORT : device.getTransport();
+        return new DeviceQueryContext(
+                device.getHost(), port, transport, gbProtocolVersionResolver.resolveAdapter(device));
+    }
+
+    private record DeviceQueryContext(String host, int port, String transport, GbProtocolAdapter adapter) {
+    }
+
+    @Override
+    public ProtocolAccessResultVO accessInfo() {
+        boolean sipUp = sipLayer.isListening();
+        String host = StringUtils.hasText(sipConfig.getPublicHost()) ? sipConfig.getPublicHost() : null;
+        Integer port = sipConfig.getPublicPort() != null && sipConfig.getPublicPort() > 0
+                ? sipConfig.getPublicPort() : sipConfig.getPort();
+        return ProtocolAccessResultVO.builder()
+                .protocol(getProtocolType().getValue())
+                .protocolName(getProtocolType().getDesc())
+                .accessMode("LISTEN")
+                .available(sipUp)
+                .unavailableReason(sipUp ? null
+                        : "SIP 未监听，设备无法注册也收不到指令，"
+                        + "常见原因是端口被占用或网卡扫描不到可用地址，详见启动日志中的 SIP 相关错误")
+                .endpoints(List.of(new ProtocolAccessResultVO.Endpoint(
+                        "SIP 信令", host, port, "设备注册、心跳、目录与指令")))
+                .capabilities(new ProtocolAccessResultVO.Capabilities(
+                        supportsRealPlay(), supportsPlayback(), supportsPtz(), supportsBroadcast()))
+                .guidance("在「服务配置 → 国标接入」查看域、平台编号与密码，"
+                        + "把它们连同上面的地址端口填进设备的国标参数，设备会主动注册上来。")
+                .mediaPath("设备直推流媒体节点，码流不经过本服务")
+                .steps(List.of(
+                        "在「服务配置 → 国标接入」取域、平台编号与密码",
+                        "把域、编号、密码与上面的 SIP 地址端口填进设备的国标参数",
+                        "设备主动 REGISTER 上来，在设备列表确认已上线",
+                        "点播时平台下发 INVITE，设备把码流直接推给流媒体节点"))
+                .build();
     }
 }

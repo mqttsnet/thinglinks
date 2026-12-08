@@ -1,5 +1,6 @@
 package com.mqttsnet.thinglinks.video.dto.device.config;
 
+import com.mqttsnet.thinglinks.video.enumeration.stream.ChannelPullModeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -42,6 +43,13 @@ public class VideoChannelConfig implements Serializable {
     /** GB28181 Catalog {@code <Info>} 子元素字段（由 catalog 同步全权管理） */
     @Schema(description = "GB28181 Info 子元素字段（流/编解码能力）")
     private Info info;
+
+    /**
+     * 通道拉流生命周期模式。null 与 {@link ChannelPullModeEnum#ON_DEMAND} 都保持现有按需拆流行为；
+     * {@link ChannelPullModeEnum#ALWAYS_ON} 只对实时预览生效。
+     */
+    @Schema(description = "拉流模式（ON_DEMAND/ALWAYS_ON），为空时按需拉流")
+    private ChannelPullModeEnum pullMode;
 
     /**
      * GB/T 28181-2016 Catalog Item 中 {@code <Info>} 子元素的结构化表示。

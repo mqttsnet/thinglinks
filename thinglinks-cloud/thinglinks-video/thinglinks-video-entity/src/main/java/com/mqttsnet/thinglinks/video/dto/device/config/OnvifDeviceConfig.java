@@ -33,6 +33,10 @@ public class OnvifDeviceConfig {
     private String ptzServiceUrl;
     @Schema(description = "事件服务地址")
     private String eventServiceUrl;
+    @Schema(description = "录像检索服务地址(Profile G)")
+    private String searchServiceUrl;
+    @Schema(description = "录像回放服务地址(Profile G)")
+    private String replayServiceUrl;
     @Schema(description = "截图URL")
     private String snapshotUrl;
     @Schema(description = "RTSP流地址")

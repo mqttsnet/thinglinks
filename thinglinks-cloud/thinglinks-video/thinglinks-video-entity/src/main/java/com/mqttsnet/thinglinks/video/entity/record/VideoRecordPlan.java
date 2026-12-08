@@ -57,6 +57,12 @@ public class VideoRecordPlan extends Entity<Long> {
     @TableField(value = "media_identification", condition = LIKE)
     private String mediaIdentification;
 
+    @TableField(value = "device_identification", condition = LIKE)
+    private String deviceIdentification;
+
+    @TableField(value = "channel_identification", condition = LIKE)
+    private String channelIdentification;
+
     @TableField(value = "record_format", condition = LIKE)
     private String recordFormat;
 
@@ -66,8 +72,6 @@ public class VideoRecordPlan extends Entity<Long> {
     @TableField(value = "retention_days", condition = EQUAL)
     private Integer retentionDays;
 
-    @TableField(value = "storage_path", condition = LIKE)
-    private String storagePath;
 
     @TableField(value = "plan_status", condition = EQUAL)
     private Integer planStatus;

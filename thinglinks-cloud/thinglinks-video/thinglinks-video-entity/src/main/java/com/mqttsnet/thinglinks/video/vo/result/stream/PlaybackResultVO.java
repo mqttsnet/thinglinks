@@ -59,6 +59,9 @@ public class PlaybackResultVO implements Serializable {
     @Schema(description = "WebSocket-FLV流地址")
     private StreamURL wsFlv;
 
+    @Schema(description = "WebSocket Secure-FLV流地址")
+    private StreamURL wssFlv;
+
     @Schema(description = "HLS流地址")
     private StreamURL hls;
 

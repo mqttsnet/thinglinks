@@ -206,6 +206,15 @@ public class VideoMediaServerResultVO extends AuditableResultVO {
      */
     @Schema(description = "在线状态")
     private Boolean onlineStatus;
+
+    /**
+     * 是否默认节点(1=是, 每租户仅一条)
+     *
+     * <p>设备注册时从默认节点里挑一台心跳最近的绑定，不再一律写占位值 auto。
+     * 与 {@code video_sip_config.is_default} 同一套语义。
+     */
+    @Schema(description = "是否默认节点(1=是)")
+    private Integer isDefault;
     /**
      * 扩展参数
      */

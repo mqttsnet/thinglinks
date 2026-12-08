@@ -1,16 +1,22 @@
 package com.mqttsnet.thinglinks.video.service.device;
 
 import cn.hutool.core.util.StrUtil;
+import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
 import com.mqttsnet.basic.utils.ArgumentAssert;
+import com.mqttsnet.thinglinks.common.exception.code.BusinessExceptionCode;
+import com.mqttsnet.thinglinks.common.utils.SensitiveLogSanitizer;
 import com.mqttsnet.thinglinks.video.cache.TenantSipConfig;
-import com.mqttsnet.thinglinks.video.gb28181.TenantSipConfigProvider;
-import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
 import com.mqttsnet.thinglinks.video.enumeration.device.DeviceControlTypeEnum;
-import com.mqttsnet.thinglinks.video.gb28181.event.publisher.DeviceControlEventPublisher;
-import com.mqttsnet.thinglinks.video.gb28181.event.source.DeviceControlExecutedEventSource;
-import com.mqttsnet.thinglinks.video.gb28181.transmit.SIPSender;
+import com.mqttsnet.thinglinks.video.enumeration.gb28181.ErrorCodeEnum;
+import com.mqttsnet.thinglinks.video.gb28181.TenantSipConfigProvider;
+import com.mqttsnet.thinglinks.video.gb28181.cmd.DeviceControlSnGenerator;
 import com.mqttsnet.thinglinks.video.gb28181.cmd.SipMessageBuilder;
+import com.mqttsnet.thinglinks.video.gb28181.event.subscribe.MessageSubscribe;
+import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolAdapter;
+import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolVersionResolver;
+import com.mqttsnet.thinglinks.video.gb28181.transmit.SIPSender;
+import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.baomidou.dynamic.datasource.annotation.DS;
@@ -19,7 +25,11 @@ import org.springframework.stereotype.Service;
 
 import javax.sip.header.CallIdHeader;
 import javax.sip.message.Request;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Description:
@@ -37,13 +47,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 @DS(DsConstant.BASE_TENANT)
 public class DeviceControlService {
 
+    private static final String DEVICE_CONTROL_CMD = "DeviceControl";
+    private static final long RESPONSE_TIMEOUT_MS = 5_000L;
+
     private final VideoDeviceService videoDeviceService;
     private final SipMessageBuilder sipMessageBuilder;
     private final SIPSender sipSender;
     private final TenantSipConfigProvider tenantSipConfigProvider;
-    private final DeviceControlEventPublisher deviceControlEventPublisher;
-
-    private final AtomicInteger snGenerator = new AtomicInteger(1);
+    private final MessageSubscribe messageSubscribe;
+    private final GbProtocolVersionResolver protocolVersionResolver;
+    private final DeviceControlSnGenerator snGenerator;
 
     /**
      * 执行设备控制命令
@@ -70,32 +83,84 @@ public class DeviceControlService {
         }
 
         String transport = StrUtil.isNotBlank(device.getTransport()) ? device.getTransport() : "UDP";
-        String sn = String.valueOf(snGenerator.getAndIncrement());
-        String xml = buildDeviceControlXml(sn, channelIdentification, typeEnum, controlValue);
+        Long tenantId = ContextUtil.getTenantId();
+        String sn = String.valueOf(snGenerator.next());
+        boolean expectsResponse = expectsApplicationResponse(typeEnum);
+        CompletableFuture<MessageSubscribe.MsgResult> responseFuture = null;
+        boolean subscribed = false;
 
         try {
+            if (expectsResponse) {
+                responseFuture = messageSubscribe.subscribe(
+                        DEVICE_CONTROL_CMD, sn, deviceIdentification, RESPONSE_TIMEOUT_MS);
+                subscribed = true;
+            }
+            GbProtocolAdapter protocolAdapter = protocolVersionResolver.resolveAdapter(device);
+            String xml = buildDeviceControlXml(
+                    protocolAdapter, sn, channelIdentification, typeEnum, controlValue);
             TenantSipConfig tenantConfig = tenantSipConfigProvider.resolve();
             CallIdHeader callId = sipSender.getNewCallIdHeader(tenantConfig.getEffectiveHost(), transport);
             Request request = sipMessageBuilder.buildMessageRequest(
-                    deviceIdentification, device.getHost(), device.getPort(), transport, xml, callId, tenantConfig);
+                    deviceIdentification, device.getHost(), device.getPort(), transport, xml, callId,
+                    tenantConfig, protocolAdapter.getEncoding());
             sipSender.transmitRequest(tenantConfig.getEffectiveHost(), request);
 
-            log.info("设备控制发送成功: deviceIdentification={}, channelIdentification={}, type={}, value={}",
-                    deviceIdentification, channelIdentification, controlType, controlValue);
-
-            deviceControlEventPublisher.publishDeviceControlExecutedEvent(
-                    DeviceControlExecutedEventSource.builder()
-                            .deviceIdentification(deviceIdentification)
-                            .channelIdentification(channelIdentification)
-                            .controlType(controlType)
-                            .controlValue(controlValue)
-                            .build());
-        } catch (BizException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("设备控制发送失败: deviceIdentification={}, type={}", deviceIdentification, controlType, e);
-            throw BizException.wrap("设备控制失败: " + e.getMessage());
+            if (expectsResponse) {
+                log.info("设备控制已发送，等待设备应答: deviceIdentification={}, channelIdentification={}, type={}",
+                        deviceIdentification, channelIdentification, controlType);
+            } else {
+                log.info("设备控制已发送，该命令无应用层应答，发出即视为成功: deviceIdentification={}, channelIdentification={}, type={}",
+                        deviceIdentification, channelIdentification, controlType);
+            }
+        } catch (Exception failure) {
+            if (subscribed) {
+                messageSubscribe.cancel(
+                        tenantId, deviceIdentification, DEVICE_CONTROL_CMD, sn);
+            }
+            log.warn("设备控制发送失败: deviceIdentification={}, type={}, reason={}",
+                    deviceIdentification, controlType,
+                    SensitiveLogSanitizer.sanitize(failure.getMessage()));
+            if (failure instanceof BizException bizException
+                    && bizException.getCode() == BusinessExceptionCode.VIDEO_DEVICE_CONTROL_FAILED.getCode()) {
+                throw bizException;
+            }
+            throw controlFailure();
         }
+
+        if (!expectsResponse) {
+            return;
+        }
+
+        MessageSubscribe.MsgResult result = awaitResponse(
+                responseFuture, tenantId, deviceIdentification, sn, controlType);
+        if (result.getCode() != ErrorCodeEnum.SUCCESS.getCode()
+                || !(result.getData() instanceof String responseResult)
+                || !"OK".equalsIgnoreCase(responseResult.trim())) {
+            log.warn("设备控制收到非成功应答: deviceIdentification={}, type={}, code={}, reason={}",
+                    deviceIdentification, controlType, result.getCode(),
+                    SensitiveLogSanitizer.sanitize(result.getMsg()));
+            throw controlFailure();
+        }
+    }
+
+    /**
+     * 该控制命令在国标里有没有应用层应答。
+     *
+     * <p>{@code PTZCmd} 没有。GB/T 28181 的云台控制是「发出即结束」，设备不回
+     * {@code <Response><CmdType>DeviceControl</CmdType><Result>OK</Result></Response>}。
+     * 若通用入口对所有命令一律走「订阅 SN 再等 Result=OK」的同步闭环，
+     * 结果是下发 PTZCmd 必然等满 {@value #RESPONSE_TIMEOUT_MS} 毫秒后抛超时——
+     * <b>即使指令已经成功送达设备、云台已经转了</b>。
+     * 而专用的 {@code /ptz} 入口走 {@code PTZCommander} 直接发、发完就返回成功，
+     * 两条路径对同一条命令的成功判据互相矛盾。</p>
+     *
+     * <p>拉框放大与看守位没有结构化报文构造，按有应答处理。</p>
+     *
+     * @param typeEnum 控制类型
+     * @return 需要等应答返回 true
+     */
+    private static boolean expectsApplicationResponse(DeviceControlTypeEnum typeEnum) {
+        return typeEnum != DeviceControlTypeEnum.PTZ;
     }
 
     /**
@@ -143,24 +208,64 @@ public class DeviceControlService {
     /**
      * 构建设备控制 XML
      */
-    private String buildDeviceControlXml(String sn, String channelIdentification,
+    private String buildDeviceControlXml(GbProtocolAdapter protocolAdapter, String sn,
+                                         String channelIdentification,
                                          DeviceControlTypeEnum typeEnum, String controlValue) {
-        var sb = new StringBuilder();
-        sb.append("<?xml version=\"1.0\" encoding=\"GB2312\"?>\n");
-        sb.append("<Control>\n");
-        sb.append("<CmdType>DeviceControl</CmdType>\n");
-        sb.append("<SN>").append(sn).append("</SN>\n");
-        sb.append("<DeviceID>").append(channelIdentification).append("</DeviceID>\n");
+        return switch (typeEnum) {
+            case TELE_BOOT -> protocolAdapter.buildTeleBootXml(sn, channelIdentification);
+            case GUARD -> protocolAdapter.buildGuardControlXml(sn, channelIdentification, controlValue);
+            case RECORD -> protocolAdapter.buildRecordControlXml(sn, channelIdentification, controlValue);
+            case I_FRAME -> protocolAdapter.buildIFrameXml(sn, channelIdentification);
+            default -> protocolAdapter.buildDeviceControlXml(
+                    sn, channelIdentification, typeEnum, controlValue);
+        };
+    }
 
-        if (StrUtil.isNotBlank(controlValue)) {
-            sb.append("<").append(typeEnum.getValue()).append(">")
-                    .append(controlValue)
-                    .append("</").append(typeEnum.getValue()).append(">\n");
-        } else {
-            sb.append("<").append(typeEnum.getValue()).append("/>\n");
+    private MessageSubscribe.MsgResult awaitResponse(
+            CompletableFuture<MessageSubscribe.MsgResult> responseFuture,
+            Long tenantId, String deviceIdentification, String sn, String controlType) {
+        if (responseFuture == null) {
+            cancelSubscription(tenantId, deviceIdentification, sn);
+            throw controlTimeout();
         }
+        try {
+            MessageSubscribe.MsgResult result = responseFuture.get(RESPONSE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            if (result == null) {
+                cancelSubscription(tenantId, deviceIdentification, sn);
+                throw controlTimeout();
+            }
+            return result;
+        } catch (TimeoutException | CancellationException timeout) {
+            cancelSubscription(tenantId, deviceIdentification, sn);
+            throw controlTimeout();
+        } catch (InterruptedException interrupted) {
+            cancelSubscription(tenantId, deviceIdentification, sn);
+            Thread.currentThread().interrupt();
+            throw controlTimeout();
+        } catch (ExecutionException failure) {
+            cancelSubscription(tenantId, deviceIdentification, sn);
+            if (failure.getCause() instanceof TimeoutException) {
+                throw controlTimeout();
+            }
+            String reason = failure.getCause() == null
+                    ? failure.getMessage() : failure.getCause().getMessage();
+            log.warn("等待设备控制应答失败: deviceIdentification={}, type={}, reason={}",
+                    deviceIdentification, controlType, SensitiveLogSanitizer.sanitize(reason));
+            throw controlFailure();
+        }
+    }
 
-        sb.append("</Control>");
-        return sb.toString();
+    private void cancelSubscription(Long tenantId, String deviceIdentification, String sn) {
+        messageSubscribe.cancel(tenantId, deviceIdentification, DEVICE_CONTROL_CMD, sn);
+    }
+
+    private BizException controlFailure() {
+        return new BizException(BusinessExceptionCode.VIDEO_DEVICE_CONTROL_FAILED.getCode(),
+                BusinessExceptionCode.VIDEO_DEVICE_CONTROL_FAILED.getMsg());
+    }
+
+    private BizException controlTimeout() {
+        return new BizException(BusinessExceptionCode.VIDEO_DEVICE_CONTROL_TIMEOUT.getCode(),
+                BusinessExceptionCode.VIDEO_DEVICE_CONTROL_TIMEOUT.getMsg());
     }
 }

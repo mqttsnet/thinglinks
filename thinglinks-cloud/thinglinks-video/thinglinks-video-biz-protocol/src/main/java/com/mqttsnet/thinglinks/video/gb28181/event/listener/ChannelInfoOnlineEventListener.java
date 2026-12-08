@@ -5,13 +5,11 @@ import com.mqttsnet.thinglinks.video.cache.VideoCacheDataHelper;
 import com.mqttsnet.thinglinks.video.cache.VideoChannelCacheVO;
 import com.mqttsnet.thinglinks.video.dto.device.event.ChannelInfoOnlineEvent;
 import com.mqttsnet.thinglinks.video.service.device.VideoChannelService;
-import com.mqttsnet.thinglinks.video.vo.result.device.VideoChannelResultVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-
-import java.util.Optional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Description:
@@ -33,16 +31,35 @@ public class ChannelInfoOnlineEventListener {
     @Autowired
     private VideoChannelService videoChannelService;
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleOnlineEvent(ChannelInfoOnlineEvent event) {
-        Optional.ofNullable(event.getSource()).ifPresent(source -> {
-            log.info("[通道上线事件监听] 设备: {}, 通道: {}",
-                    source.getDeviceIdentification(), source.getChannelIdentification());
-
-            var latest = Optional.ofNullable(videoChannelService.getByChannelIdentification(source.getChannelIdentification()))
-                    .orElse(source);
+        var source = event.getSource();
+        if (source == null) {
+            return;
+        }
+        String channelIdentification = source.getChannelIdentification();
+        log.info("[通道上线事件监听] 设备: {}, 通道: {}",
+                source.getDeviceIdentification(), channelIdentification);
+        try {
+            var latest = videoChannelService.getByChannelIdentification(channelIdentification);
+            if (latest == null) {
+                latest = source;
+            }
             var cacheVO = BeanPlusUtil.toBeanIgnoreError(latest, VideoChannelCacheVO.class);
             videoCacheDataHelper.setChannelInfo(cacheVO);
-        });
+        } catch (Exception e) {
+            log.warn("[通道上线事件监听] 缓存刷新失败，回退为清缓存: channelIdentification={}",
+                    channelIdentification, e);
+            evictCacheQuietly(channelIdentification);
+        }
+    }
+
+    private void evictCacheQuietly(String channelIdentification) {
+        try {
+            videoCacheDataHelper.removeChannelInfo(channelIdentification);
+        } catch (Exception e) {
+            log.warn("[通道上线事件监听] 清理缓存失败，忽略异常: channelIdentification={}",
+                    channelIdentification, e);
+        }
     }
 }

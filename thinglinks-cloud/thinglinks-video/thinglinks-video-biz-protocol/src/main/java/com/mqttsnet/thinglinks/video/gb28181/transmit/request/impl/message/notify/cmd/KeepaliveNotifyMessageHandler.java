@@ -1,18 +1,22 @@
 package com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.notify.cmd;
 
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import com.mqttsnet.thinglinks.video.cache.TenantSipConfig;
+import com.mqttsnet.thinglinks.video.cache.TenantSipConfigHolder;
 import com.mqttsnet.thinglinks.video.cache.VideoCacheDataHelper;
 import com.mqttsnet.thinglinks.video.cache.VideoDeviceCacheVO;
 import com.mqttsnet.thinglinks.video.dto.device.config.VideoDeviceProtocolConfig;
 import com.mqttsnet.thinglinks.video.dto.platform.VideoPlatformInfo;
 import com.mqttsnet.thinglinks.video.enumeration.gb28181.CmdTypeEnum;
+import com.mqttsnet.thinglinks.video.gb28181.event.listener.DeviceAutoQueryService;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.SIPRequestProcessorParent;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.IMessageHandler;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.notify.NotifyMessageHandler;
 import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
+import com.mqttsnet.thinglinks.video.utils.clock.VideoStatusEventClock;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
-import com.mqttsnet.thinglinks.video.vo.update.device.VideoDeviceUpdateVO;
 import gov.nist.javax.sip.message.SIPRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.dom4j.Element;
@@ -54,6 +58,12 @@ public class KeepaliveNotifyMessageHandler extends SIPRequestProcessorParent imp
     @Autowired
     private VideoCacheDataHelper videoCacheDataHelper;
 
+    @Autowired
+    private DeviceAutoQueryService deviceAutoQueryService;
+
+    /** 目录补偿的最小重试间隔：设备始终不应答时，不要每个心跳周期都重发查询。 */
+    private static final long CATALOG_BACKFILL_MIN_INTERVAL_MILLIS = 5 * 60 * 1000L;
+
     @Override
     public void afterPropertiesSet() throws Exception {
         notifyMessageHandler.addHandler(cmdType, this);
@@ -82,19 +92,17 @@ public class KeepaliveNotifyMessageHandler extends SIPRequestProcessorParent imp
         String now = DateUtil.now();
 
         if (isOk) {
-            log.info("[Keepalive] 设备: {}, Status=OK", deviceIdentification);
+            log.info("[Keepalive] 设备: {}, Status=OK, 落库在线状态={}", deviceIdentification, isOnline);
         } else {
             // Status != OK 会在日志里显著标注，方便运维排查（常见 ERROR 带 DeviceErrorStatusList）
             log.warn("[Keepalive] 设备: {}, Status={} (非OK心跳)", deviceIdentification, status);
         }
 
-        // 1. 更新 DB：只写 SIP keepalive 实际带过来的字段（lastKeepaliveTime / onlineStatus），
-        //    其余字段保留 DB 原值，避免覆盖用户在 UI 维护的配置项；按 id 更新。
-        VideoDeviceUpdateVO updateVO = new VideoDeviceUpdateVO();
-        updateVO.setId(deviceInfo.getId());
-        updateVO.setLastKeepaliveTime(now);
-        updateVO.setOnlineStatus(isOnline);
-        videoDeviceService.updateDeviceInfo(updateVO);
+        // 1. 更新 DB。心跳是设备"确实还活着"的真实事件，带因果时钟做 CAS 单调写：
+        //    只有严格新于库内记录的事件才能改写状态，迟到的旧事件会被丢弃，
+        //    超时探活那类推断也盖不掉它。
+        videoDeviceService.updateDeviceLiveness(
+                deviceIdentification, now, isOnline, VideoStatusEventClock.next());
 
         // 2. 同步更新 Redis 缓存
         try {
@@ -114,6 +122,45 @@ public class KeepaliveNotifyMessageHandler extends SIPRequestProcessorParent imp
         } catch (Exception e) {
             log.warn("[Keepalive] 设备: {}, 心跳详情回写 protocol_config 失败: {}", deviceIdentification, e.getMessage());
         }
+
+        // 4. 目录补偿。心跳是唯一能兜住这个场景的入口：平台重启后，仍在注册有效期内的老设备
+        //    不会再发 REGISTER，只发心跳；若此前从未成功同步过目录，不在这里补一次，就要等到
+        //    下一个注册周期（可能长达一小时）通道表才会有数据。
+        try {
+            backfillCatalogIfNeverSynced(deviceInfo, now);
+        } catch (Exception e) {
+            log.warn("[Keepalive] 设备: {}, 目录补偿失败: {}", deviceIdentification, e.getMessage());
+        }
+    }
+
+    /**
+     * 设备从未成功同步过目录时，借这次心跳补发一次 DeviceInfo/Catalog 查询。
+     *
+     * <p>以 {@code catalogSyncTime}（应答时间）判断是否同步过，以
+     * {@code catalogSyncAttemptTime}（发起时间）限流；两者都写在 protocol_config 里，
+     * 集群内各实例看到的是同一份状态。
+     */
+    private void backfillCatalogIfNeverSynced(VideoDeviceResultVO deviceInfo, String now) {
+        VideoDeviceProtocolConfig config = deviceInfo.getProtocolConfig();
+        if (config != null && StrUtil.isNotBlank(config.getCatalogSyncTime())) {
+            return;
+        }
+        String lastAttempt = config == null ? null : config.getCatalogSyncAttemptTime();
+        if (StrUtil.isNotBlank(lastAttempt)
+                && System.currentTimeMillis() - DateUtil.parse(lastAttempt).getTime()
+                < CATALOG_BACKFILL_MIN_INTERVAL_MILLIS) {
+            return;
+        }
+        TenantSipConfig tenantConfig = TenantSipConfigHolder.get();
+        if (tenantConfig == null) {
+            return;
+        }
+        log.info("[Keepalive] 设备: {} 尚未同步过目录，借这次心跳补发一次查询",
+                deviceInfo.getDeviceIdentification());
+        // 先记发起时间再发查询：查询失败也要限流，否则每个心跳都会重试。
+        videoDeviceService.patchProtocolConfig(deviceInfo.getDeviceIdentification(),
+                VideoDeviceProtocolConfig.builder().catalogSyncAttemptTime(now).build());
+        deviceAutoQueryService.autoQueryDevice(deviceInfo, tenantConfig);
     }
 
     /**

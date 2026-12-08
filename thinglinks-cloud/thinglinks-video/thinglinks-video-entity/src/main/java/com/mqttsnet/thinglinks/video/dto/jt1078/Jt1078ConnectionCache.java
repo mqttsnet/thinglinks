@@ -38,4 +38,12 @@ public class Jt1078ConnectionCache implements Serializable {
     private Integer port;
 
     private LocalDateTime loginTime;
+
+    /**
+     * 持有这条连接的副本节点标识。
+     *
+     * <p>连接是 Netty Channel，只活在某一个 JVM 里；在线状态却写在共享 Redis。
+     * 没有这个字段，别的副本只能判断「在线」却下发不了命令，还会报成「终端不在线」。</p>
+     */
+    private String instanceId;
 }

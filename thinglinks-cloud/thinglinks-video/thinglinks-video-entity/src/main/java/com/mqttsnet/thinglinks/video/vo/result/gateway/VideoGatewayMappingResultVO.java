@@ -76,16 +76,6 @@ public class VideoGatewayMappingResultVO extends AuditableResultVO {
     @Schema(description = "自动注册")
     private Boolean autoPush;
     /**
-     * 注册状态
-     */
-    @Schema(description = "注册状态")
-    private Boolean registerStatus;
-    /**
-     * 最后注册时间
-     */
-    @Schema(description = "最后注册时间")
-    private String lastRegisterTime;
-    /**
      * 映射配置
      */
     @Schema(description = "映射配置")

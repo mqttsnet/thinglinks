@@ -3,8 +3,14 @@ package com.mqttsnet.thinglinks.video.dto.gb28181;
 import gov.nist.javax.sip.message.SIPResponse;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 @Data
-public class SipTransactionInfo {
+public class SipTransactionInfo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private String callId;
     private String fromTag;

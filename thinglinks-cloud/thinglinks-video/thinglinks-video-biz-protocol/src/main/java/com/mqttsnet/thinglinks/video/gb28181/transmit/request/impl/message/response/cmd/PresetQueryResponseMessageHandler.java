@@ -63,7 +63,7 @@ public class PresetQueryResponseMessageHandler extends SIPRequestProcessorParent
         Element presetListElement = element.element("PresetList");
         if (presetListElement == null) {
             log.warn("[预置位查询] PresetList为空, 设备: {}", deviceInfoResultDTO.getDeviceIdentification());
-            responseMessageHandler.handMessageEvent(element, null);
+            responseMessageHandler.handMessageEvent(deviceInfoResultDTO, element, new JSONArray());
             return;
         }
 
@@ -91,7 +91,9 @@ public class PresetQueryResponseMessageHandler extends SIPRequestProcessorParent
             log.debug("[预置位查询] 预置位列表: {}", presetArray.toJSONString());
         }
 
-        responseMessageHandler.handMessageEvent(element, presetArray);
+        // 必须把 deviceInfo 传下去：等待方按设备编号订阅，而应答 XML 里的 DeviceID 是通道编号，
+        // 只靠 XML 解出来的标识会对不上号，等待方一直等到超时。
+        responseMessageHandler.handMessageEvent(deviceInfoResultDTO, element, presetArray);
     }
 
     @Override

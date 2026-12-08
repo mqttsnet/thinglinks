@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TooManyListenersException;
 import java.util.concurrent.ConcurrentHashMap;
+import com.mqttsnet.basic.context.ContextUtil;
+import cn.hutool.core.util.IdUtil;
 
 /**
  * SIP 层初始化。
@@ -214,7 +216,8 @@ public class SipLayer implements CommandLineRunner {
         SipStackImpl sipStack;
         try {
             sipStack = (SipStackImpl) SipFactory.getInstance().createSipStack(
-                    DefaultProperties.getProperties("GB28181_SIP", userSetting.getSipLog(), userSetting.isSipCacheServerConnections()));
+                    DefaultProperties.getProperties("GB28181_SIP", userSetting.getSipLog(),
+                            userSetting.isSipCacheServerConnections(), userSetting.getSipStackMaxMessageSizeBytes()));
             sipStack.setMessageParserFactory(new GbStringMsgParserFactory());
         } catch (PeerUnavailableException e) {
             log.error("[SIP] 监听 {} 失败, 请检查 IP 是否正确", monitorIp, e);
@@ -248,6 +251,20 @@ public class SipLayer implements CommandLineRunner {
 
     // ===== Provider 获取方法 =====
 
+    /**
+     * SIP 是否真的监听起来了。
+     *
+     * <p>两个 provider map 在 {@code addListeningPoint} 成功后才有条目，
+     * 端口被占或网卡扫描不到可用地址时都会是空的。
+     * 判据取「有没有监听点」而不是「Bean 有没有创建」——
+     * 后者只要 Spring 装配成功就为真，说明不了任何事。
+     *
+     * @return 至少有一个监听点时返回 true
+     */
+    public boolean isListening() {
+        return !udpSipProviderMap.isEmpty() || !tcpSipProviderMap.isEmpty();
+    }
+
     public SipProviderImpl getUdpSipProvider(String ip) {
         if (udpSipProviderMap.size() == 1) {
             return udpSipProviderMap.values().stream().findFirst().orElse(null);
@@ -257,7 +274,7 @@ public class SipLayer implements CommandLineRunner {
         }
         SipProviderImpl provider = udpSipProviderMap.get(ip);
         if (provider == null) {
-            // 云/NAT/容器部署场景下，sipServerAddress 通常是公网 IP / LB IP / 宿主 IP，
+            // 云/NAT/容器部署场景下，sip.public-host 通常是公网 IP / LB IP / 宿主 IP，
             // 本机网卡列表里不会有这个 IP（它由云 NAT 映射反向挂到内网卡）—— 这是预期行为。
             // 此时任意监听点发包即可，出包经 OS 路由到默认网关，云 NAT 会把源 IP 改写为公网 IP。
             // 故 fallback 不是错误，只是 debug 级别告知。
@@ -290,19 +307,11 @@ public class SipLayer implements CommandLineRunner {
         }
         SipProviderImpl provider = tcpSipProviderMap.get(ip);
         if (provider == null) {
-            // 同 UDP 说明：云/NAT/容器场景下 sipServerAddress 常常不在本机网卡列表里。
+            // 同 UDP 说明：云/NAT/容器场景下 sip.public-host 常常不在本机网卡列表里。
             log.debug("[SIP] tcp://{} 在本机网卡列表中不存在（云/NAT/容器场景正常），使用任意可用监听点发包", ip);
             provider = tcpSipProviderMap.values().stream().findFirst().orElse(null);
         }
         return provider;
-    }
-
-    public Map<String, SipProviderImpl> getUdpSipProviderMap() {
-        return udpSipProviderMap;
-    }
-
-    public Map<String, SipProviderImpl> getTcpSipProviderMap() {
-        return tcpSipProviderMap;
     }
 
     /**
@@ -339,11 +348,14 @@ public class SipLayer implements CommandLineRunner {
      */
     public void registerToRedis() {
         try {
-            String instanceId = getMonitorIp() + ":" + sipConfig.getPort();
+            String instanceId = buildInstanceId();
             SipServerInfoCacheVO cacheVO = SipServerInfoCacheVO.builder()
                     .instanceId(instanceId)
                     .monitorIps(monitorIps)
                     .port(sipConfig.getPort())
+                    // 运维和用户只关心这两个：摄像头「SIP 服务器地址/端口」就填它们
+                    .publicHost(sipConfig.resolvePublicHost(getMonitorIp()))
+                    .publicPort(sipConfig.resolvePublicPort())
                     .onlineStatus(true)
                     .registerTime(LocalDateTime.now())
                     .build();
@@ -353,8 +365,46 @@ public class SipLayer implements CommandLineRunner {
         }
     }
 
+    /**
+     * 构造集群内唯一的实例标识。
+     *
+     * <p><b>为什么不能只用 {@code 网卡IP:端口}</b>：容器部署下扫描到的是容器内网地址
+     * （典型是 {@code 172.17.0.x}），而这个地址在不同宿主机上会重复。两台宿主机各跑一个
+     * video-server，两个容器都可能拿到 {@code 172.17.0.5}，拼出的 instanceId 完全相同，
+     * 于是两个实例写同一个 Redis key 互相覆盖，集群视图里只看得到一个节点。</p>
+     *
+     * <p>加主机名作为区分位：Docker 默认主机名是容器 ID，K8s 下是 Pod 名，两者都唯一，
+     * 且重启同一容器时保持稳定，不会每次续期都换 key 留下一堆孤儿。</p>
+     *
+     * <p>取不到主机名时退回随机串。宁可让同一实例重启后换标识，也不能让两个实例撞同一个标识。</p>
+     */
+    private String buildInstanceId() {
+        String host;
+        try {
+            host = InetAddress.getLocalHost().getHostName();
+        } catch (Exception unresolved) {
+            host = null;
+        }
+        if (ObjectUtils.isEmpty(host)) {
+            host = System.getenv("HOSTNAME");
+        }
+        if (ObjectUtils.isEmpty(host)) {
+            host = IdUtil.fastSimpleUUID().substring(0, 8);
+            log.warn("[SIP] 无法获取主机名，实例标识退回随机串，重启后会变化: {}", host);
+        }
+        return host + "@" + getMonitorIp() + ":" + sipConfig.getPort();
+    }
+
+    /**
+     * 上报本节点的 SIP 监听信息并续期。
+     *
+     * <p><b>每个副本各跑一份是预期行为，不要加分布式锁。</b>它上报的是本实例自己的
+     * 监听地址与端口，加锁会让只有一个副本的心跳存活、其余副本在注册表里消失。</p>
+     */
     @Scheduled(fixedRate = 60 * 1000, initialDelay = 60 * 1000)
     public void sipHeartbeatRenewal() {
+        // 定时任务是独立执行入口，注入链路 id 以便日志串联（ContextUtil 会同步写入 MDC）
+        ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
         if (!monitorIps.isEmpty()) {
             registerToRedis();
         }

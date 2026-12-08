@@ -8,7 +8,16 @@ import lombok.Setter;
 @Getter
 public class HookResultForOnPublish extends HookResult {
 
-    private boolean enable_audio;
+    /**
+     * 是否保留音频轨。
+     *
+     * <p>默认 true。这个字段会逐流覆盖流媒体节点自己的 {@code protocol.enable_audio} 配置：
+     * 若取原生 boolean 的默认值 false，等于平台在每一路推流的鉴权应答里都让节点关掉音频，
+     * 节点日志里能看到「Got track: PCMA」之后紧跟一条「Audio disabled, audio track ignored」——
+     * 音频明明解出来了又被丢掉。影响的不只是车载终端，国标推流与语音对讲走的是同一条应答。
+     * <p>要针对某一路关闭音频，显式 set false，不要依赖默认值。
+     */
+    private boolean enable_audio = true;
     private boolean enable_mp4;
     private int mp4_max_second;
 

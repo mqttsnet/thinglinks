@@ -36,11 +36,6 @@ public class VideoSipConfigSaveVO implements Serializable {
     @Schema(description = "SIP 认证密码（与设备端「SIP 认证密码」一致，AES 加密存储）")
     private String sipPassword;
 
-    @Schema(description = "SIP 服务器地址（设备端「SIP 服务器 IP / 地址」，可以是域名或 IP，集群部署可填 Nginx VIP）")
-    private String sipServerAddress;
-
-    @Schema(description = "绑定 IP（多网卡隔离，逗号分隔，留空表示不限制）")
-    private String bindIp;
 
     @Schema(description = "是否默认(0=否/1=是)")
     private Integer isDefault;
@@ -50,6 +45,15 @@ public class VideoSipConfigSaveVO implements Serializable {
 
     @Schema(description = "状态(0=禁用/1=启用)")
     private Integer status;
+
+    @Schema(description = "注册来源IP白名单：支持单个IP与CIDR网段，逗号/换行分隔；留空表示不启用")
+    private String ipWhitelist;
+
+    @Schema(description = "是否允许设备自动建档(0=否/1=是)")
+    private Integer allowDeviceAutoRegister;
+
+    @Schema(description = "自动建档设备的通道数上限")
+    private Integer autoRegisterChannelLimit;
 
     @Schema(description = "备注")
     private String remark;

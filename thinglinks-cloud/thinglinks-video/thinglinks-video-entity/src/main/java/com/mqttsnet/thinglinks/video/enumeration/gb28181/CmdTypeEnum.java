@@ -28,7 +28,8 @@ public enum CmdTypeEnum {
     MOBILE_POSITION("MobilePosition", "移动设备位置订阅"),
     DEVICE_INFO("DeviceInfo", "设备信息查询"),
     PRESET_QUERY("PresetQuery", "预置位查询"),
-    KEEPALIVE("Keepalive", "设备保活");
+    KEEPALIVE("Keepalive", "设备保活"),
+    MEDIA_STATUS("MediaStatus", "媒体状态通知");
 
 
     private String value;

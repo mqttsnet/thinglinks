@@ -70,17 +70,6 @@ public class VideoSipConfig extends Entity<Long> {
     @TableField(value = "sip_password", typeHandler = EncryptTypeHandler.class)
     private String sipPassword;
 
-    /**
-     * SIP 接入地址(域名或 IP, 供设备端配置使用, 如 sip-bj.example.com)
-     */
-    @TableField(value = "sip_server_address", condition = LIKE)
-    private String sipServerAddress;
-
-    /**
-     * 绑定 IP(多网卡隔离, 逗号分隔, 空=不限制)
-     */
-    @TableField(value = "bind_ip")
-    private String bindIp;
 
     /**
      * 是否默认(1=是, 出站消息用, 每租户仅一条)
@@ -99,6 +88,26 @@ public class VideoSipConfig extends Entity<Long> {
      */
     @TableField(value = "status", condition = EQUAL)
     private Integer status;
+
+    /**
+     * 注册来源IP白名单：支持单个IP与CIDR网段，逗号/换行分隔；留空表示不启用
+     */
+    @TableField(value = "ip_whitelist")
+    private String ipWhitelist;
+    /**
+     * 是否允许设备自动建档（0=否/1=是）
+     * <p>关掉之后，注册进来的编号必须已经在设备台账里，否则一律拒绝。
+     * 已交付、台账固定的现场关掉它，能挡住"拿共享口令注册成一台设备"这条路。
+     */
+    @TableField(value = "allow_device_auto_register", condition = EQUAL)
+    private Integer allowDeviceAutoRegister;
+    /**
+     * 自动建档设备的通道数上限
+     * <p>一台真摄像机不会报几百个通道，一个伪装成设备的下级平台一定会。超过这个数就挂起目录同步，
+     * 让管理员确认要不要把它登记成下级平台。大路数 NVR 合法存在，所以做成可配而不是写死。
+     */
+    @TableField(value = "auto_register_channel_limit", condition = EQUAL)
+    private Integer autoRegisterChannelLimit;
 
     /**
      * 备注

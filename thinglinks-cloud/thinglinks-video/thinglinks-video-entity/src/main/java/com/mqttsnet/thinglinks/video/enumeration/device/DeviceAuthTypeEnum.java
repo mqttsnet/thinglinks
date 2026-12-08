@@ -21,8 +21,8 @@ public enum DeviceAuthTypeEnum {
 
     /** 密码认证(GB28181 SIP Digest) */
     PASSWORD("PASSWORD", "密码认证(SIP Digest)"),
-    /** 验证码校验(ISUP) */
-    VALIDATE_CODE("VALIDATE_CODE", "验证码校验(ISUP)"),
+    /** 验证码校验 */
+    VALIDATE_CODE("VALIDATE_CODE", "验证码校验"),
     /** 鉴权码(JT1078) */
     AUTH_TOKEN("AUTH_TOKEN", "鉴权码(JT1078)"),
     /** 证书认证 */

@@ -56,12 +56,17 @@ public class StreamEventListener {
 
     @EventListener
     public void onStreamClosed(StreamClosedEvent event) {
-        contextAwareExecutor.executeWithContext(() -> {
-            var source = event.getEventSource();
-            log.info("收到流关闭事件: deviceIdentification={}, channelIdentification={}, reason={}",
-                    source.getDeviceIdentification(), source.getChannelIdentification(), source.getCloseReason());
-            return null;
-        }, videoDefaultExecutor);
+        try {
+            contextAwareExecutor.executeWithContext(() -> {
+                var source = event.getEventSource();
+                log.info("收到流关闭事件: deviceIdentification={}, channelIdentification={}",
+                        source.getDeviceIdentification(), source.getChannelIdentification());
+                return null;
+            }, videoDefaultExecutor);
+        } catch (RuntimeException rejected) {
+            log.warn("stream-close logging submission rejected; errorType={}",
+                    rejected.getClass().getName());
+        }
     }
 
     @EventListener

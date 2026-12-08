@@ -65,6 +65,58 @@ public class Jt1078PlayCommander {
     }
 
     /**
+     * 发起车内监听（0x9101，数据类型=3）。
+     *
+     * <p>单向：终端把车内声音送到平台，平台不回送。
+     *
+     * @param simNumber       终端SIM卡号
+     * @param channelNo       逻辑通道号
+     * @param mediaServerIp   平台媒体入流地址
+     * @param mediaServerPort 平台媒体入流端口
+     * @return 是否发送成功
+     */
+    public boolean startListen(String simNumber, Integer channelNo,
+                               String mediaServerIp, Integer mediaServerPort) {
+        checkOnline(simNumber);
+        log.info("[JT1078] 发起车内监听: simNumber={}, channelNo={}", simNumber, channelNo);
+        return gatewayAdapter.sendListenRequest(simNumber, channelNo, mediaServerIp, mediaServerPort);
+    }
+
+    /**
+     * 发起双向对讲（0x9101，数据类型=2）。
+     *
+     * <p><b>只完成上行半程</b>：这条指令让终端把麦克风音频送到平台，坐席能听到车内。
+     * 平台把坐席声音回送给终端的下行半程尚未实现，所以对讲能力位如实报 false——
+     * 光下发这条指令，终端会等一路它永远收不到的音频。
+     *
+     * @param simNumber       终端SIM卡号
+     * @param channelNo       逻辑通道号
+     * @param mediaServerIp   平台媒体入流地址
+     * @param mediaServerPort 平台媒体入流端口
+     * @return 是否发送成功
+     */
+    public boolean startTalk(String simNumber, Integer channelNo,
+                             String mediaServerIp, Integer mediaServerPort) {
+        checkOnline(simNumber);
+        log.info("[JT1078] 发起双向对讲: simNumber={}, channelNo={}", simNumber, channelNo);
+        return gatewayAdapter.sendTalkRequest(simNumber, channelNo, mediaServerIp, mediaServerPort);
+    }
+
+    /**
+     * 停止对讲 / 监听：与实时音视频共用 0x9102 的关闭控制。
+     *
+     * @param simNumber 终端SIM卡号
+     * @param channelNo 逻辑通道号
+     * @return 是否发送成功
+     */
+    public boolean stopTalk(String simNumber, Integer channelNo) {
+        ArgumentAssert.notBlank(simNumber, "simNumber不能为空");
+        ArgumentAssert.notNull(channelNo, "channelNo不能为空");
+        log.info("[JT1078] 停止对讲/监听: simNumber={}, channelNo={}", simNumber, channelNo);
+        return gatewayAdapter.sendRealPlayControl(simNumber, channelNo, 0);
+    }
+
+    /**
      * 开始历史视频回放。
      *
      * @param simNumber      终端SIM卡号
@@ -113,5 +165,14 @@ public class Jt1078PlayCommander {
         if (!connectionManager.isOnline(simNumber)) {
             throw BizException.wrap("终端不在线: {}", simNumber);
         }
+    }
+
+    /**
+     * 实际注入的网关适配器名称，供「接入协议」页面展示到底接的是哪一个。
+     *
+     * @return 适配器简名
+     */
+    public String adapterName() {
+        return gatewayAdapter.getClass().getSimpleName();
     }
 }

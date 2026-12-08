@@ -48,9 +48,17 @@ public class SsrcTransaction {
     private String mediaIdentification;
 
     /**
-     * 使用的SSRC
+     * 平台分配的 SSRC。
+     * <p>本字段同时是 SSRC 池的分配/释放凭据，设备 SDP 返回不同 {@code y=} 时也不得改写。
      */
     private String ssrc;
+
+    /**
+     * 设备 INVITE 2xx SDP {@code y=} 返回的实际 SSRC，可为空。
+     * <p>该字段仅记录设备侧值并用于媒体节点接收纠偏；旧事务反序列化时自然为 null，
+     * 平台 {@link #ssrc} 与 {@link #stream} 的历史语义保持不变。
+     */
+    private String deviceSsrc;
 
     /**
      * 分配给本次 INVITE 会话的 RTP 接收端口（null 为老数据，孤儿清理时跳过）。

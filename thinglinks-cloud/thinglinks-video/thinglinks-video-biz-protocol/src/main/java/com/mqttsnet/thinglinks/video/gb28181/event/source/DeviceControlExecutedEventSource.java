@@ -26,4 +26,5 @@ public class DeviceControlExecutedEventSource extends Entity<Long> {
     private String channelIdentification;
     private String controlType;
     private String controlValue;
+    private String result;
 }

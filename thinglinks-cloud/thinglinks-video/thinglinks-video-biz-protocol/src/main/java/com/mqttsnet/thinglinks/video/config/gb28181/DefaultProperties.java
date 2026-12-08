@@ -1,5 +1,7 @@
 package com.mqttsnet.thinglinks.video.config.gb28181;
 
+import com.mqttsnet.thinglinks.video.config.UserSetting;
+
 import java.util.Properties;
 
 /**
@@ -8,7 +10,16 @@ import java.util.Properties;
  */
 public class DefaultProperties {
 
+    public static final String NIST_MAX_MESSAGE_SIZE = "gov.nist.javax.sip.MAX_MESSAGE_SIZE";
+
     public static Properties getProperties(String name, boolean sipLog, boolean sipCacheServerConnections) {
+        return getProperties(name, sipLog, sipCacheServerConnections,
+                UserSetting.SIP_STACK_DEFAULT_MAX_MESSAGE_SIZE_BYTES);
+    }
+
+    public static Properties getProperties(String name, boolean sipLog, boolean sipCacheServerConnections,
+                                           int maxMessageSizeBytes) {
+        validateMaxMessageSize(maxMessageSizeBytes);
         Properties properties = new Properties();
         properties.setProperty("javax.sip.STACK_NAME", name);
 //        properties.setProperty("javax.sip.IP_ADDRESS", ip);
@@ -56,6 +67,8 @@ public class DefaultProperties {
         properties.setProperty("gov.nist.javax.sip.CACHE_SERVER_CONNECTIONS", String.valueOf(sipCacheServerConnections));
 
         properties.setProperty("gov.nist.javax.sip.MESSAGE_PROCESSOR_FACTORY", "gov.nist.javax.sip.stack.NioMessageProcessorFactory");
+        // NIST JAIN-SIP 1.3.0-91 对 TCP 默认值 0 表示无限制，必须显式设置整条报文硬上限。
+        properties.setProperty(NIST_MAX_MESSAGE_SIZE, String.valueOf(maxMessageSizeBytes));
 
         /**
          * sip_server_log.log 和 sip_debug_log.log ERROR, INFO, WARNING, OFF, DEBUG, TRACE
@@ -71,5 +84,14 @@ public class DefaultProperties {
             log.info("[SIP日志]已关闭");
         }*/
         return properties;
+    }
+
+    private static void validateMaxMessageSize(int maxMessageSizeBytes) {
+        if (maxMessageSizeBytes < UserSetting.SIP_STACK_MIN_MESSAGE_SIZE_BYTES
+                || maxMessageSizeBytes > UserSetting.SIP_STACK_MAX_MESSAGE_SIZE_BYTES) {
+            throw new IllegalArgumentException("SIP max message size must be between "
+                    + UserSetting.SIP_STACK_MIN_MESSAGE_SIZE_BYTES + " and "
+                    + UserSetting.SIP_STACK_MAX_MESSAGE_SIZE_BYTES + " bytes");
+        }
     }
 }

@@ -52,4 +52,11 @@ public class Jt1078StreamReadyEventSource extends Entity<Long> implements Serial
      * 流名称
      */
     private String stream;
+
+    /**
+     * 会话类型，取值见 InviteSessionTypeEnum：play/playback。
+     * 缺省按实时预览处理，避免适配器不显式设置时把回放流缓存到预览键上。
+     */
+    @Builder.Default
+    private String sessionType = "play";
 }

@@ -13,6 +13,7 @@ import com.mqttsnet.basic.base.R;
  */
 public interface VideoJobHandlerFacade {
 
+
     /**
      * ZLM 流媒体服务器心跳检测 & 指标采集
      *
@@ -48,6 +49,17 @@ public interface VideoJobHandlerFacade {
     R<?> cleanExpiredRecordFiles(Long tenantId);
 
     /**
+     * 补传上传失败的录像文件
+     * <p>录像的权威副本在对象存储上；上传失败的那些记录 fileId 为空，文件还压在流媒体节点本地，
+     * 换个租户或换台机器都取不到。本任务重新下载并上传，成功后顺带删掉节点上的本地副本。
+     * 建议调度频率：300s</p>
+     *
+     * @param tenantId 租户ID
+     * @return 操作结果
+     */
+    R<?> retryRecordFileUpload(Long tenantId);
+
+    /**
      * 刷新流媒体服务器缓存
      *
      * @param tenantId 租户ID
@@ -74,16 +86,27 @@ public interface VideoJobHandlerFacade {
     R<?> deviceKeepaliveTimeoutCheck(Long tenantId);
 
     /**
-     * SSRC 池孤儿对账回收
+     * 出站 RTP durable 会话恢复与资源池孤儿对账
      * <p>
-     * 扫描指定租户的所有流媒体服务器 SSRC 池，对比 SsrcTransaction，
-     * 释放无对应活跃会话的孤儿 SSRC。集群部署下通过 Redis 分布式锁保证
-     * 同一 {@code mediaIdentification} 同一时刻只有一个节点执行。
+     * 先通过 video-server 远程入口恢复 WAIT_ACK / STARTING / SENDING / terminal 会话，
+     * 再对账当前租户的入站 SSRC、出站 SSRC 与发送端口；两步独立执行并聚合失败。
+     * 入站分支保留 media 锁，出站分支使用单 SSRC/端口资源锁。
      * </p>
-     * <p>建议调度频率：60s</p>
+     * <p>建议实际周期 60s。出站 165s 保护窗在本轮成功且无排队时形成约 225s 名义回收时间；
+     * 连续失败、远程超时或排队时不存在有限硬上界。</p>
      *
      * @param tenantId 租户ID
      * @return 操作结果
      */
     R<?> ssrcPoolReconcile(Long tenantId);
+
+    /**
+     * 刷新在线 GB28181 设备的 Catalog/Alarm/MobilePosition 订阅。
+     * <p>建议调度频率：300s</p>
+     *
+     * @param tenantId 租户ID
+     * @return 操作结果
+     */
+    R<?> refreshDeviceSubscription(Long tenantId);
+
 }

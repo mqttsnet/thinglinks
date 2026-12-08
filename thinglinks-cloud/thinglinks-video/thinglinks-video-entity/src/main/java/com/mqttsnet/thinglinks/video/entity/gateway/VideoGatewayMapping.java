@@ -52,8 +52,7 @@ public class VideoGatewayMapping extends Entity<Long> {
     @TableField(value = "src_device_identification", condition = LIKE)
     private String srcDeviceIdentification;
     /**
-     * 源通道标识，空值表示设备级映射。
-     * 数据库通过生成列 {@code src_channel_identification_key} 归一可空值，生成列不映射到实体。
+     * 源通道标识
      */
     @TableField(value = "src_channel_identification", condition = LIKE)
     private String srcChannelIdentification;
@@ -87,16 +86,6 @@ public class VideoGatewayMapping extends Entity<Long> {
      */
     @TableField(value = "mapping_config", typeHandler = FastjsonTypeHandler.class)
     private JSONObject mappingConfig;
-    /**
-     * 注册状态
-     */
-    @TableField(value = "register_status", condition = EQUAL)
-    private Boolean registerStatus;
-    /**
-     * 最后注册时间
-     */
-    @TableField(value = "last_register_time", condition = LIKE)
-    private String lastRegisterTime;
     /**
      * 备注
      */

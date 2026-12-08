@@ -1,6 +1,8 @@
 package com.mqttsnet.thinglinks.video.vo.save.stream;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -48,4 +50,11 @@ public class DownloadSaveVO implements Serializable {
 
     @Schema(description = "下载倍速（默认4倍速）", example = "4")
     private Integer downloadSpeed;
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    @AssertTrue(message = "结束时间必须晚于开始时间")
+    public boolean isTimeRangeValid() {
+        return startTime == null || endTime == null || startTime.isBefore(endTime);
+    }
 }

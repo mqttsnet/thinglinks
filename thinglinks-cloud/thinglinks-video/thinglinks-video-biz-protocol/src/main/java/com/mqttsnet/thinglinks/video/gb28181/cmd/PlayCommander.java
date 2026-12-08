@@ -7,11 +7,14 @@ import com.mqttsnet.thinglinks.video.gb28181.TenantSipConfigProvider;
 import com.mqttsnet.thinglinks.video.gb28181.event.publisher.SipCommandEventPublisher;
 import com.mqttsnet.thinglinks.video.gb28181.event.source.SipCommandSentEventSource;
 import com.mqttsnet.thinglinks.video.gb28181.event.subscribe.SipSubscribe;
+import com.mqttsnet.thinglinks.video.gb28181.session.SipDialogRegistry;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.SIPSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import javax.sip.Dialog;
+import javax.sip.header.CSeqHeader;
 import javax.sip.header.CallIdHeader;
 import javax.sip.message.Request;
 import java.time.LocalDateTime;
@@ -39,6 +42,7 @@ public class PlayCommander {
     private final SIPSender sipSender;
     private final TenantSipConfigProvider tenantSipConfigProvider;
     private final SipCommandEventPublisher sipCommandEventPublisher;
+    private final SipDialogRegistry sipDialogRegistry;
 
     /**
      * 发起实时点播 INVITE
@@ -73,11 +77,12 @@ public class PlayCommander {
         try {
             TenantSipConfig tenantConfig = tenantSipConfigProvider.resolve();
 
-            // [诊断] 打印出口地址选择的完整字段链路，定位 Via/Contact/CallId 的 IP 是怎么选出来的
-            log.info("[SIP出口诊断] deviceIdentification={}, tenantConfig.bindIp={}, tenantConfig.sipServerAddress={}, " +
-                            "tenantConfig.host(扫描得到)={}, tenantConfig.effectiveHost(最终选择)={}, tenantConfig.sipId={}, tenantConfig.domain={}",
-                    deviceIdentification, tenantConfig.getBindIp(), tenantConfig.getSipServerAddress(),
-                    tenantConfig.getHost(), tenantConfig.getEffectiveHost(),
+            // [诊断] 打印出口地址，定位 Via/Contact/CallId 的 IP 与端口是怎么来的。
+            // host/port 由 TenantSipConfigProvider 解析：sip.public-host/public-port 优先，
+            // 留空才回落到 SipLayer 扫到的网卡地址与监听端口。
+            log.info("[SIP出口诊断] deviceIdentification={}, tenantConfig.host(对外地址)={}, "
+                            + "tenantConfig.port(对外端口)={}, tenantConfig.sipId={}, tenantConfig.domain={}",
+                    deviceIdentification, tenantConfig.getHost(), tenantConfig.getPort(),
                     tenantConfig.getSipId(), tenantConfig.getDomain());
 
             String sdp = sdpBuilder.buildPlaySdp("Play", mediaIp, rtpPort, ssrc,
@@ -241,25 +246,41 @@ public class PlayCommander {
     /**
      * 发送 BYE 终止会话（in-dialog）。
      *
-     * @param fromTag INVITE 请求的 From-tag（UAC 生成，dialog 内不变）
-     * @param toTag   INVITE 2xx 响应中的 To-tag（设备填入，dialog 内不变）
-     * @param cseq    本次 BYE 使用的 CSeq（必须比 INVITE 大；一般取 SsrcTransaction.cseq + 1）
+     * <p>优先用 INVITE 建立的 dialog 发送：JAIN-SIP 开启了 AutomaticDialogSupport，
+     * dialog 存在时自建 ClientTransaction 会被栈拒绝，BYE 根本发不出去，设备会一直推流。
+     *
+     * @param fromTag 仅退回手工拼装时使用；INVITE 请求的 From-tag（UAC 生成，dialog 内不变）
+     * @param toTag   仅退回手工拼装时使用；INVITE 2xx 响应中的 To-tag（设备填入，dialog 内不变）
+     * @param cseq    持久化会话的下一个序号；必须大于已发送的 INVITE 和 INFO 序号
      */
     public void bye(String deviceIdentification, String channelIdentification,
                     String deviceIp, int devicePort,
                     String transport, CallIdHeader callId,
                     String fromTag, String toTag, long cseq) {
         try {
-            TenantSipConfig tenantConfig = tenantSipConfigProvider.resolve();
+            Dialog dialog = sipDialogRegistry.find(callId.getCallId());
+            if (dialog != null) {
+                Request request = dialog.createRequest(Request.BYE);
+                // INFO 经独立事务发送，序号保存在业务会话中，Dialog 不会随之递增。
+                // BYE 同时参考两个序号来源，避免落后于最后一次回放控制或 Dialog 自身。
+                CSeqHeader sequence = (CSeqHeader) request.getHeader(CSeqHeader.NAME);
+                sequence.setSeqNumber(Math.max(sequence.getSeqNumber(), cseq));
+                sipSender.transmitInDialog(dialog, request);
+                sipDialogRegistry.remove(callId.getCallId());
+            } else {
+                // dialog 只活在发出 INVITE 的那个进程里：平台重启过、或 2xx 当时没带 dialog，
+                // 这里就找不到。此时栈里同样没有 dialog，手工拼装可以发出去，属于尽力而为。
+                log.warn("[BYE] 未找到 dialog，退回手工拼装发送: deviceIdentification={}, callId={}",
+                        deviceIdentification, callId.getCallId());
+                TenantSipConfig tenantConfig = tenantSipConfigProvider.resolve();
+                Request request = sipMessageBuilder.buildByeRequest(
+                        deviceIdentification, channelIdentification, deviceIp, devicePort,
+                        transport, callId, tenantConfig, fromTag, toTag, cseq);
+                sipSender.transmitRequest(tenantConfig.getEffectiveHost(), request);
+            }
 
-            Request request = sipMessageBuilder.buildByeRequest(
-                    deviceIdentification, channelIdentification, deviceIp, devicePort,
-                    transport, callId, tenantConfig, fromTag, toTag, cseq);
-
-            sipSender.transmitRequest(tenantConfig.getEffectiveHost(), request);
-
-            log.info("发送BYE: deviceIdentification={}, channelIdentification={}, callId={}, fromTag={}, toTag={}, cseq={}",
-                    deviceIdentification, channelIdentification, callId.getCallId(), fromTag, toTag, cseq);
+            log.info("发送BYE: deviceIdentification={}, channelIdentification={}, callId={}, viaDialog={}",
+                    deviceIdentification, channelIdentification, callId.getCallId(), dialog != null);
 
             sipCommandEventPublisher.publishSipCommandSentEvent(
                     SipCommandSentEventSource.builder()
@@ -320,7 +341,7 @@ public class PlayCommander {
      * @param devicePort 设备 SIP 端口
      * @param transport  传输协议
      * @param callId     CallIdHeader
-     * @param speed      播放速度
+     * @param speed      播放倍速（0.25/0.5/1/2/4，以 double 原值下发）
      */
     public void playbackSpeed(String deviceIdentification, String channelIdentification,
                               String deviceIp, int devicePort,
@@ -340,7 +361,7 @@ public class PlayCommander {
      * @param devicePort 设备 SIP 端口
      * @param transport  传输协议
      * @param callId     CallIdHeader
-     * @param seekTime   拖拽到的时间点（秒）
+     * @param seekTime   相对回放开始时间的偏移秒数（非负）
      */
     public void playbackSeek(String deviceIdentification, String channelIdentification,
                              String deviceIp, int devicePort,

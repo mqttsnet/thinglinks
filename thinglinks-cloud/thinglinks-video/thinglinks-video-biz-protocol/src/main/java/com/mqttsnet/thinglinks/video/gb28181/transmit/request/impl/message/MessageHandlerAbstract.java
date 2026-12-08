@@ -48,7 +48,12 @@ public abstract class MessageHandlerAbstract extends SIPRequestProcessorParent i
                 return;
             }
             messageHandler.handForDevice(evt, deviceInfo, element);
+            return;
         }
+        // 静默丢弃会让「设备明明回了消息、平台却毫无反应」变得无从排查：
+        // 上层只看得到一行 [SIP IN]，之后什么都没有。
+        log.warn("[MESSAGE 无对应 CmdType 处理器] cmdType={}, handler={}, 已注册={}",
+                cmd, getClass().getSimpleName(), messageHandlerMap.keySet());
     }
 
     @Override
@@ -57,6 +62,9 @@ public abstract class MessageHandlerAbstract extends SIPRequestProcessorParent i
         IMessageHandler messageHandler = messageHandlerMap.get(cmd);
         if (messageHandler != null) {
             messageHandler.handForPlatform(evt, parentPlatform, element);
+            return;
         }
+        log.warn("[MESSAGE 无对应 CmdType 处理器(上级平台)] cmdType={}, handler={}, 已注册={}",
+                cmd, getClass().getSimpleName(), messageHandlerMap.keySet());
     }
 }

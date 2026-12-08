@@ -52,6 +52,11 @@ public class VideoDeviceUpdateVO implements Serializable {
     @Schema(description = "接入协议")
     private String accessProtocol;
     /**
+     * 接入实体角色（DEVICE=设备/PLATFORM=下级平台）
+     */
+    @Schema(description = "接入实体角色")
+    private String deviceRole;
+    /**
      * 设备名称
      */
     @Schema(description = "设备名称")

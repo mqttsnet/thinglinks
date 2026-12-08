@@ -45,10 +45,25 @@ public class SipServerInfoCacheVO implements Serializable {
     private List<String> monitorIps;
 
     /**
-     * SIP 监听端口
+     * SIP 监听端口（容器内）
      */
-    @Schema(description = "SIP 监听端口")
+    @Schema(description = "SIP 监听端口（容器内）")
     private Integer port;
+
+    /**
+     * 本实例的对外可达地址：设备要填到摄像头「SIP 服务器地址」里的值。
+     * <p>来自 {@code sip.public-host}；未配置时是自动扫描到的网卡地址。
+     */
+    @Schema(description = "对外可达地址（设备填这个）")
+    private String publicHost;
+
+    /**
+     * 本实例的对外可达端口：设备要填到摄像头「SIP 服务器端口」里的值。
+     * <p>来自 {@code sip.public-port}；未配置时与监听端口相同。
+     * 做了宿主机端口映射时两者不同，同宿主多实例正是靠它区分。
+     */
+    @Schema(description = "对外可达端口（设备填这个）")
+    private Integer publicPort;
 
     /**
      * SIP 域
@@ -61,12 +76,6 @@ public class SipServerInfoCacheVO implements Serializable {
      */
     @Schema(description = "SIP 服务器编号")
     private String sipId;
-
-    /**
-     * 显示 IP
-     */
-    @Schema(description = "显示 IP")
-    private String showIp;
 
     /**
      * 在线状态

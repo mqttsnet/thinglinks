@@ -141,7 +141,7 @@ public final class CatalogChannelParser {
     /**
      * 构建 {@link VideoChannelConfig}：{@code <Info>} 子元素里的流/编解码能力字段。
      * <p>前端可直接读取 {@code channel_config.info.*}；业务自定义字段加在 VideoChannelConfig 顶层
-     * 其他字段里，{@code syncChannelsFromCatalog} 的 merge 策略只覆盖 {@code info} 节点。
+     * 其他字段里，{@code syncChannels} 的 merge 策略只覆盖 {@code info} 节点。
      */
     private static Optional<VideoChannelConfig> buildChannelConfig(Element itemElement) {
         var infoElement = itemElement.element("Info");

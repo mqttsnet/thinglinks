@@ -27,6 +27,7 @@ public final class VideoMediaServerConverter {
         entity.setType(dto.getType());
         entity.setRtpEnable(dto.getRtpEnable());
         entity.setRtpPortRange(dto.getRtpPortRange());
+        entity.setSendRtpPortRange(dto.getSendRtpPortRange());
         entity.setRtpProxyPort(dto.getRtpProxyPort());
         entity.setHookHost(dto.getHookHost());
         entity.setSdpHost(dto.getSdpHost());

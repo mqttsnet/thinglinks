@@ -48,11 +48,19 @@ public class SendRtpInfo {
      */
     private String channelIdentification;
 
+    /** 200 前授权快照中的底层设备编号；ACK 需重查并精确匹配。 */
+    private String sourceDeviceIdentification;
+
+    /** 200 前授权快照中的底层通道编号；ACK 需重查并精确匹配。 */
+    private String sourceChannelIdentification;
+
     /**
      * 推流状态
      * 0 等待设备推流上来
      * 1 等待上级平台回复ack
-     * 2 推流中
+     * 2 ACK已认领，媒体启动中/结果待确认
+     * 3 推流中
+     * 4-8 终止清理内部检查点（禁止业务层自行写入）
      */
     private int status = 0;
 
@@ -106,6 +114,60 @@ public class SendRtpInfo {
      *  invite 的 toTag
      */
     private String toTag;
+
+    /** 原始上级 INVITE 的 CSeq；2xx ACK 必须使用同一序号。 */
+    private long originalInviteCseq;
+
+    /** 已接受的对端 dialog CSeq；BYE 等后续请求必须严格递增。 */
+    private long remoteDialogCseq;
+
+    /** 原始上级 SDP {@code y=}，用于区分合法重传与变体/re-INVITE。 */
+    private String offerSsrc;
+
+    /** WAIT_ACK 的持久截止时间（epoch millis），供进程重启后恢复超时清理。 */
+    private long ackDeadlineEpochMillis;
+
+    /** ACK 启动尝试的 fencing token；仅同 token 可把 STARTING 补记为 SENDING。 */
+    private String startAttemptId;
+
+    /** STARTING 的持久截止时间（epoch millis），供reconciler探测外部发送状态。 */
+    private long startDeadlineEpochMillis;
+
+    /** 会话创建时间（epoch millis）。 */
+    private long createdAtEpochMillis;
+
+    /** 最近一次持久状态变更时间（epoch millis）。 */
+    private long updatedAtEpochMillis;
+
+    /** 创建会话时的数据组织；后台恢复清理必须显式重装该组织上下文。 */
+    private Long createdOrgId;
+
+    /** 经过直连门禁校验的上级 SIP Contact IP 字面量。 */
+    private String remoteSipHost;
+
+    /** 经过直连门禁校验的上级 SIP Contact 端口。 */
+    private int remoteSipPort;
+
+    /** 经过直连门禁校验的上级 SIP Contact transport（udp/tcp）。 */
+    private String remoteSipTransport;
+
+    /** 发送200时实际使用的本地SIP地址快照，恢复BYE不得重新选择默认配置。 */
+    private String localSipHost;
+
+    /** 发送200时实际使用的本地SIP端口快照。 */
+    private int localSipPort;
+
+    /** 发送200时请求租户的SIP domain快照。 */
+    private String localSipDomain;
+
+    /** 本地SIP transport快照。 */
+    private String localSipTransport;
+
+    /** 首次200使用的我方级联设备国标编号；配置变化后旧dialog仍复用此身份。 */
+    private String localPlatformDeviceGbId;
+
+    /** SSRC 与发送端口共享的唯一资源租约代次。 */
+    private String resourceLeaseId;
 
     /**
      * 发送时，rtp的pt（uint8_t）,不传时默认为96

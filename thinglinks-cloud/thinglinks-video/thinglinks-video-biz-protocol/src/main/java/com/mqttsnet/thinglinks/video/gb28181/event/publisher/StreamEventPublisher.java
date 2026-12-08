@@ -70,9 +70,9 @@ public class StreamEventPublisher {
                 source.setTenantId(tenantId);
             }
         }
-        log.debug("发布流关闭事件: deviceIdentification={}, channelIdentification={}, reason={}, userInitiated={}",
+        log.debug("发布流关闭事件: deviceIdentification={}, channelIdentification={}, userInitiated={}",
                 source.getDeviceIdentification(), source.getChannelIdentification(),
-                source.getCloseReason(), source.isUserInitiated());
+                source.isUserInitiated());
         eventPublisher.publishEvent(new StreamClosedEvent(source));
     }
 

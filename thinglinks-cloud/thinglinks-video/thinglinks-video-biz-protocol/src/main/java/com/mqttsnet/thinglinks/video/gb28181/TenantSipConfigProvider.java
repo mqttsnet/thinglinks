@@ -60,7 +60,9 @@ public class TenantSipConfigProvider {
         // 3. 用 sipId 查全局 Hash
         TenantSipConfigCacheVO cacheVO = resolveBySipId(defaultSipId)
                 .orElseThrow(() -> BizException.wrap("SIP 配置缓存未找到 [" + defaultSipId + "]，请刷新缓存"));
-        return TenantSipConfig.of(cacheVO, sipLayer.getMonitorIp(), sipConfig.getPort());
+        return TenantSipConfig.of(cacheVO,
+                sipConfig.resolvePublicHost(sipLayer.getMonitorIp()),
+                sipConfig.resolvePublicPort());
     }
 
     /**
@@ -99,8 +101,8 @@ public class TenantSipConfigProvider {
 
     /**
      * 校验"设备编号"与"平台 SIP 服务器编号"不能相同。
-     * <p>这是 GB28181 接入最常见的踩坑点：摄像头出厂默认会把"SIP 服务器编号"和"设备编号"都填成同一个值
-     * （比如 44010200492000000001），用户没改就直接接入。然后我方平台向设备发 INVITE 时
+     * <p>这是 GB28181 接入最常见的配置错误：摄像头出厂默认会把"SIP 服务器编号"和"设备编号"都填成同一个值
+     * （比如 44010200492000000001），用户没改就直接接入。平台向设备发 INVITE 时
      * From URI 用户名 = 平台 sipId = 设备自己的 deviceId，设备 SIP 栈认为是"自己给自己发消息"，
      * 200 OK 之后立即 BYE 拆 dialog，前端表现就是一直转圈拉不到流。
      * <p>校验由调用方在 play / playback / download 等会下发 INVITE 的入口主动调用一次，

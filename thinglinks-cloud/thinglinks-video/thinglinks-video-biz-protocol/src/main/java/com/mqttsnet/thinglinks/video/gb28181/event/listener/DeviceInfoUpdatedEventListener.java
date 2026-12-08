@@ -10,8 +10,9 @@ import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * 设备信息更新事件监听者。
@@ -29,7 +30,7 @@ public class DeviceInfoUpdatedEventListener {
     private final VideoDeviceService videoDeviceService;
     private final VideoCacheDataHelper videoCacheDataHelper;
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handle(DeviceInfoUpdatedEvent event) {
         String deviceIdentification = event.getSource();
         if (deviceIdentification == null || deviceIdentification.isBlank()) {

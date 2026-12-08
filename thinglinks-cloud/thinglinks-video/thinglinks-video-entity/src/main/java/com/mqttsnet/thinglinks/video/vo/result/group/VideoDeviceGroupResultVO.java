@@ -93,6 +93,16 @@ public class VideoDeviceGroupResultVO extends AuditableResultVO {
     @Schema(description = "备注")
     private String remark;
     /**
+     * 目录来源设备国标编号（非空表示目录同步自动建的分组）
+     */
+    @Schema(description = "目录来源设备国标编号(非空表示目录同步自动建的分组)")
+    private String sourceDeviceIdentification;
+    /**
+     * 目录来源节点编号
+     */
+    @Schema(description = "目录来源节点编号")
+    private String sourceGroupIdentification;
+    /**
      * 子分组列表（用于构建树形结构）
      */
     @Schema(description = "子分组列表")

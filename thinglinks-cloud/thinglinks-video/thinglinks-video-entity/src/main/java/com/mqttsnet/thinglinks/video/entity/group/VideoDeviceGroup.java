@@ -78,6 +78,21 @@ public class VideoDeviceGroup extends Entity<Long> {
     @TableField(value = "remark", condition = LIKE)
     private String remark;
 
+    /**
+     * 目录来源设备国标编号。非空表示这一行是目录同步自动建的，为空表示用户自建分组。
+     * 自动建的分组由同步维护，不该在管理端被改名或删除——改了下一轮同步会盖回去。
+     */
+    @TableField(value = "source_device_identification", condition = EQUAL)
+    private String sourceDeviceIdentification;
+
+    /**
+     * 目录来源节点编号：GB28181 目录里该容器节点的 DeviceID（业务分组 / 虚拟组织 /
+     * 行政区划），设备根节点上取设备国标编号本身。与 {@link #sourceDeviceIdentification}
+     * 一起构成同步的自然键。
+     */
+    @TableField(value = "source_group_identification", condition = EQUAL)
+    private String sourceGroupIdentification;
+
     @TableField(value = "created_org_id", condition = EQUAL)
     private Long createdOrgId;
 

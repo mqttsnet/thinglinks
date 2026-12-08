@@ -12,7 +12,7 @@ import lombok.Data;
 public class VideoPlatformInfo {
 
     @Schema(description = "ID(数据库中)")
-    private Integer id;
+    private Long id;
 
     @Schema(description = "是否启用")
     private boolean enable;
@@ -43,6 +43,9 @@ public class VideoPlatformInfo {
 
     @Schema(description = "SIP认证用户名(默认使用设备国标编号)")
     private String username;
+
+    @Schema(description = "SIP认证密码")
+    private String password;
 
     @Schema(description = "注册周期 (秒)")
     private int expires;
@@ -128,4 +131,16 @@ public class VideoPlatformInfo {
 
     @Schema(description = "执行注册的服务ID")
     private String serverId;
+
+    @Schema(description = "级联协议版本（2016/2022）")
+    private String gbVersion;
+
+    @Schema(description = "级联 SIP 本地监听 IP/域名")
+    private String sipIp;
+
+    @Schema(description = "级联 SIP 本地监听端口")
+    private Integer sipPort;
+
+    @Schema(description = "创建组织")
+    private Long createdOrgId;
 }

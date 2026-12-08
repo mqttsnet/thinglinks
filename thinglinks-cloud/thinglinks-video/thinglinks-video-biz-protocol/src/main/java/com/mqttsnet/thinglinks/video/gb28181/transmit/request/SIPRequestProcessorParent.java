@@ -3,12 +3,15 @@ package com.mqttsnet.thinglinks.video.gb28181.transmit.request;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.primitives.Bytes;
 import com.mqttsnet.basic.context.ContextUtil;
+import com.mqttsnet.basic.context.ContextConstants;
 import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.thinglinks.common.utils.SensitiveLogSanitizer;
 import com.mqttsnet.thinglinks.video.cache.TenantSipConfig;
 import com.mqttsnet.thinglinks.video.cache.TenantSipConfigCacheVO;
 import com.mqttsnet.thinglinks.video.cache.TenantSipConfigHolder;
 import com.mqttsnet.thinglinks.video.config.gb28181.SipConfig;
 import com.mqttsnet.thinglinks.video.dto.platform.VideoPlatformInfo;
+import com.mqttsnet.thinglinks.video.dto.device.config.VideoDeviceProtocolConfig;
 import com.mqttsnet.thinglinks.video.gb28181.SipLayer;
 import com.mqttsnet.thinglinks.video.gb28181.TenantSipConfigProvider;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.SIPSender;
@@ -24,6 +27,8 @@ import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.ObjectUtils;
+import org.slf4j.MDC;
+import org.xml.sax.SAXException;
 
 import javax.sip.InvalidArgumentException;
 import javax.sip.PeerUnavailableException;
@@ -40,10 +45,14 @@ import javax.sip.message.MessageFactory;
 import javax.sip.message.Request;
 import javax.sip.message.Response;
 import java.io.ByteArrayInputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * @description:处理接收IPCamera发来的SIP协议请求消息
@@ -51,6 +60,11 @@ import java.util.List;
  */
 @Slf4j
 public abstract class SIPRequestProcessorParent {
+
+    private static final String DEFAULT_XML_CHARSET = "GB2312";
+    private static final int XML_DECLARATION_SNIFF_BYTES = 128;
+    private static final Pattern XML_ENCODING_PATTERN = Pattern.compile(
+            "(?i)^(?:\\xEF\\xBB\\xBF)?[\\x00-\\x20]*<\\?xml\\s+[^>]*\\bencoding\\s*=\\s*(['\"])([^'\"]*)\\1");
 
     @Autowired
     private SIPSender sipSender;
@@ -71,6 +85,11 @@ public abstract class SIPRequestProcessorParent {
             log.error("未处理的异常 ", e);
         }
         return null;
+    }
+
+    /** Captures the exact request-scoped SIP configuration before work leaves the listener thread. */
+    protected TenantSipConfig resolveTenantSipConfig() {
+        return tenantSipConfigProvider.resolve();
     }
 
     public MessageFactory getMessageFactory() {
@@ -111,8 +130,7 @@ public abstract class SIPRequestProcessorParent {
             if (responseAckExtraParam.sipURI != null && sipRequest.getMethod().equals(Request.INVITE)) {
                 log.debug("responseSdpAck SipURI: {}:{}", responseAckExtraParam.sipURI.getHost(), responseAckExtraParam.sipURI.getPort());
                 Address concatAddress = SipFactory.getInstance().createAddressFactory().createAddress(
-                        SipFactory.getInstance().createAddressFactory().createSipURI(responseAckExtraParam.sipURI.getUser(), responseAckExtraParam.sipURI.getHost() + ":" + responseAckExtraParam.sipURI.getPort()
-                        ));
+                        copyContactUri(responseAckExtraParam.sipURI));
                 response.addHeader(SipFactory.getInstance().createHeaderFactory().createContactHeader(concatAddress));
             }
             if (responseAckExtraParam.contentTypeHeader != null) {
@@ -138,7 +156,7 @@ public abstract class SIPRequestProcessorParent {
         //     都会自动建 ServerTransaction），就走 tx.sendResponse；
         //   - 如果是无事务的 stateless 请求（很多 REGISTER / 首次 MESSAGE 实现里），才回退 provider.sendResponse。
         //
-        // 早先固定走 sipSender.transmitRequest → provider.sendResponse 的 stateless 路径：
+        // 不能固定走 sipSender.transmitRequest → provider.sendResponse 的 stateless 路径：
         // 对 BYE 这种已自动建 ServerTransaction 的请求，JAIN-SIP 会抛
         // "Transaction exists -- cannot send response statelessly"，结果设备一直收不到 200 OK，
         // 反复重发 BYE，本端事务/dialog 也一直处于半关状态。
@@ -148,7 +166,8 @@ public abstract class SIPRequestProcessorParent {
                 ((ServerTransaction) sipTransaction).sendResponse(response);
             } catch (SipException e) {
                 // 走到这里通常是事务已经因为超时被 JAIN-SIP terminate 掉，再退回 stateless 兜底
-                log.warn("[SIP响应] ServerTransaction 发送失败，回退 stateless: {}", e.getMessage());
+                log.warn("[SIP响应] ServerTransaction 发送失败，回退 stateless; status={}, errorType={}",
+                        statusCode, e.getClass().getName());
                 sipSender.transmitRequest(sipRequest.getLocalAddress().getHostAddress(), response);
             }
         } else {
@@ -162,23 +181,100 @@ public abstract class SIPRequestProcessorParent {
      * 回复带sdp的200
      */
     public SIPResponse responseSdpAck(SIPRequest request, String sdp, VideoPlatformInfo videoPlatformInfo) throws SipException, InvalidArgumentException, ParseException {
+        SipURI sipURI = resolveSdpResponseUri(request, videoPlatformInfo);
+        return responseSdpAck(request, sdp, sipURI);
+    }
 
-        ContentTypeHeader contentTypeHeader = SipFactory.getInstance().createHeaderFactory().createContentTypeHeader("APPLICATION", "SDP");
+    /** Platform fallback must advertise this lower platform's local SIP identity, never the superior endpoint. */
+    protected SipURI resolveSdpResponseUri(SIPRequest request, VideoPlatformInfo videoPlatformInfo)
+            throws SipException, ParseException {
+        // A superior addresses the exposed channel in the INVITE Request-URI. That URI is not
+        // our dialog Contact identity and must never be echoed, even when it carries a port.
+        return buildLocalSdpResponseUri(
+                videoPlatformInfo == null ? null : videoPlatformInfo.getDeviceGBId(),
+                videoPlatformInfo == null ? null : videoPlatformInfo.getSipIp(),
+                videoPlatformInfo == null ? null : videoPlatformInfo.getSipPort(),
+                videoPlatformInfo == null ? null : videoPlatformInfo.getTransport());
+    }
 
-        // 兼容国标中的使用编码@域名作为RequestURI的情况
-        SipURI sipURI = (SipURI) request.getRequestURI();
-        if (sipURI.getPort() == -1) {
-            sipURI = SipFactory.getInstance().createAddressFactory().createSipURI(videoPlatformInfo.getServerGBId(), videoPlatformInfo.getServerIp() + ":" + videoPlatformInfo.getServerPort());
+    /**
+     * Replies with an SDP 200 response for device-side INVITE flows.
+     * Platform-side cascade flows continue to use the {@link VideoPlatformInfo} overload.
+     */
+    public SIPResponse responseSdpAck(SIPRequest request, String sdp, TenantSipConfig tenantConfig)
+            throws SipException, InvalidArgumentException, ParseException {
+        return responseSdpAck(request, sdp, resolveSdpResponseUri(request, tenantConfig));
+    }
+
+    /** Resolves the tenant Contact fallback while preserving an explicitly addressed public URI. */
+    protected SipURI resolveSdpResponseUri(SIPRequest request, TenantSipConfig tenantConfig)
+            throws SipException, ParseException {
+        if (request == null || !(request.getRequestURI() instanceof SipURI sipURI)) {
+            throw BizException.wrap("SDP应答缺少有效SIP Request-URI");
         }
+        if (sipURI.getPort() != -1) {
+            return sipURI;
+        }
+        return buildLocalSdpResponseUri(
+                tenantConfig == null ? null : tenantConfig.getSipId(),
+                tenantConfig == null ? null : tenantConfig.getEffectiveHost(),
+                tenantConfig == null ? null : tenantConfig.getPort(), null);
+    }
+
+    private SipURI buildLocalSdpResponseUri(String user, String host, Integer port,
+                                            String transport)
+            throws SipException, ParseException {
+        if (StrUtil.isBlank(user) || StrUtil.isBlank(host)) {
+            throw BizException.wrap("SDP应答缺少SIP身份或地址");
+        }
+        int effectivePort = port == null ? 5060 : port;
+        if (effectivePort <= 0 || effectivePort > 65535) {
+            throw BizException.wrap("SDP应答SIP端口无效: " + effectivePort);
+        }
+        SipURI resolved = SipFactory.getInstance().createAddressFactory()
+                .createSipURI(user, stripIpv6Brackets(host));
+        resolved.setPort(effectivePort);
+        if (StrUtil.isNotBlank(transport)) {
+            resolved.setTransportParam(transport.trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        return resolved;
+    }
+
+    /** Creates a Contact URI without folding an IPv6 port into the host text. */
+    protected SipURI copyContactUri(SipURI source)
+            throws PeerUnavailableException, ParseException, InvalidArgumentException {
+        if (source == null) {
+            throw BizException.wrap("SDP应答缺少Contact SIP URI");
+        }
+        SipURI copy = SipFactory.getInstance().createAddressFactory()
+                .createSipURI(source.getUser(), stripIpv6Brackets(source.getHost()));
+        if (source.getPort() != -1) {
+            copy.setPort(source.getPort());
+        }
+        if (StrUtil.isNotBlank(source.getTransportParam())) {
+            copy.setTransportParam(source.getTransportParam());
+        }
+        return copy;
+    }
+
+    private String stripIpv6Brackets(String host) {
+        String trimmed = host == null ? null : host.trim();
+        if (trimmed != null && trimmed.length() > 1
+                && trimmed.startsWith("[") && trimmed.endsWith("]")) {
+            return trimmed.substring(1, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+
+    private SIPResponse responseSdpAck(SIPRequest request, String sdp, SipURI sipURI)
+            throws SipException, InvalidArgumentException, ParseException {
+        ContentTypeHeader contentTypeHeader = SipFactory.getInstance().createHeaderFactory()
+                .createContentTypeHeader("APPLICATION", "SDP");
         ResponseAckExtraParam responseAckExtraParam = new ResponseAckExtraParam();
         responseAckExtraParam.contentTypeHeader = contentTypeHeader;
         responseAckExtraParam.content = sdp;
         responseAckExtraParam.sipURI = sipURI;
-
-        SIPResponse sipResponse = responseAck(request, Response.OK, null, responseAckExtraParam);
-
-
-        return sipResponse;
+        return responseAck(request, Response.OK, null, responseAckExtraParam);
     }
 
     /**
@@ -200,7 +296,49 @@ public abstract class SIPRequestProcessorParent {
     }
 
     public Element getRootElement(RequestEvent evt) throws DocumentException {
-        return getRootElement(evt, "gb2312");
+        return getRootElement(evt, sniffXmlCharset(evt));
+    }
+
+    /**
+     * Parses inbound XML with the already-loaded device protocol configuration.
+     * This overload deliberately performs no device or cache lookup.
+     */
+    public Element getRootElement(RequestEvent evt, VideoDeviceProtocolConfig protocolConfig)
+            throws DocumentException {
+        String charset = protocolConfig == null
+                ? null : protocolConfig.inboundXmlCharsetOverrideOrNull();
+        return charset == null ? getRootElement(evt) : getRootElement(evt, charset);
+    }
+
+    /**
+     * 仅检查报文开头 128 字节内的 XML declaration 编码；支持 GB2312/UTF-8，
+     * 空白、非法、未知或窗口外声明全部安全回落 GB2312。
+     */
+    private String sniffXmlCharset(RequestEvent evt) {
+        byte[] rawContent = evt == null || evt.getRequest() == null
+                ? null
+                : evt.getRequest().getRawContent();
+        if (rawContent == null || rawContent.length == 0) {
+            return DEFAULT_XML_CHARSET;
+        }
+        int sniffLength = Math.min(rawContent.length, XML_DECLARATION_SNIFF_BYTES);
+        String prefix = new String(rawContent, 0, sniffLength, StandardCharsets.ISO_8859_1);
+        Matcher matcher = XML_ENCODING_PATTERN.matcher(prefix);
+        if (!matcher.lookingAt()) {
+            return DEFAULT_XML_CHARSET;
+        }
+        String declared = matcher.group(2);
+        if (declared == null) {
+            return DEFAULT_XML_CHARSET;
+        }
+        String normalized = declared.trim();
+        if ("UTF-8".equalsIgnoreCase(normalized) || "UTF8".equalsIgnoreCase(normalized)) {
+            return "UTF-8";
+        }
+        if ("GB2312".equalsIgnoreCase(normalized)) {
+            return DEFAULT_XML_CHARSET;
+        }
+        return DEFAULT_XML_CHARSET;
     }
 
     public Element getRootElement(RequestEvent evt, String charset) throws DocumentException {
@@ -208,16 +346,18 @@ public abstract class SIPRequestProcessorParent {
         byte[] rawContent = evt.getRequest().getRawContent();
         if (evt.getRequest().getContentLength().getContentLength() == 0
             || rawContent == null
-            || rawContent.length == 0
-            || ObjectUtils.isEmpty(new String(rawContent))) {
+            || rawContent.length == 0) {
             return null;
         }
 
         if (charset == null) {
-            charset = "gb2312";
+            charset = DEFAULT_XML_CHARSET;
         }
-        SAXReader reader = new SAXReader();
-        reader.setEncoding(charset);
+        Charset selectedCharset = Charset.forName(charset);
+        if (ObjectUtils.isEmpty(new String(rawContent, selectedCharset))) {
+            return null;
+        }
+        SAXReader reader = secureSaxReader(charset);
         // 对海康出现的未转义字符做处理。
         String[] destStrArray = new String[]{"&lt;", "&gt;", "&amp;", "&apos;", "&quot;"};
         // 或许可扩展兼容其他字符
@@ -230,7 +370,7 @@ public abstract class SIPRequestProcessorParent {
                 for (String destStr : destStrArray) {
                     if (i + destStr.length() <= rawContent.length) {
                         byte[] bytes = Arrays.copyOfRange(rawContent, i, i + destStr.length());
-                        resul = resul || (Arrays.equals(bytes, destStr.getBytes()));
+                        resul = resul || (Arrays.equals(bytes, destStr.getBytes(selectedCharset)));
                     }
                 }
                 if (resul) {
@@ -246,9 +386,10 @@ public abstract class SIPRequestProcessorParent {
         try {
             xml = reader.read(new ByteArrayInputStream(bytesResult));
         } catch (DocumentException e) {
-            log.warn("[xml解析异常]： 原文如下： \r\n{}", new String(bytesResult));
-            log.warn("[xml解析异常]： 原文如下： 尝试兼容性处理");
-            String[] xmlLineArray = new String(bytesResult).split("\\r?\\n");
+            log.warn("[xml解析异常] contentLength={}, charset={}, error={}; 尝试兼容性处理",
+                    bytesResult.length, selectedCharset,
+                    SensitiveLogSanitizer.sanitize(e.getMessage()));
+            String[] xmlLineArray = new String(bytesResult, selectedCharset).split("\\r?\\n");
 
             // 兼容海康的address字段带有<破换xml结构导致无法解析xml的问题
             StringBuilder stringBuilder = new StringBuilder();
@@ -258,9 +399,23 @@ public abstract class SIPRequestProcessorParent {
                 }
                 stringBuilder.append(s);
             }
-            xml = reader.read(new ByteArrayInputStream(stringBuilder.toString().getBytes()));
+            xml = reader.read(new ByteArrayInputStream(stringBuilder.toString().getBytes(selectedCharset)));
         }
         return xml.getRootElement();
+    }
+
+    /** 创建禁止 DTD 与外部实体的 SAXReader，避免外部 SIP XML 触发 XXE/SSRF。 */
+    private SAXReader secureSaxReader(String charset) throws DocumentException {
+        SAXReader reader = new SAXReader();
+        reader.setEncoding(charset);
+        try {
+            reader.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            reader.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            reader.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        } catch (SAXException e) {
+            throw new DocumentException("无法启用 XML 安全解析配置", e);
+        }
+        return reader;
     }
 
     /**
@@ -273,6 +428,7 @@ public abstract class SIPRequestProcessorParent {
      * 4. 全局只有一个配置时直接命中
      */
     public void handlerTenantId(SIPRequest sipRequest) {
+        clearPreviousSipIdentity();
         // 从 Request-URI 提取 SIP 服务器编号
         SipUri requestUri = (SipUri) sipRequest.getRequestLine().getUri();
         String requestSipId = requestUri.getAuthority().getUser();
@@ -300,6 +456,11 @@ public abstract class SIPRequestProcessorParent {
             throw new BizException("未找到租户配置 [requestSipId=" + requestSipId
                     + ", device=" + deviceIdentification + "]，请检查 SIP 配置和设备端配置");
         }
+        if (cacheVO.getTenantId() == null || cacheVO.getTenantId() <= 0) {
+            // 路由只认 tenantId：它决定切到哪个租户库。组织标识随缓存原样携带、只用于写入审计，
+            // 内置超管的组织标识本身就是 0，按正数要求会把它的设备挡在注册之外。
+            throw new BizException("SIP 租户路由缓存缺少 tenantId，请刷新 SIP 配置缓存");
+        }
 
         // 校验：设备发往的 requestSipId（= 设备配置里写的"平台 SIP ID"）必须和 video_sip_config.sip_id 一致。
         // 不一致的常见诱因：用户把"设备 SIP 编号"误填到了平台 SIP 配置的 sip_id 字段。
@@ -325,9 +486,29 @@ public abstract class SIPRequestProcessorParent {
 
         // 设置租户上下文 + ThreadLocal 缓存
         ContextUtil.setTenantId(String.valueOf(cacheVO.getTenantId()));
-        TenantSipConfigHolder.set(TenantSipConfig.of(cacheVO, sipLayer.getMonitorIp(), sipConfig.getPort()));
+        ContextUtil.setCurrentCompanyId(cacheVO.getCreatedOrgId());
+        ContextUtil.setCurrentDeptId(cacheVO.getCreatedOrgId());
+        TenantSipConfigHolder.set(TenantSipConfig.of(cacheVO,
+                sipConfig.resolvePublicHost(sipLayer.getMonitorIp()),
+                sipConfig.resolvePublicPort()));
         log.info("[租户路由] requestSipId={}, device={}, 命中sipId={}, tenantId={}",
                 requestSipId, deviceIdentification, cacheVO.getSipId(), cacheVO.getTenantId());
+    }
+
+    /** Clears only reusable-thread SIP identity keys while preserving the trace id created for this request. */
+    private void clearPreviousSipIdentity() {
+        List.of(
+                ContextConstants.TENANT_ID_HEADER,
+                ContextConstants.TENANT_BASE_POOL_NAME_HEADER,
+                ContextConstants.TENANT_EXTEND_POOL_NAME_HEADER,
+                ContextConstants.CURRENT_COMPANY_ID_HEADER,
+                ContextConstants.CURRENT_TOP_COMPANY_ID_HEADER,
+                ContextConstants.CURRENT_DEPT_ID_HEADER
+        ).forEach(key -> {
+            ContextUtil.getLocalMap().remove(key);
+            MDC.remove(key);
+        });
+        TenantSipConfigHolder.remove();
     }
 
     class ResponseAckExtraParam {

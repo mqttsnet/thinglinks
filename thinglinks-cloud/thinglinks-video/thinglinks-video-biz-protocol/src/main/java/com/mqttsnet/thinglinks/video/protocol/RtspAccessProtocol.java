@@ -3,6 +3,11 @@ package com.mqttsnet.thinglinks.video.protocol;
 import com.mqttsnet.thinglinks.video.dto.media.stream.StreamInfo;
 import com.mqttsnet.thinglinks.video.enumeration.device.AccessProtocolEnum;
 import com.mqttsnet.thinglinks.video.service.stream.RtspPlayService;
+import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.thinglinks.video.enumeration.stream.InviteSessionTypeEnum;
+import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
+import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
+import com.mqttsnet.thinglinks.video.service.stream.RtspPlaybackUrlBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -34,6 +39,8 @@ import java.util.Optional;
 public class RtspAccessProtocol implements DeviceAccessProtocol {
 
     private final RtspPlayService rtspPlayService;
+    private final RtspPlaybackUrlBuilder rtspPlaybackUrlBuilder;
+    private final VideoDeviceService videoDeviceService;
 
     @Override
     public AccessProtocolEnum getProtocolType() {
@@ -66,13 +73,20 @@ public class RtspAccessProtocol implements DeviceAccessProtocol {
     @Override
     public StreamInfo startPlayback(String deviceIdentification, String channelIdentification,
                                     LocalDateTime startTime, LocalDateTime endTime) {
-        throw new UnsupportedOperationException("RTSP 协议目前不支持录像回放");
+        VideoDeviceResultVO device = Optional.ofNullable(
+                        videoDeviceService.getByDeviceIdentification(deviceIdentification))
+                .orElseThrow(() -> BizException.wrap("RTSP 设备不存在: " + deviceIdentification));
+        String playbackUrl = rtspPlaybackUrlBuilder.build(device, startTime, endTime);
+        log.info("[RTSP 回放] device={}, channel={}, time={} ~ {}",
+                deviceIdentification, channelIdentification, startTime, endTime);
+        return rtspPlayService.proxyUrl(deviceIdentification, channelIdentification, playbackUrl,
+                InviteSessionTypeEnum.PLAYBACK.getValue());
     }
 
     @Override
     public void stopPlayback(String deviceIdentification, String channelIdentification) {
-        log.warn("RTSP stopPlayback 未实现: deviceIdentification={}, channelIdentification={}",
-                deviceIdentification, channelIdentification);
+        rtspPlayService.stop(deviceIdentification, channelIdentification,
+                InviteSessionTypeEnum.PLAYBACK.getValue());
     }
 
     // ========== 能力查询 ==========
@@ -84,7 +98,13 @@ public class RtspAccessProtocol implements DeviceAccessProtocol {
 
     @Override
     public boolean supportsPlayback() {
-        return false;
+        return true;
+    }
+
+    @Override
+    public boolean supportsPlayback(String deviceIdentification) {
+        return rtspPlaybackUrlBuilder.isSupported(
+                videoDeviceService.getByDeviceIdentification(deviceIdentification));
     }
 
     @Override

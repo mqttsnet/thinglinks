@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 @Schema(title = "SipMessageTypeEnum", description = "SIP 消息类型枚举")
 public enum SipMessageTypeEnum {
 
+    CONTROL("Control", "控制"),
     QUERY("Query", "查询"),
     RESPONSE("Response", "响应"),
     NOTIFY("Notify", "通知"),

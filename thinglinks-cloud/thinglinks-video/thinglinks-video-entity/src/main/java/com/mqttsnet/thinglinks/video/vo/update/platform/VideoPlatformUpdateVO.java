@@ -3,7 +3,6 @@ package com.mqttsnet.thinglinks.video.vo.update.platform;
 import com.mqttsnet.basic.base.entity.SuperEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -65,9 +64,7 @@ public class VideoPlatformUpdateVO implements Serializable {
     @Schema(description = "用户名")
     private String username;
 
-    @Schema(description = "认证密码（仅写入；不传或空白时保留原值）", accessMode = Schema.AccessMode.WRITE_ONLY)
-    @Size(max = 255, message = "认证密码长度不能超过{max}")
-    @ToString.Exclude
+    @Schema(description = "密码")
     private String password;
 
     @Schema(description = "注册有效期(秒)")

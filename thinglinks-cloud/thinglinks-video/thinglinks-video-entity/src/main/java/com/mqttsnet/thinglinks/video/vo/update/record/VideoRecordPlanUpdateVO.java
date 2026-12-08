@@ -56,6 +56,12 @@ public class VideoRecordPlanUpdateVO implements Serializable {
      */
     @Schema(description = "媒体服务标识")
     private String mediaIdentification;
+    @Schema(description = "录像通道所属设备国标编号")
+    private String deviceIdentification;
+
+    @Schema(description = "录像通道国标编号")
+    private String channelIdentification;
+
     /**
      * 录制格式
      */
@@ -71,11 +77,6 @@ public class VideoRecordPlanUpdateVO implements Serializable {
      */
     @Schema(description = "保留天数")
     private Integer retentionDays;
-    /**
-     * 存储路径
-     */
-    @Schema(description = "存储路径")
-    private String storagePath;
     /**
      * 计划状态
      */

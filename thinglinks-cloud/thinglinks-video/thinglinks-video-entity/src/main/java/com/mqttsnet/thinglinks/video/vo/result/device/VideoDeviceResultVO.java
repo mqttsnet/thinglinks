@@ -52,6 +52,11 @@ public class VideoDeviceResultVO extends AuditableResultVO {
     @Schema(description = "接入协议")
     private String accessProtocol;
     /**
+     * 接入实体角色（DEVICE=设备/PLATFORM=下级平台）
+     */
+    @Schema(description = "接入实体角色")
+    private String deviceRole;
+    /**
      * 设备名称
      */
     @Schema(description = "设备名称")
@@ -128,6 +133,11 @@ public class VideoDeviceResultVO extends AuditableResultVO {
      */
     @Schema(description = "在线状态")
     private Boolean onlineStatus;
+
+    /**
+     * 最近一次在线状态事件的因果时钟(HLC)，作状态写入的 CAS 基准。
+     */
+    private Long lastStatusEventHlc;
     /**
      * 注册时间
      */

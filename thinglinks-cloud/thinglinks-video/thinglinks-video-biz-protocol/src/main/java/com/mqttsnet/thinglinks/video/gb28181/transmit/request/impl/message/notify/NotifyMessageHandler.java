@@ -3,6 +3,7 @@ package com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.noti
 import com.mqttsnet.thinglinks.video.enumeration.gb28181.SipMessageTypeEnum;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.MessageHandlerAbstract;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.MessageRequestProcessor;
+import com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.NotifyRequestProcessor;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -30,8 +31,12 @@ public class NotifyMessageHandler extends MessageHandlerAbstract implements Init
     @Autowired
     private MessageRequestProcessor messageRequestProcessor;
 
+    @Autowired
+    private NotifyRequestProcessor notifyRequestProcessor;
+
     @Override
     public void afterPropertiesSet() throws Exception {
         messageRequestProcessor.addHandler(messageType, this);
+        notifyRequestProcessor.addHandler(messageType, this);
     }
 }

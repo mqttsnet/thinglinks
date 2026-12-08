@@ -5,7 +5,8 @@ import lombok.Data;
 @Data
 public class ResultForOnPublish {
 
-    private boolean enable_audio;
+    /** 是否保留音频轨，默认 true；与 {@code HookResultForOnPublish} 保持一致，避免复制时被悄悄清零。 */
+    private boolean enable_audio = true;
     private boolean enable_mp4;
     private int mp4_max_second;
     private String mp4_save_path;

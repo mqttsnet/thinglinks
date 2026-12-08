@@ -150,13 +150,18 @@ public class RtpPortService {
             throw BizException.wrap("RTP端口池已耗尽: mediaIdentification=" + mediaIdentification);
         }
 
-        // 发布端口分配事件
-        streamEventPublisher.publishRtpPortAllocatedEvent(RtpPortAllocatedEventSource.builder()
-                .mediaIdentification(mediaIdentification)
-                .port(port)
-                .deviceIdentification(deviceIdentification)
-                .channelIdentification(channelIdentification)
-                .build());
+        // manager 分配结果是权威状态；观测事件失败不能让调用方丢失已占用端口的回收凭据。
+        try {
+            streamEventPublisher.publishRtpPortAllocatedEvent(RtpPortAllocatedEventSource.builder()
+                    .mediaIdentification(mediaIdentification)
+                    .port(port)
+                    .deviceIdentification(deviceIdentification)
+                    .channelIdentification(channelIdentification)
+                    .build());
+        } catch (Exception e) {
+            log.warn("发布RTP端口分配事件失败（端口仍已分配）: mediaIdentification={}, port={}, error={}",
+                    mediaIdentification, port, e.getMessage());
+        }
 
         log.info("RTP端口分配: mediaIdentification={}, port={}, deviceIdentification={}, channelIdentification={}",
                 mediaIdentification, port, deviceIdentification, channelIdentification);
@@ -175,11 +180,16 @@ public class RtpPortService {
         }
         rtpPortManager.release(mediaIdentification, port);
 
-        // 发布端口释放事件
-        streamEventPublisher.publishRtpPortReleasedEvent(RtpPortReleasedEventSource.builder()
-                .mediaIdentification(mediaIdentification)
-                .port(port)
-                .build());
+        // manager 释放结果是权威状态；观测事件失败不能把已完成回收报告成业务失败。
+        try {
+            streamEventPublisher.publishRtpPortReleasedEvent(RtpPortReleasedEventSource.builder()
+                    .mediaIdentification(mediaIdentification)
+                    .port(port)
+                    .build());
+        } catch (Exception e) {
+            log.warn("发布RTP端口释放事件失败（端口仍已释放）: mediaIdentification={}, port={}, error={}",
+                    mediaIdentification, port, e.getMessage());
+        }
 
         log.info("RTP端口释放: mediaIdentification={}, port={}", mediaIdentification, port);
     }

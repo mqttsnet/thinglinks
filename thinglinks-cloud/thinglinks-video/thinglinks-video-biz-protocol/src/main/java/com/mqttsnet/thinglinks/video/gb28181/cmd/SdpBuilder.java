@@ -1,6 +1,7 @@
 package com.mqttsnet.thinglinks.video.gb28181.cmd;
 
 import cn.hutool.core.util.StrUtil;
+import com.google.common.net.InetAddresses;
 import com.mqttsnet.thinglinks.video.enumeration.stream.InviteSessionTypeEnum;
 import com.mqttsnet.thinglinks.video.enumeration.stream.StreamModeEnum;
 import lombok.extern.slf4j.Slf4j;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.net.InetAddress;
 import java.util.Objects;
 
 /**
@@ -132,6 +134,138 @@ public class SdpBuilder {
                                     String deviceIdentification, String channelIdentification) {
         return buildSdp("Broadcast", mediaIp, rtpPort, ssrc, streamMode,
                 deviceIdentification, channelIdentification, null, null, true);
+    }
+
+    /**
+     * Builds the SDP answer for a device-initiated GB28181 Broadcast INVITE.
+     *
+     * <p>{@code deviceIdentification} and {@code channelIdentification} are dialog-boundary
+     * guards and are deliberately not serialized into the standard SDP body.</p>
+     */
+    public String buildTalkAnswer(String localIp, int sendSourcePort, String ssrc,
+                                  String localSipId, String deviceIdentification,
+                                  String channelIdentification) {
+        String normalizedIp = normalizeTalkIpLiteral(localIp);
+        if (sendSourcePort < 1024 || sendSourcePort > 65_535 || (sendSourcePort & 1) != 0) {
+            throw new IllegalArgumentException("talk RTP source port must be even and in 1024..65535");
+        }
+        if (ssrc == null || !ssrc.matches("0[0-9]{9}")) {
+            throw new IllegalArgumentException("talk SSRC must be a 10-digit real-time GB28181 value");
+        }
+        requireGbIdentity(localSipId, "local SIP identity");
+        requireGbIdentity(deviceIdentification, "device identity");
+        requireGbIdentity(channelIdentification, "channel identity");
+
+        String family = normalizedIp.indexOf(':') >= 0 ? "IP6" : "IP4";
+        // Both GB/T 28181-2016 9.12.3.2 and GB/T 28181-2022 use s=Play for Broadcast media.
+        return new StringBuilder(256)
+                .append("v=0\r\n")
+                .append("o=").append(localSipId).append(" 0 0 IN ")
+                .append(family).append(' ').append(normalizedIp).append("\r\n")
+                .append("s=Play\r\n")
+                .append("c=IN ").append(family).append(' ').append(normalizedIp).append("\r\n")
+                .append("t=0 0\r\n")
+                .append("m=audio ").append(sendSourcePort).append(" RTP/AVP 8\r\n")
+                .append("a=sendonly\r\n")
+                .append("a=rtpmap:8 PCMA/8000\r\n")
+                .append("y=").append(ssrc).append("\r\n")
+                .toString();
+    }
+
+    /**
+     * Builds the UAS answer used when this platform sends an existing PS stream to a superior.
+     * The answer advertises exactly the leased source port/SSRC/PT and never offers receive codecs.
+     */
+    public String buildCascadePlayAnswer(String localIp, int localPort, String ssrc,
+                                         int payloadType, StreamModeEnum localMode,
+                                         String localDeviceGbId) {
+        String normalizedIp = normalizeIpLiteral(localIp);
+        if (localPort <= 0 || localPort > 65535 || (localPort & 1) != 0) {
+            throw new IllegalArgumentException("cascade RTP source port must be an even value in 1..65535");
+        }
+        if (ssrc == null || !ssrc.matches("[01][0-9]{9}")) {
+            throw new IllegalArgumentException("cascade SSRC must be a 10-digit GB28181 value");
+        }
+        if (payloadType < 0 || payloadType > 127) {
+            throw new IllegalArgumentException("cascade RTP payload type must be in 0..127");
+        }
+        if (localMode == null) {
+            throw new IllegalArgumentException("cascade RTP mode must not be null");
+        }
+        if (localDeviceGbId == null || !localDeviceGbId.matches("[0-9]{1,32}")) {
+            throw new IllegalArgumentException("cascade local device identity must be ASCII decimal");
+        }
+
+        String family = normalizedIp.indexOf(':') >= 0 ? "IP6" : "IP4";
+        String protocol = StreamModeEnum.UDP.equals(localMode) ? "RTP/AVP" : "TCP/RTP/AVP";
+        StringBuilder answer = new StringBuilder(256)
+                .append("v=0\r\n")
+                .append("o=").append(localDeviceGbId).append(" 0 0 IN ")
+                .append(family).append(' ').append(normalizedIp).append("\r\n")
+                .append("s=Play\r\n")
+                .append("c=IN ").append(family).append(' ').append(normalizedIp).append("\r\n")
+                .append("t=0 0\r\n")
+                .append("m=video ").append(localPort).append(' ').append(protocol).append(' ')
+                .append(payloadType).append("\r\n")
+                .append("a=sendonly\r\n")
+                .append("a=rtpmap:").append(payloadType).append(" PS/90000\r\n");
+        if (StreamModeEnum.TCP_PASSIVE.equals(localMode)) {
+            answer.append("a=setup:passive\r\n").append("a=connection:new\r\n");
+        } else if (StreamModeEnum.TCP_ACTIVE.equals(localMode)) {
+            answer.append("a=setup:active\r\n").append("a=connection:new\r\n");
+        }
+        return answer.append("y=").append(ssrc).append("\r\n").toString();
+    }
+
+    private String normalizeIpLiteral(String value) {
+        String candidate = value == null ? null : value.trim();
+        if (candidate == null || candidate.isEmpty() || candidate.indexOf('%') >= 0
+                || !InetAddresses.isInetAddress(candidate)) {
+            throw new IllegalArgumentException("cascade SDP address must be an IP literal");
+        }
+        InetAddress address = InetAddresses.forString(candidate);
+        if (address.isAnyLocalAddress() || address.isMulticastAddress()) {
+            throw new IllegalArgumentException("cascade SDP address must be a unicast IP literal");
+        }
+        return InetAddresses.toAddrString(address);
+    }
+
+    private String normalizeTalkIpLiteral(String value) {
+        if (value == null || value.isEmpty() || !value.equals(value.trim())
+                || value.indexOf('%') >= 0 || !InetAddresses.isInetAddress(value)
+                || InetAddresses.isMappedIPv4Address(value)) {
+            throw new IllegalArgumentException("talk SDP address must be a strict IP literal");
+        }
+        InetAddress address = InetAddresses.forString(value);
+        byte[] bytes = address.getAddress();
+        if (address.isAnyLocalAddress() || address.isLoopbackAddress()
+                || address.isLinkLocalAddress() || address.isMulticastAddress()
+                || isUnsafeTalkAddress(bytes)) {
+            throw new IllegalArgumentException("talk SDP address must be a usable unicast address");
+        }
+        return InetAddresses.toAddrString(address);
+    }
+
+    private boolean isUnsafeTalkAddress(byte[] bytes) {
+        if (bytes.length == 4) {
+            int first = Byte.toUnsignedInt(bytes[0]);
+            int second = Byte.toUnsignedInt(bytes[1]);
+            return first == 0 || first == 127 || (first == 169 && second == 254) || first >= 224;
+        }
+        if (bytes.length == 16) {
+            boolean firstTwelveZero = true;
+            for (int index = 0; index < 12; index++) {
+                firstTwelveZero &= bytes[index] == 0;
+            }
+            return firstTwelveZero;
+        }
+        return true;
+    }
+
+    private void requireGbIdentity(String value, String field) {
+        if (value == null || !value.matches("[0-9]{1,32}")) {
+            throw new IllegalArgumentException("talk " + field + " must be 1..32 ASCII decimal digits");
+        }
     }
 
     /**

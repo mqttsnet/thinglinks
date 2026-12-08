@@ -10,6 +10,8 @@ import lombok.Data;
 public class OnSendRtpStoppedHookParam extends HookParam {
     private String app;
     private String stream;
+    /** Candidate-verified ZLM field used with mediaServerId for O(1) session lookup. */
+    private String ssrc;
 
 
     public String getApp() {
@@ -28,11 +30,20 @@ public class OnSendRtpStoppedHookParam extends HookParam {
         this.stream = stream;
     }
 
+    public String getSsrc() {
+        return ssrc;
+    }
+
+    public void setSsrc(String ssrc) {
+        this.ssrc = ssrc;
+    }
+
     @Override
     public String toString() {
         return "OnSendRtpStoppedHookParam{" +
                "app='" + app + '\'' +
                ", stream='" + stream + '\'' +
+               ", ssrc='" + ssrc + '\'' +
                '}';
     }
 }

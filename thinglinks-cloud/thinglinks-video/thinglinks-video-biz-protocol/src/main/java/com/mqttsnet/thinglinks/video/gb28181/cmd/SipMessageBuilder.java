@@ -2,6 +2,10 @@ package com.mqttsnet.thinglinks.video.gb28181.cmd;
 
 import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.thinglinks.video.cache.TenantSipConfig;
+import com.mqttsnet.thinglinks.video.dto.gb28181.SendRtpInfo;
+import com.mqttsnet.thinglinks.video.dto.gb28181.audio.AudioBroadcastSession;
+import com.mqttsnet.thinglinks.video.utils.gb28181.DirectSipUriNormalizer;
+import com.mqttsnet.thinglinks.video.entity.platform.VideoPlatform;
 import com.mqttsnet.thinglinks.video.gb28181.SipLayer;
 import com.mqttsnet.thinglinks.video.utils.gb28181.SipUtils;
 import gov.nist.javax.sip.SipProviderImpl;
@@ -18,9 +22,12 @@ import javax.sip.address.SipURI;
 import javax.sip.header.*;
 import javax.sip.message.MessageFactory;
 import javax.sip.message.Request;
+import java.nio.charset.Charset;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Description:
@@ -38,6 +45,8 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class SipMessageBuilder {
+
+    private static final String LEGACY_MANSCDP_CHARSET = "GB2312";
 
     private final SipLayer sipLayer;
 
@@ -160,6 +169,121 @@ public class SipMessageBuilder {
                 callId, cSeqHeader, fromHeader, toHeader, viaHeaders, maxForwardsHeader);
     }
 
+    /** Builds the frozen UAS-side device-talk BYE without consulting mutable runtime config. */
+    public Request buildDeviceTalkByeRequest(AudioBroadcastSession session)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        if (session == null || !session.isLocalByePrepared()
+                || session.getLocalByeCseq() <= 0L
+                || session.getLocalByeCseq() != session.getLocalDialogCseq()
+                || !visibleBranch(session.getLocalByeBranch())
+                || StrUtil.hasBlank(session.getInviteCallId(), session.getRemoteContactUri(),
+                session.getRemoteFromUri(), session.getRemoteFromTag(), session.getLocalToUri(),
+                session.getLocalToTag(), session.getLocalSipHost(), session.getLocalSipTransport())) {
+            throw new IllegalArgumentException("device talk BYE checkpoint is incomplete");
+        }
+        AddressFactory addresses = SipFactory.getInstance().createAddressFactory();
+        HeaderFactory headers = SipFactory.getInstance().createHeaderFactory();
+        MessageFactory messages = SipFactory.getInstance().createMessageFactory();
+        SipURI requestUri = exactDirectUri(addresses, session.getRemoteContactUri());
+        SipURI fromUri = exactDirectUri(addresses, session.getLocalToUri());
+        SipURI toUri = exactDirectUri(addresses, session.getRemoteFromUri());
+        if (session.getLocalSipPort() < 1 || session.getLocalSipPort() > 65_535
+                || !"udp".equalsIgnoreCase(session.getLocalSipTransport())) {
+            throw new IllegalArgumentException("device talk BYE local sent-by is invalid");
+        }
+
+        ViaHeader via = headers.createViaHeader(stripIpv6Brackets(session.getLocalSipHost()),
+                session.getLocalSipPort(), session.getLocalSipTransport(),
+                session.getLocalByeBranch());
+        FromHeader from = headers.createFromHeader(addresses.createAddress(fromUri),
+                session.getLocalToTag());
+        ToHeader to = headers.createToHeader(addresses.createAddress(toUri),
+                session.getRemoteFromTag());
+        CallIdHeader callId = headers.createCallIdHeader(session.getInviteCallId());
+        CSeqHeader cseq = headers.createCSeqHeader(session.getLocalByeCseq(), Request.BYE);
+        MaxForwardsHeader maxForwards = headers.createMaxForwardsHeader(70);
+        return messages.createRequest(requestUri, Request.BYE, callId, cseq, from, to,
+                List.of(via), maxForwards);
+    }
+
+    private static SipURI exactDirectUri(AddressFactory addresses, String frozen)
+            throws ParseException {
+        if (!(addresses.createURI(frozen) instanceof SipURI uri)) {
+            throw new IllegalArgumentException("frozen dialog target is not SIP");
+        }
+        String normalized = DirectSipUriNormalizer.normalize(uri, uri.getUser());
+        if (!normalized.equals(frozen)) {
+            throw new IllegalArgumentException("frozen dialog target is not canonical");
+        }
+        return uri;
+    }
+
+    private static boolean visibleBranch(String branch) {
+        if (branch == null || branch.length() < 8 || branch.length() > 128
+                || !branch.startsWith("z9hG4bK")) return false;
+        for (int index = 0; index < branch.length(); index++) {
+            char c = branch.charAt(index);
+            if (c < 0x21 || c > 0x7e) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Builds a UAS-originated BYE after an accepted superior INVITE cannot start media.
+     * Dialog direction is reversed: local To-tag becomes BYE From-tag, while the original
+     * superior From-tag becomes BYE To-tag. The original Call-ID is mandatory.
+     */
+    public Request buildCascadeByeRequest(VideoPlatform platform, SendRtpInfo session,
+                                          TenantSipConfig localConfig)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        if (platform == null || session == null || localConfig == null
+                || StrUtil.hasBlank(platform.getServerGbId(), session.getRemoteSipHost(),
+                session.getRemoteSipTransport(),
+                session.getLocalPlatformDeviceGbId(), session.getCallId(), session.getFromTag(),
+                session.getToTag(), localConfig.getEffectiveHost(), localConfig.getDomain())) {
+            throw new IllegalArgumentException("cascade BYE dialog identity is incomplete");
+        }
+        if (session.getRemoteSipPort() <= 0 || session.getRemoteSipPort() > 65535) {
+            throw new IllegalArgumentException("cascade BYE remote port is invalid");
+        }
+
+        AddressFactory addressFactory = SipFactory.getInstance().createAddressFactory();
+        HeaderFactory headerFactory = SipFactory.getInstance().createHeaderFactory();
+        MessageFactory messageFactory = SipFactory.getInstance().createMessageFactory();
+        String transport = session.getRemoteSipTransport();
+
+        SipURI requestUri = addressFactory.createSipURI(
+                platform.getServerGbId(), stripIpv6Brackets(session.getRemoteSipHost()));
+        requestUri.setPort(session.getRemoteSipPort());
+        requestUri.setTransportParam(transport);
+        List<ViaHeader> viaHeaders = buildViaHeaders(headerFactory, transport, localConfig);
+
+        SipURI fromUri = addressFactory.createSipURI(
+                session.getLocalPlatformDeviceGbId(), localConfig.getDomain());
+        FromHeader from = headerFactory.createFromHeader(
+                addressFactory.createAddress(fromUri), session.getToTag());
+        SipURI toUri = addressFactory.createSipURI(
+                platform.getServerGbId(), stripIpv6Brackets(session.getRemoteSipHost()));
+        toUri.setPort(session.getRemoteSipPort());
+        toUri.setTransportParam(transport);
+        ToHeader to = headerFactory.createToHeader(
+                addressFactory.createAddress(toUri), session.getFromTag());
+        CallIdHeader callId = headerFactory.createCallIdHeader(session.getCallId());
+        CSeqHeader cseq = headerFactory.createCSeqHeader(1L, Request.BYE);
+        MaxForwardsHeader maxForwards = headerFactory.createMaxForwardsHeader(70);
+        return messageFactory.createRequest(requestUri, Request.BYE,
+                callId, cseq, from, to, viaHeaders, maxForwards);
+    }
+
+    private String stripIpv6Brackets(String host) {
+        String trimmed = host == null ? null : host.trim();
+        if (trimmed != null && trimmed.length() > 1
+                && trimmed.startsWith("[") && trimmed.endsWith("]")) {
+            return trimmed.substring(1, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+
     /**
      * 构建 INFO 请求（会话内信息传输，用于回放控制：暂停/恢复/倍速/拖拽/强制关键帧）
      *
@@ -233,6 +357,22 @@ public class SipMessageBuilder {
                                        CallIdHeader callId,
                                        TenantSipConfig tenantConfig)
             throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        return buildMessageRequest(deviceIdentification, deviceIp, devicePort, transport,
+                xmlContent, callId, tenantConfig, LEGACY_MANSCDP_CHARSET);
+    }
+
+    /**
+     * 构建带显式字符集的 MESSAGE 请求。
+     *
+     * @param charset XML 声明对应的字符集名称；同时用于 Content-Type 与消息体字节编码
+     */
+    public Request buildMessageRequest(String deviceIdentification,
+                                       String deviceIp, int devicePort,
+                                       String transport, String xmlContent,
+                                       CallIdHeader callId,
+                                       TenantSipConfig tenantConfig,
+                                       String charset)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
 
         var addressFactory = SipFactory.getInstance().createAddressFactory();
         var headerFactory = SipFactory.getInstance().createHeaderFactory();
@@ -259,7 +399,8 @@ public class SipMessageBuilder {
 
         // Content-Type: Application/MANSCDP+xml
         ContentTypeHeader contentTypeHeader = headerFactory.createContentTypeHeader("Application", "MANSCDP+xml");
-        request.setContent(xmlContent, contentTypeHeader);
+        contentTypeHeader.setParameter("charset", charset);
+        request.setContent(xmlContent.getBytes(Charset.forName(charset)), contentTypeHeader);
 
         return request;
     }
@@ -287,6 +428,60 @@ public class SipMessageBuilder {
                                          int expires, String eventType,
                                          TenantSipConfig tenantConfig)
             throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        return buildSubscribeRequest(deviceIdentification, deviceIp, devicePort, transport,
+                xmlContent, callId, expires, eventType, tenantConfig,
+                null, 1L, null, LEGACY_MANSCDP_CHARSET);
+    }
+
+    /**
+     * 构建带显式字符集的 SUBSCRIBE 请求。
+     *
+     * @param charset XML 声明对应的字符集名称；同时用于 Content-Type 与消息体字节编码
+     */
+    public Request buildSubscribeRequest(String deviceIdentification,
+                                         String deviceIp, int devicePort,
+                                         String transport, String xmlContent,
+                                         CallIdHeader callId,
+                                         int expires, String eventType,
+                                         TenantSipConfig tenantConfig,
+                                         String charset)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        return buildSubscribeRequest(deviceIdentification, deviceIp, devicePort, transport,
+                xmlContent, callId, expires, eventType, tenantConfig,
+                null, 1L, null, charset);
+    }
+
+    /**
+     * 构建带显式 Dialog 的 SUBSCRIBE 请求，并保持历史 GB2312 字符集。
+     */
+    public Request buildSubscribeRequest(String deviceIdentification,
+                                         String deviceIp, int devicePort,
+                                         String transport, String xmlContent,
+                                         CallIdHeader callId,
+                                         int expires, String eventType,
+                                         TenantSipConfig tenantConfig,
+                                         String fromTag, long cseq, String toTag)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        return buildSubscribeRequest(deviceIdentification, deviceIp, devicePort, transport,
+                xmlContent, callId, expires, eventType, tenantConfig,
+                fromTag, cseq, toTag, LEGACY_MANSCDP_CHARSET);
+    }
+
+    /**
+     * 构建带显式 Dialog 与字符集的 SUBSCRIBE 请求。
+     *
+     * <p>首次订阅传 {@code fromTag=null, cseq=1, toTag=null}；续订与退订
+     * 必须复用原 Dialog 的 Call-ID、From-tag、To-tag，并传入递增后的 CSeq。</p>
+     */
+    public Request buildSubscribeRequest(String deviceIdentification,
+                                         String deviceIp, int devicePort,
+                                         String transport, String xmlContent,
+                                         CallIdHeader callId,
+                                         int expires, String eventType,
+                                         TenantSipConfig tenantConfig,
+                                         String fromTag, long cseq, String toTag,
+                                         String charset)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
 
         var addressFactory = SipFactory.getInstance().createAddressFactory();
         var headerFactory = SipFactory.getInstance().createHeaderFactory();
@@ -298,13 +493,14 @@ public class SipMessageBuilder {
 
         SipURI fromSipUri = addressFactory.createSipURI(tenantConfig.getSipId(), tenantConfig.getDomain());
         Address fromAddress = addressFactory.createAddress(fromSipUri);
-        FromHeader fromHeader = headerFactory.createFromHeader(fromAddress, SipUtils.getNewFromTag());
+        FromHeader fromHeader = headerFactory.createFromHeader(
+                fromAddress, fromTag == null ? SipUtils.getNewFromTag() : fromTag);
 
         SipURI toSipUri = addressFactory.createSipURI(deviceIdentification, deviceIp + ":" + devicePort);
         Address toAddress = addressFactory.createAddress(toSipUri);
-        ToHeader toHeader = headerFactory.createToHeader(toAddress, null);
+        ToHeader toHeader = headerFactory.createToHeader(toAddress, toTag);
 
-        CSeqHeader cSeqHeader = headerFactory.createCSeqHeader(1L, Request.SUBSCRIBE);
+        CSeqHeader cSeqHeader = headerFactory.createCSeqHeader(cseq, Request.SUBSCRIBE);
         MaxForwardsHeader maxForwardsHeader = headerFactory.createMaxForwardsHeader(70);
 
         Request request = messageFactory.createRequest(requestUri, Request.SUBSCRIBE,
@@ -325,7 +521,8 @@ public class SipMessageBuilder {
 
         // Content-Type: Application/MANSCDP+xml
         ContentTypeHeader contentTypeHeader = headerFactory.createContentTypeHeader("Application", "MANSCDP+xml");
-        request.setContent(xmlContent, contentTypeHeader);
+        contentTypeHeader.setParameter("charset", charset);
+        request.setContent(xmlContent.getBytes(Charset.forName(charset)), contentTypeHeader);
 
         return request;
     }
@@ -351,7 +548,7 @@ public class SipMessageBuilder {
     /**
      * 构建 MANSRTSP 倍速播放消息体
      *
-     * @param speed 播放速度（0.25/0.5/1/2/4 等）
+     * @param speed 播放速度（当前支持 0.25/0.5/1/2/4，以 double 原值写入 Scale）
      * @return MANSRTSP PLAY 内容
      */
     public String buildMansrtspSpeed(double speed) {
@@ -361,7 +558,7 @@ public class SipMessageBuilder {
     /**
      * 构建 MANSRTSP 拖拽播放消息体
      *
-     * @param seekTime 拖拽到的时间点（NTP 秒数或相对位置）
+     * @param seekTime 相对回放开始时间的偏移秒数（非负）
      * @return MANSRTSP PLAY 内容
      */
     public String buildMansrtspSeek(long seekTime) {
@@ -377,15 +574,6 @@ public class SipMessageBuilder {
         return "PLAY MANSRTSP/1.0\r\nCSeq: 5\r\nForce-I-Frame: true\r\n";
     }
 
-    /**
-     * 构建 Via Header 列表
-     *
-     * @param headerFactory Header 工厂
-     * @param transport     传输协议（UDP/TCP）
-     * @return Via Header 列表
-     * @throws ParseException          解析异常
-     * @throws InvalidArgumentException 参数异常
-     */
     /**
      * 构建 REGISTER 请求（作为 UAC 向上级平台注册）
      *
@@ -406,6 +594,21 @@ public class SipMessageBuilder {
                                         String localIp, int localPort,
                                         String transport, int expires,
                                         CallIdHeader callId)
+            throws ParseException, InvalidArgumentException, PeerUnavailableException {
+        return buildRegisterRequest(serverGbId, serverIp, serverPort,
+                deviceGbId, deviceDomain, localIp, localPort, transport, expires,
+                callId, SipUtils.getNewFromTag(), 1L);
+    }
+
+    /**
+     * Builds a REGISTER request with an explicit transaction dialog identity.
+     * A digest challenge retry reuses Call-ID/From-tag and increments CSeq.
+     */
+    public Request buildRegisterRequest(String serverGbId, String serverIp, int serverPort,
+                                        String deviceGbId, String deviceDomain,
+                                        String localIp, int localPort,
+                                        String transport, int expires,
+                                        CallIdHeader callId, String fromTag, long cseq)
             throws ParseException, InvalidArgumentException, PeerUnavailableException {
 
         var addressFactory = SipFactory.getInstance().createAddressFactory();
@@ -428,7 +631,7 @@ public class SipMessageBuilder {
         SipURI fromSipUri = addressFactory.createSipURI(deviceGbId, deviceDomain);
         Address fromAddress = addressFactory.createAddress(fromSipUri);
         fromAddress.setDisplayName(deviceGbId);
-        FromHeader fromHeader = headerFactory.createFromHeader(fromAddress, SipUtils.getNewFromTag());
+        FromHeader fromHeader = headerFactory.createFromHeader(fromAddress, fromTag);
 
         // To: sip:serverGbId@serverDomain
         SipURI toSipUri = addressFactory.createSipURI(serverGbId, serverIp + ":" + serverPort);
@@ -437,7 +640,7 @@ public class SipMessageBuilder {
         ToHeader toHeader = headerFactory.createToHeader(toAddress, null);
 
         // CSeq
-        CSeqHeader cSeqHeader = headerFactory.createCSeqHeader(1L, Request.REGISTER);
+        CSeqHeader cSeqHeader = headerFactory.createCSeqHeader(cseq, Request.REGISTER);
 
         // Max-Forwards
         MaxForwardsHeader maxForwardsHeader = headerFactory.createMaxForwardsHeader(70);
@@ -459,37 +662,82 @@ public class SipMessageBuilder {
     }
 
     /**
-     * 为 REGISTER 请求添加摘要认证头
-     *
-     * @param request     原始 REGISTER 请求
-     * @param username    认证用户名
-     * @param password    认证密码
-     * @param realm       认证域（从 401 响应的 WWWAuthenticateHeader 获取）
-     * @param nonce       随机数（从 401 响应的 WWWAuthenticateHeader 获取）
-     * @param requestUri  请求 URI 字符串
+     * Adds a Digest Authorization header derived from the registrar's actual
+     * challenge. MD5 and MD5-sess are supported, including qop=auth/auth-int.
      */
     public void addAuthorizationHeader(Request request, String username, String password,
-                                       String realm, String nonce, String requestUri)
+                                       WWWAuthenticateHeader challenge)
             throws ParseException, PeerUnavailableException {
-        var headerFactory = SipFactory.getInstance().createHeaderFactory();
+        if (challenge == null || !"Digest".equalsIgnoreCase(challenge.getScheme())) {
+            throw new IllegalArgumentException("REGISTER requires a Digest WWW-Authenticate challenge");
+        }
+        String realm = challenge.getRealm();
+        String nonce = challenge.getNonce();
+        if (StrUtil.isBlank(realm) || StrUtil.isBlank(nonce)) {
+            throw new IllegalArgumentException("Digest challenge realm and nonce are required");
+        }
 
-        // 计算摘要: response = MD5(MD5(A1):nonce:MD5(A2))
-        // A1 = username:realm:password, A2 = REGISTER:requestUri
-        String a1 = username + ":" + realm + ":" + password;
+        String algorithm = StrUtil.blankToDefault(challenge.getAlgorithm(), "MD5");
+        if (!"MD5".equalsIgnoreCase(algorithm) && !"MD5-sess".equalsIgnoreCase(algorithm)) {
+            throw new IllegalArgumentException("Unsupported Digest algorithm: " + algorithm);
+        }
+
+        String requestUri = request.getRequestURI().toString();
+        String cnonce = UUID.randomUUID().toString().replace("-", "");
+        String qop = selectQop(challenge.getQop());
+        String nonceCount = "00000001";
+
+        String ha1 = cn.hutool.crypto.SecureUtil.md5(username + ":" + realm + ":" + password);
+        if ("MD5-sess".equalsIgnoreCase(algorithm)) {
+            ha1 = cn.hutool.crypto.SecureUtil.md5(ha1 + ":" + nonce + ":" + cnonce);
+        }
         String a2 = Request.REGISTER + ":" + requestUri;
-        String ha1 = cn.hutool.crypto.SecureUtil.md5(a1);
+        if ("auth-int".equals(qop)) {
+            a2 = a2 + ":" + cn.hutool.crypto.SecureUtil.md5("");
+        }
         String ha2 = cn.hutool.crypto.SecureUtil.md5(a2);
-        String response = cn.hutool.crypto.SecureUtil.md5(ha1 + ":" + nonce + ":" + ha2);
+        String digest = qop == null
+                ? cn.hutool.crypto.SecureUtil.md5(ha1 + ":" + nonce + ":" + ha2)
+                : cn.hutool.crypto.SecureUtil.md5(ha1 + ":" + nonce + ":" + nonceCount
+                        + ":" + cnonce + ":" + qop + ":" + ha2);
 
-        AuthorizationHeader authHeader = headerFactory.createAuthorizationHeader("Digest");
-        authHeader.setUsername(username);
-        authHeader.setRealm(realm);
-        authHeader.setNonce(nonce);
-        authHeader.setURI(SipFactory.getInstance().createAddressFactory().createURI(requestUri));
-        authHeader.setResponse(response);
-        authHeader.setAlgorithm("MD5");
+        HeaderFactory headerFactory = SipFactory.getInstance().createHeaderFactory();
+        AuthorizationHeader authorization = headerFactory.createAuthorizationHeader("Digest");
+        authorization.setUsername(username);
+        authorization.setRealm(realm);
+        authorization.setNonce(nonce);
+        authorization.setURI(SipFactory.getInstance().createAddressFactory().createURI(requestUri));
+        authorization.setResponse(digest);
+        authorization.setAlgorithm(algorithm);
+        if (StrUtil.isNotBlank(challenge.getOpaque())) {
+            authorization.setOpaque(challenge.getOpaque());
+        }
+        if (qop != null || "MD5-sess".equalsIgnoreCase(algorithm)) {
+            authorization.setCNonce(cnonce);
+        }
+        if (qop != null) {
+            authorization.setQop(qop);
+            authorization.setNonceCount(1);
+        }
+        request.addHeader(authorization);
+    }
 
-        request.addHeader(authHeader);
+    private String selectQop(String challengeQop) {
+        if (StrUtil.isBlank(challengeQop)) {
+            return null;
+        }
+        String normalized = challengeQop.replace("\"", "").toLowerCase(Locale.ROOT);
+        for (String candidate : normalized.split(",")) {
+            if ("auth".equals(candidate.trim())) {
+                return "auth";
+            }
+        }
+        for (String candidate : normalized.split(",")) {
+            if ("auth-int".equals(candidate.trim())) {
+                return "auth-int";
+            }
+        }
+        throw new IllegalArgumentException("Unsupported Digest qop: " + challengeQop);
     }
 
     private List<ViaHeader> buildViaHeaders(HeaderFactory headerFactory, String transport, TenantSipConfig tenantConfig)

@@ -9,8 +9,9 @@ import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.Objects;
 
@@ -38,7 +39,7 @@ public class DeviceInfoOnlineEventListener {
     @Autowired
     private DeviceAutoQueryService deviceAutoQueryService;
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleOnlineEvent(DeviceInfoOnlineEvent event) {
         if (Objects.isNull(event.getSource())) {
             return;
@@ -46,16 +47,41 @@ public class DeviceInfoOnlineEventListener {
         VideoDeviceResultVO deviceResultVO = event.getSource();
         log.info("[设备上线事件监听] 设备ID：{}", deviceResultVO.getDeviceIdentification());
 
-        // 1. 获取最新的DB数据并缓存到Redis
-        VideoDeviceResultVO latestDevice = videoDeviceService.getByDeviceIdentification(deviceResultVO.getDeviceIdentification());
-        VideoDeviceCacheVO cacheVO = BeanPlusUtil.toBeanIgnoreError(latestDevice, VideoDeviceCacheVO.class);
-        cacheVO.setSipTransactionInfo(event.getSipTransactionInfo());
-        videoCacheDataHelper.setDeviceInfo(cacheVO);
+        String deviceIdentification = deviceResultVO.getDeviceIdentification();
+        VideoDeviceResultVO latestDevice = deviceResultVO;
+        // 1. 获取最新的 DB 数据并缓存到 Redis。AFTER_COMMIT 的缓存副作用必须 best-effort。
+        try {
+            VideoDeviceResultVO queriedDevice = videoDeviceService.getByDeviceIdentification(deviceIdentification);
+            if (queriedDevice == null) {
+                evictCacheQuietly(deviceIdentification);
+            } else {
+                latestDevice = queriedDevice;
+                VideoDeviceCacheVO cacheVO = BeanPlusUtil.toBeanIgnoreError(queriedDevice, VideoDeviceCacheVO.class);
+                cacheVO.setSipTransactionInfo(event.getSipTransactionInfo());
+                videoCacheDataHelper.setDeviceInfo(cacheVO);
+            }
+        } catch (Exception e) {
+            log.warn("[设备上线事件监听] 缓存刷新失败，回退为清缓存: deviceIdentification={}",
+                    deviceIdentification, e);
+            evictCacheQuietly(deviceIdentification);
+        }
 
         // 2. 异步查询设备信息和通道目录
         // autoQueryDevice 内部用 ContextUtil.getLocalMap/setLocalMap 传递上下文
-        deviceAutoQueryService.autoQueryDevice(
-                latestDevice != null ? latestDevice : deviceResultVO,
-                TenantSipConfigHolder.get());
+        try {
+            deviceAutoQueryService.autoQueryDevice(latestDevice, TenantSipConfigHolder.get());
+        } catch (Exception e) {
+            log.warn("[设备上线事件监听] 自动查询启动失败，忽略异常: deviceIdentification={}",
+                    deviceIdentification, e);
+        }
+    }
+
+    private void evictCacheQuietly(String deviceIdentification) {
+        try {
+            videoCacheDataHelper.removeDeviceInfo(deviceIdentification);
+        } catch (Exception e) {
+            log.warn("[设备上线事件监听] 清理缓存失败，忽略异常: deviceIdentification={}",
+                    deviceIdentification, e);
+        }
     }
 }

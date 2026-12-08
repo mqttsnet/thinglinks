@@ -46,6 +46,11 @@ public class VideoChannelResultVO extends AuditableResultVO {
     @Schema(description = "所属设备标识")
     private String deviceIdentification;
     /**
+     * 所属设备接入协议
+     */
+    @Schema(description = "所属设备接入协议")
+    private String accessProtocol;
+    /**
      * 通道标识
      */
     @Schema(description = "通道标识")
@@ -102,6 +107,11 @@ public class VideoChannelResultVO extends AuditableResultVO {
      */
     @Schema(description = "端口")
     private Integer port;
+    /**
+     * 设备口令
+     */
+    @Schema(description = "设备口令")
+    private String password;
     /**
      * 经度
      */

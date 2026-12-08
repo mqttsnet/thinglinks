@@ -33,6 +33,11 @@ public class SipSubscribeCache implements Serializable {
     private Long tenantId;
 
     /**
+     * 创建组织ID
+     */
+    private Long createdOrgId;
+
+    /**
      * 订阅 key（callId + cSeqNumber）
      */
     private String key;

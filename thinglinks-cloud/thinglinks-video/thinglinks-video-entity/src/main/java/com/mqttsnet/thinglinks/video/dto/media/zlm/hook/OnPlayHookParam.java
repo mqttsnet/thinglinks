@@ -86,7 +86,7 @@ public class OnPlayHookParam extends HookParam {
                ", app='" + app + '\'' +
                ", stream='" + stream + '\'' +
                ", ip='" + ip + '\'' +
-               ", params='" + params + '\'' +
+               ", params='" + (params == null ? null : "***") + '\'' +
                ", port=" + port +
                ", schema='" + schema + '\'' +
                ", vhost='" + vhost + '\'' +

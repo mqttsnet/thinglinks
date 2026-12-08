@@ -19,6 +19,7 @@ public record Jt1078ConnectionInfo(
         Integer channelCount,
         String ip,
         Integer port,
-        LocalDateTime loginTime
+        LocalDateTime loginTime,
+        String instanceId
 ) {
 }

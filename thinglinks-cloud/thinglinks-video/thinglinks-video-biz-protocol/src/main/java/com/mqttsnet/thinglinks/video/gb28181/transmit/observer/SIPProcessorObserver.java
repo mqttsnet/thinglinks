@@ -1,11 +1,15 @@
 package com.mqttsnet.thinglinks.video.gb28181.transmit.observer;
 
+import com.mqttsnet.basic.context.ContextUtil;
+import com.mqttsnet.thinglinks.video.cache.TenantSipConfigHolder;
 import com.mqttsnet.thinglinks.video.gb28181.event.subscribe.SipSubscribe;
+import com.mqttsnet.thinglinks.video.gb28181.session.SipDialogRegistry;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.ISIPRequestProcessor;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.response.ISIPResponseProcessor;
 import gov.nist.javax.sip.message.SIPResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 import gov.nist.javax.sip.message.SIPRequest;
@@ -39,9 +43,23 @@ public class SIPProcessorObserver implements ISIPProcessorObserver {
     private static final Map<String, ISIPResponseProcessor> responseProcessorMap = new ConcurrentHashMap<>();
 
     private final SipSubscribe sipSubscribe;
+    private final SipDialogRegistry sipDialogRegistry;
 
     public void addRequestProcessor(String method, ISIPRequestProcessor processor) {
         requestProcessorMap.put(method, processor);
+    }
+
+    /** Registers security-sensitive single-owner methods without silently replacing another handler. */
+    public void addRequestProcessorUnique(String method, ISIPRequestProcessor processor) {
+        requestProcessorMap.compute(method, (key, existing) -> {
+            if (existing == null || existing == processor
+                    || existing.getClass().equals(processor.getClass())) {
+                // Same processor class from a rebuilt Spring test/application context may replace
+                // the stale instance; a different handler can never steal INVITE ownership.
+                return processor;
+            }
+            throw new IllegalStateException("SIP request processor already registered for method " + method);
+        });
     }
 
     public void addResponseProcessor(String method, ISIPResponseProcessor processor) {
@@ -50,13 +68,27 @@ public class SIPProcessorObserver implements ISIPProcessorObserver {
 
     @Override
     public void processRequest(RequestEvent requestEvent) {
-        String method = requestEvent.getRequest().getMethod();
-        ISIPRequestProcessor sipRequestProcessor = requestProcessorMap.get(method);
-        if (sipRequestProcessor == null) {
-            log.warn("不支持方法{}的request", method);
-            return;
+        // JAIN-SIP listener threads are reused across tenants and event types. They must never
+        // inherit an ambient datasource identity from a preceding request; processors that hand
+        // work to ContextAwareExecutor capture the newly installed request context before return.
+        clearSipThreadContext();
+        try {
+            String method = requestEvent.getRequest().getMethod();
+            ISIPRequestProcessor sipRequestProcessor = requestProcessorMap.get(method);
+            if (sipRequestProcessor == null) {
+                log.warn("不支持方法{}的request", method);
+                return;
+            }
+            sipRequestProcessor.process(requestEvent);
+        } finally {
+            clearSipThreadContext();
         }
-        requestProcessorMap.get(method).process(requestEvent);
+    }
+
+    private void clearSipThreadContext() {
+        ContextUtil.remove();
+        TenantSipConfigHolder.remove();
+        MDC.clear();
     }
 
     @Override
@@ -87,6 +119,11 @@ public class SIPProcessorObserver implements ISIPProcessorObserver {
                     && cSeqHeader != null && Request.INVITE.equals(cSeqHeader.getMethod())) {
                 Dialog dialog = responseEvent.getDialog();
                 if (dialog != null) {
+                    // 拆流时的 BYE 必须经这个 dialog 发出，先按 CallId 存起来。
+                    // 不存的话 BYE 只能自建事务发，会被 AutomaticDialogSupport 拒掉。
+                    if (callIdHeader != null) {
+                        sipDialogRegistry.register(callIdHeader.getCallId(), dialog);
+                    }
                     try {
                         Request ack = dialog.createAck(cSeqHeader.getSeqNumber());
                         dialog.sendAck(ack);
@@ -138,6 +175,9 @@ public class SIPProcessorObserver implements ISIPProcessorObserver {
                 }
             }
             if (responseEvent.getDialog() != null) {
+                if (response.getCallIdHeader() != null) {
+                    sipDialogRegistry.remove(response.getCallIdHeader().getCallId());
+                }
                 responseEvent.getDialog().delete();
             }
         }
@@ -190,6 +230,9 @@ public class SIPProcessorObserver implements ISIPProcessorObserver {
      */
     @Override
     public void processDialogTerminated(DialogTerminatedEvent dialogTerminatedEvent) {
-        log.debug("[SIP Dialog 终止] callId={}", dialogTerminatedEvent.getDialog().getCallId().getCallId());
+        String callId = dialogTerminatedEvent.getDialog().getCallId().getCallId();
+        log.debug("[SIP Dialog 终止] callId={}", callId);
+        // dialog 终止后就不能再发会话内请求，留在登记表里只会变成不会被回收的条目
+        sipDialogRegistry.remove(callId);
     }
 }

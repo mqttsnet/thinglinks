@@ -20,6 +20,10 @@ public enum PtzCommandEnum {
 
     DIRECTION("DIRECTION", "方向控制"),
     ZOOM("ZOOM", "变倍控制"),
+    FOCUS("FOCUS", "调焦控制"),
+    IRIS("IRIS", "光圈控制"),
+    ABSOLUTE_MOVE("ABSOLUTE_MOVE", "绝对定位"),
+    RELATIVE_MOVE("RELATIVE_MOVE", "相对定位"),
     COMBINED("COMBINED", "组合控制"),
     STOP("STOP", "停止"),
     PRESET_SET("PRESET_SET", "设置预置位"),

@@ -28,20 +28,25 @@ public class TenantSipConfigCacheVO implements Serializable {
 
     /** 所属租户 ID */
     private Long tenantId;
+    /** 列租户与数据权限上下文使用的创建组织 ID */
+    private Long createdOrgId;
     /** SIP 服务器编号（设备端 GB28181 配置里的「SIP 服务器编号」值，20 位数字） */
     private String sipId;
     /** SIP 域（SIP 服务器编号前 10 位） */
     private String sipDomain;
     /** SIP 认证密码 */
     private String sipPassword;
-    /** SIP 服务器地址（设备端「SIP 服务器 IP / 地址」） */
-    private String sipServerAddress;
-    /** 绑定 IP（多网卡隔离） */
-    private String bindIp;
     /** 是否默认 */
     private Integer isDefault;
     /** 注册有效期 */
     private Integer registerInterval;
     /** 配置名称 */
     private String configName;
+    /** 注册来源IP白名单，留空表示不启用 */
+    private String ipWhitelist;
+    /** 是否允许设备自动建档（0=否/1=是），为空按允许处理 */
+    private Integer allowDeviceAutoRegister;
+
+    /** 自动建档设备的通道数上限，为空取默认值 */
+    private Integer autoRegisterChannelLimit;
 }

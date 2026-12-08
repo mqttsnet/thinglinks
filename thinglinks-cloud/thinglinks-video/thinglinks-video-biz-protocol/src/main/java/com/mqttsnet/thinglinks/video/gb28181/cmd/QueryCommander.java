@@ -1,6 +1,7 @@
 package com.mqttsnet.thinglinks.video.gb28181.cmd;
 
 import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.thinglinks.common.utils.SensitiveLogSanitizer;
 import com.mqttsnet.thinglinks.video.cache.TenantSipConfig;
 import com.mqttsnet.thinglinks.video.enumeration.gb28181.GbProtocolVersionEnum;
 import com.mqttsnet.thinglinks.video.gb28181.TenantSipConfigProvider;
@@ -8,7 +9,9 @@ import com.mqttsnet.thinglinks.video.gb28181.event.publisher.SipCommandEventPubl
 import com.mqttsnet.thinglinks.video.gb28181.event.source.SipCommandSentEventSource;
 import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolAdapter;
 import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolAdapterFactory;
+import com.mqttsnet.thinglinks.video.gb28181.protocol.GbProtocolVersionResolver;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.SIPSender;
+import com.mqttsnet.thinglinks.video.manager.device.CatalogSyncManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,6 +46,8 @@ public class QueryCommander {
     private final TenantSipConfigProvider tenantSipConfigProvider;
     private final GbProtocolAdapterFactory gbProtocolAdapterFactory;
     private final SipCommandEventPublisher sipCommandEventPublisher;
+    private final GbProtocolVersionResolver gbProtocolVersionResolver;
+    private final CatalogSyncManager catalogSyncManager;
 
     /**
      * SN 序列号生成器
@@ -62,10 +67,20 @@ public class QueryCommander {
                              String deviceIp, int devicePort,
                              String transport,
                              GbProtocolVersionEnum gbVersion) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
-        String sn = String.valueOf(snGenerator.getAndIncrement());
-        String xml = adapter.buildCatalogQueryXml(sn, deviceIdentification);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "CATALOG");
+        catalogQuery(deviceIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion));
+    }
+
+    public void catalogQuery(String deviceIdentification,
+                             String deviceIp, int devicePort,
+                             String transport,
+                             GbProtocolAdapter adapter) {
+        catalogSyncManager.withNewGeneration(deviceIdentification, generation -> {
+            String xml = adapter.buildCatalogQueryXml(generation.sn(), deviceIdentification);
+            sendQuery(deviceIdentification, deviceIp, devicePort, transport,
+                    xml, "CATALOG", adapter.getEncoding());
+            return null;
+        });
     }
 
     /**
@@ -81,10 +96,17 @@ public class QueryCommander {
                                 String deviceIp, int devicePort,
                                 String transport,
                                 GbProtocolVersionEnum gbVersion) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
+        deviceInfoQuery(deviceIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion));
+    }
+
+    public void deviceInfoQuery(String deviceIdentification,
+                                String deviceIp, int devicePort,
+                                String transport,
+                                GbProtocolAdapter adapter) {
         String sn = String.valueOf(snGenerator.getAndIncrement());
         String xml = adapter.buildDeviceInfoQueryXml(sn, deviceIdentification);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "DEVICE_INFO");
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "DEVICE_INFO", adapter.getEncoding());
     }
 
     /**
@@ -100,10 +122,17 @@ public class QueryCommander {
                                   String deviceIp, int devicePort,
                                   String transport,
                                   GbProtocolVersionEnum gbVersion) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
+        deviceStatusQuery(deviceIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion));
+    }
+
+    public void deviceStatusQuery(String deviceIdentification,
+                                  String deviceIp, int devicePort,
+                                  String transport,
+                                  GbProtocolAdapter adapter) {
         String sn = String.valueOf(snGenerator.getAndIncrement());
         String xml = adapter.buildDeviceStatusQueryXml(sn, deviceIdentification);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "DEVICE_STATUS");
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "DEVICE_STATUS", adapter.getEncoding());
     }
 
     /**
@@ -123,25 +152,105 @@ public class QueryCommander {
                                 String transport,
                                 GbProtocolVersionEnum gbVersion,
                                 String startTime, String endTime) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
+        recordInfoQuery(deviceIdentification, channelIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion), startTime, endTime);
+    }
+
+    public void recordInfoQuery(String deviceIdentification, String channelIdentification,
+                                String deviceIp, int devicePort,
+                                String transport,
+                                GbProtocolAdapter adapter,
+                                String startTime, String endTime) {
         String sn = String.valueOf(snGenerator.getAndIncrement());
         String xml = adapter.buildRecordInfoQueryXml(sn, deviceIdentification, channelIdentification, startTime, endTime);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "RECORD_INFO");
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "RECORD_INFO", adapter.getEncoding());
     }
 
     /**
-     * 发送预置位查询
+     * Sends a cascade RecordInfo query with the persisted downstream SN and request SIP snapshot.
+     * Build/configuration failures are definitely pre-send. Once {@code transmitRequest} is
+     * entered, any exception is outcome-unknown and the durable mapping must be retained.
+     */
+    public RecordInfoQueryTransmitResult recordInfoQueryExplicit(
+            String deviceIdentification, String channelIdentification,
+            String deviceIp, int devicePort, String transport,
+            GbProtocolAdapter adapter, TenantSipConfig tenantConfig,
+            String sn, String startTime, String endTime,
+            int secrecy, String recordType) {
+        Request request;
+        CallIdHeader callId;
+        String localHost;
+        try {
+            if (adapter == null || tenantConfig == null) {
+                throw new IllegalArgumentException("RecordInfo query configuration is unavailable");
+            }
+            localHost = tenantConfig.getEffectiveHost();
+            String xml = adapter.buildRecordInfoQueryXml(sn, deviceIdentification,
+                    channelIdentification, startTime, endTime, secrecy, recordType);
+            callId = sipSender.getNewCallIdHeader(localHost, transport);
+            if (callId == null) throw new IllegalStateException("RecordInfo Call-ID is unavailable");
+            request = sipMessageBuilder.buildMessageRequest(
+                    deviceIdentification, deviceIp, devicePort, transport,
+                    xml, callId, tenantConfig, adapter.getEncoding());
+        } catch (Exception definitelyNotSent) {
+            log.warn("RecordInfo级联查询发送前失败: deviceIdentification={}, error={}",
+                    deviceIdentification,
+                    SensitiveLogSanitizer.sanitize(definitelyNotSent.getMessage()));
+            return new RecordInfoQueryTransmitResult(
+                    RecordInfoQueryTransmitOutcome.DEFINITELY_NOT_SENT, null);
+        }
+        try {
+            sipSender.transmitRequest(localHost, request);
+        } catch (Exception unknown) {
+            log.warn("RecordInfo级联查询发送结果不确定: deviceIdentification={}, callId={}, error={}",
+                    deviceIdentification, callId.getCallId(),
+                    SensitiveLogSanitizer.sanitize(unknown.getMessage()));
+            return new RecordInfoQueryTransmitResult(
+                    RecordInfoQueryTransmitOutcome.UNKNOWN, callId.getCallId());
+        }
+        try {
+            sipCommandEventPublisher.publishSipCommandSentEvent(
+                    SipCommandSentEventSource.builder()
+                            .commandType("RECORD_INFO")
+                            .deviceIdentification(deviceIdentification)
+                            .channelIdentification(channelIdentification)
+                            .callId(callId.getCallId())
+                            .sipMethod("MESSAGE")
+                            .build());
+        } catch (RuntimeException eventFailure) {
+            // The SIP MESSAGE was already accepted by the sender; observability must not trigger
+            // mapping compensation or a second downstream query.
+            log.warn("RecordInfo级联查询事件发布失败: deviceIdentification={}, callId={}, error={}",
+                    deviceIdentification, callId.getCallId(),
+                    SensitiveLogSanitizer.sanitize(eventFailure.getMessage()));
+        }
+        return new RecordInfoQueryTransmitResult(
+                RecordInfoQueryTransmitOutcome.SENT, callId.getCallId());
+    }
+
+    public enum RecordInfoQueryTransmitOutcome {
+        SENT, DEFINITELY_NOT_SENT, UNKNOWN
+    }
+
+    public record RecordInfoQueryTransmitResult(
+            RecordInfoQueryTransmitOutcome outcome, String callId) {
+    }
+
+    /**
+     * 发送预置位查询。
+     * <p>返回本次使用的 SN，调用方要靠它把异步应答对上号——应答与请求之间除了 SN 没有别的关联。
+     * 因此必须<b>先订阅再发送</b>：设备回得比订阅快的话，应答会被当成没人等而丢掉。
      *
      * @param deviceIdentification   设备国标编号
      * @param channelIdentification  通道国标编号
      * @param deviceIp   设备 IP
      * @param devicePort 设备 SIP 端口
      * @param transport  传输协议
+     * @param sn         本次查询的 SN，由调用方生成并用于订阅
      */
     public void presetQuery(String deviceIdentification, String channelIdentification,
                             String deviceIp, int devicePort,
-                            String transport) {
-        String sn = String.valueOf(snGenerator.getAndIncrement());
+                            String transport, String sn) {
         String xml = """
                 <?xml version="1.0" encoding="GB2312"?>
                 <Query>
@@ -150,6 +259,15 @@ public class QueryCommander {
                 <DeviceID>%s</DeviceID>
                 </Query>""".formatted(sn, channelIdentification);
         sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "PRESET_QUERY");
+    }
+
+    /**
+     * 取下一个查询 SN，供调用方在发送前先建立订阅。
+     *
+     * @return 递增的查询序号
+     */
+    public String nextQuerySn() {
+        return String.valueOf(snGenerator.getAndIncrement());
     }
 
     /**
@@ -172,10 +290,38 @@ public class QueryCommander {
                                       GbProtocolVersionEnum gbVersion,
                                       String startTime, String endTime,
                                       String recordType) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
-        String sn = String.valueOf(snGenerator.getAndIncrement());
+        recordInfoQueryByType(deviceIdentification, channelIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion), startTime, endTime, recordType);
+    }
+
+    public void recordInfoQueryByType(String deviceIdentification, String channelIdentification,
+                                      String deviceIp, int devicePort,
+                                      String transport,
+                                      GbProtocolAdapter adapter,
+                                      String startTime, String endTime,
+                                      String recordType) {
+        recordInfoQueryByType(deviceIdentification, channelIdentification, deviceIp, devicePort,
+                transport, adapter, nextQuerySn(), startTime, endTime, recordType);
+    }
+
+    /**
+     * 发送带调用方指定 SN 的录像查询。
+     *
+     * <p>同步录像列表必须在发送前按 SN 登记等待器；不能让本方法内部生成一个调用方
+     * 看不见的序号，否则设备的异步分包无法和当前请求关联。</p>
+     */
+    public void recordInfoQueryByType(String deviceIdentification, String channelIdentification,
+                                      String deviceIp, int devicePort,
+                                      String transport,
+                                      GbProtocolAdapter adapter,
+                                      String sn, String startTime, String endTime,
+                                      String recordType) {
+        if (sn == null || sn.isBlank()) {
+            throw new IllegalArgumentException("record info SN must not be blank");
+        }
         String xml = adapter.buildRecordInfoQueryXml(sn, deviceIdentification, channelIdentification, startTime, endTime, recordType);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "RECORD_INFO_BY_TYPE");
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml,
+                "RECORD_INFO_BY_TYPE", adapter.getEncoding());
     }
 
     /**
@@ -194,10 +340,19 @@ public class QueryCommander {
                                           String transport,
                                           GbProtocolVersionEnum gbVersion,
                                           String businessGroupId) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
+        businessGroupCatalogQuery(deviceIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion), businessGroupId);
+    }
+
+    public void businessGroupCatalogQuery(String deviceIdentification,
+                                          String deviceIp, int devicePort,
+                                          String transport,
+                                          GbProtocolAdapter adapter,
+                                          String businessGroupId) {
         String sn = String.valueOf(snGenerator.getAndIncrement());
         String xml = adapter.buildBusinessGroupCatalogQueryXml(sn, deviceIdentification, businessGroupId);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "BUSINESS_GROUP_CATALOG");
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml,
+                "BUSINESS_GROUP_CATALOG", adapter.getEncoding());
     }
 
     /**
@@ -217,10 +372,19 @@ public class QueryCommander {
                                     String transport,
                                     GbProtocolVersionEnum gbVersion,
                                     String configType) {
-        var adapter = gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion);
+        configDownloadQuery(deviceIdentification, channelIdentification, deviceIp, devicePort, transport,
+                gbProtocolAdapterFactory.getAdapterOrDefault(gbVersion), configType);
+    }
+
+    public void configDownloadQuery(String deviceIdentification, String channelIdentification,
+                                    String deviceIp, int devicePort,
+                                    String transport,
+                                    GbProtocolAdapter adapter,
+                                    String configType) {
         String sn = String.valueOf(snGenerator.getAndIncrement());
         String xml = adapter.buildConfigDownloadXml(sn, channelIdentification, configType);
-        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml, "CONFIG_DOWNLOAD");
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xml,
+                "CONFIG_DOWNLOAD", adapter.getEncoding());
     }
 
     /**
@@ -237,7 +401,7 @@ public class QueryCommander {
                                     String deviceIp, int devicePort,
                                     String transport, String configType) {
         configDownloadQuery(deviceIdentification, channelIdentification, deviceIp, devicePort, transport,
-                GbProtocolVersionEnum.GB2016, configType);
+                gbProtocolVersionResolver.resolveAdapter(null), configType);
     }
 
     /**
@@ -247,12 +411,23 @@ public class QueryCommander {
                            String deviceIp, int devicePort,
                            String transport, String xmlContent,
                            String queryType) {
+        sendQuery(deviceIdentification, deviceIp, devicePort, transport, xmlContent, queryType, null);
+    }
+
+    private void sendQuery(String deviceIdentification,
+                           String deviceIp, int devicePort,
+                           String transport, String xmlContent,
+                           String queryType, String charset) {
         try {
             TenantSipConfig tenantConfig = tenantSipConfigProvider.resolve();
 
             CallIdHeader callId = sipSender.getNewCallIdHeader(tenantConfig.getEffectiveHost(), transport);
-            Request request = sipMessageBuilder.buildMessageRequest(
-                    deviceIdentification, deviceIp, devicePort, transport, xmlContent, callId, tenantConfig);
+            Request request = charset == null
+                    ? sipMessageBuilder.buildMessageRequest(
+                            deviceIdentification, deviceIp, devicePort, transport, xmlContent, callId, tenantConfig)
+                    : sipMessageBuilder.buildMessageRequest(
+                            deviceIdentification, deviceIp, devicePort, transport, xmlContent, callId, tenantConfig,
+                            charset);
 
             sipSender.transmitRequest(tenantConfig.getEffectiveHost(), request);
 

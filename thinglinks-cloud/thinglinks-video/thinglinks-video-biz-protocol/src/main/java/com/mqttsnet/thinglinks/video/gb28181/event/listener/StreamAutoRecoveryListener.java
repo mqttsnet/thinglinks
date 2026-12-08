@@ -57,13 +57,18 @@ public class StreamAutoRecoveryListener {
             return;
         }
 
-        contextAwareExecutor.executeWithContext(() -> {
-            if (source.getTenantId() != null) {
-                ContextUtil.setTenantId(String.valueOf(source.getTenantId()));
-            }
-            doRecovery(source);
-            return null;
-        }, videoDefaultExecutor);
+        try {
+            contextAwareExecutor.executeWithContext(() -> {
+                if (source.getTenantId() != null) {
+                    ContextUtil.setTenantId(String.valueOf(source.getTenantId()));
+                }
+                doRecovery(source);
+                return null;
+            }, videoDefaultExecutor);
+        } catch (RuntimeException rejected) {
+            log.warn("stream-close recovery submission rejected; errorType={}",
+                    rejected.getClass().getName());
+        }
     }
 
     private void doRecovery(StreamClosedEventSource source) {
@@ -98,8 +103,8 @@ public class StreamAutoRecoveryListener {
 
         // 指数退避等待
         long delayMs = RETRY_DELAYS_MS[Math.min(currentRetry, RETRY_DELAYS_MS.length - 1)];
-        log.info("[流恢复] 异常断流, 第{}次重试, 等待{}ms: deviceId={}, channelId={}, reason={}",
-                currentRetry + 1, delayMs, deviceId, channelId, StrUtil.nullToDefault(source.getCloseReason(), ""));
+        log.info("[流恢复] 异常断流, 第{}次重试, 等待{}ms: deviceId={}, channelId={}",
+                currentRetry + 1, delayMs, deviceId, channelId);
 
         try {
             TimeUnit.MILLISECONDS.sleep(delayMs);
@@ -115,8 +120,8 @@ public class StreamAutoRecoveryListener {
             log.info("[流恢复] 重试成功: deviceId={}, channelId={}, 第{}次", deviceId, channelId, currentRetry + 1);
             streamRecoveryCounterManager.delete(key);
         } catch (Exception e) {
-            log.warn("[流恢复] 重试失败: deviceId={}, channelId={}, 第{}次, error={}",
-                    deviceId, channelId, currentRetry + 1, e.getMessage());
+            log.warn("[流恢复] 重试失败: deviceId={}, channelId={}, 第{}次, errorType={}",
+                    deviceId, channelId, currentRetry + 1, e.getClass().getName());
         }
     }
 
@@ -142,7 +147,8 @@ public class StreamAutoRecoveryListener {
                     .bizId(StrUtil.nullToDefault(source.getCallId(), ""))
                     .build());
         } catch (Exception e) {
-            log.warn("[流恢复] 发布恢复失败通知异常: {}", e.getMessage());
+            log.warn("[流恢复] 发布恢复失败通知异常; errorType={}",
+                    e.getClass().getName());
         }
     }
 }

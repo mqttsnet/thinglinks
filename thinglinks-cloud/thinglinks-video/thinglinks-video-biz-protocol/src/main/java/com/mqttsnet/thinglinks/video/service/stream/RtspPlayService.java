@@ -8,11 +8,12 @@ import com.mqttsnet.thinglinks.video.dto.device.config.VideoDeviceProtocolConfig
 import com.mqttsnet.thinglinks.video.dto.media.VideoMediaServerResultDTO;
 import com.mqttsnet.thinglinks.video.dto.media.stream.StreamInfo;
 import com.mqttsnet.thinglinks.video.enumeration.stream.InviteSessionTypeEnum;
-import com.mqttsnet.thinglinks.video.gb28181.session.StreamInfoService;
+import com.mqttsnet.thinglinks.video.service.stream.StreamInfoService;
 import com.mqttsnet.thinglinks.video.service.anytenant.ZlmMediaServerOpenAnyTenantService;
 import com.mqttsnet.thinglinks.video.service.device.VideoDeviceService;
 import com.mqttsnet.thinglinks.video.service.media.VideoMediaServerService;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
+import com.mqttsnet.thinglinks.video.utils.clock.VideoStatusEventClock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.baomidou.dynamic.datasource.annotation.DS;
@@ -45,18 +46,20 @@ import java.util.Optional;
 public class RtspPlayService {
 
     /**
-     * ZLM 端拉流代理统一归入 "rtp" app，和 GB28181 保持一致。
-     * 实际协议不会因此混淆：ZLM 按 app+stream 唯一标识，不关心上游协议。
+     * 拉流代理独立成 "proxy" app，不与国标推流的 "rtp" 混用。
+     *
+     * <p>混用过一段时间，代价是播放鉴权失灵：on_play 对 app=rtp 的判据是
+     * 「这路流在 SSRC 池里分配过」，而拉流代理由平台让 ZLM 主动去拉，全程没有 SSRC，
+     * 于是必然被拒——现象是接口返回了播放地址，一拉就 401。
+     * 分开之后两种来源各用各的授权来源，判据不再互相冒充。
      */
-    private static final String DEFAULT_APP = "rtp";
-
-    /** 默认 RTSP 端口（RFC 2326）。 */
-    private static final int DEFAULT_RTSP_PORT = 554;
+    private static final String DEFAULT_APP = "proxy";
 
     private final VideoDeviceService videoDeviceService;
     private final VideoMediaServerService videoMediaServerService;
     private final ZlmMediaServerOpenAnyTenantService zlmMediaServerOpenAnyTenantService;
     private final StreamInfoService streamInfoService;
+    private final RtspSourceUrlBuilder rtspSourceUrlBuilder;
 
     /**
      * 发起 RTSP 实时拉流。
@@ -67,18 +70,39 @@ public class RtspPlayService {
      */
     public StreamInfo play(String deviceIdentification, String channelIdentification) {
         ArgumentAssert.notBlank(deviceIdentification, "设备编号不能为空");
+        VideoDeviceResultVO device = Optional.ofNullable(videoDeviceService.getByDeviceIdentification(deviceIdentification))
+                .orElseThrow(() -> BizException.wrap("RTSP 设备不存在: " + deviceIdentification));
+        String rtspUrl = rtspSourceUrlBuilder.build(device);
+        if (StrUtil.isBlank(rtspUrl)) {
+            throw BizException.wrap("RTSP 设备未配置有效拉流地址: " + deviceIdentification);
+        }
+        return proxyUrl(deviceIdentification, channelIdentification, rtspUrl,
+                InviteSessionTypeEnum.PLAY.getValue());
+    }
+
+    /**
+     * 按给定地址起一路拉流代理。
+     * <p>回放与实时预览的差别只在这个 URL：实时是设备的取流地址，回放是带时间的回放地址
+     * （ONVIF Profile G 的 {@code GetReplayUri}，或厂商把时间写进 query 的回放 URL）。
+     * ZLM 的 {@code addStreamProxy} 只认 URL，所以两者能共用同一条通路。
+     *
+     * @param deviceIdentification  设备标识
+     * @param channelIdentification 通道标识
+     * @param rtspUrl               拉流地址
+     * @param sessionType           会话类型，见 {@link InviteSessionTypeEnum}
+     * @return 流信息
+     */
+    public StreamInfo proxyUrl(String deviceIdentification, String channelIdentification,
+                               String rtspUrl, String sessionType) {
+        ArgumentAssert.notBlank(deviceIdentification, "设备编号不能为空");
+        ArgumentAssert.notBlank(rtspUrl, "拉流地址不能为空");
 
         VideoDeviceResultVO device = Optional.ofNullable(videoDeviceService.getByDeviceIdentification(deviceIdentification))
                 .orElseThrow(() -> BizException.wrap("RTSP 设备不存在: " + deviceIdentification));
 
         VideoMediaServerResultDTO mediaServer = resolveMediaServer(device);
-        String rtspUrl = buildRtspUrl(device);
-        if (StrUtil.isBlank(rtspUrl)) {
-            throw BizException.wrap("RTSP 设备未配置有效拉流地址: " + deviceIdentification);
-        }
-
         String effectiveChannel = StrUtil.blankToDefault(channelIdentification, deviceIdentification);
-        String streamId = generateStreamId(deviceIdentification, effectiveChannel);
+        String streamId = generateStreamId(deviceIdentification, effectiveChannel, sessionType);
 
         boolean alreadyReady = Optional.ofNullable(
                 zlmMediaServerOpenAnyTenantService.isStreamReady(mediaServer, DEFAULT_APP, streamId)
@@ -100,17 +124,26 @@ public class RtspPlayService {
                     rtspUrl, Boolean.TRUE, Boolean.FALSE, rtpType);
 
             if (StrUtil.isBlank(streamKey)) {
+                // ZLM 拉不动这路 RTSP：设备没应答、凭据不对或地址不通，这是「设备当前不可用」的硬证据。
+                // 主动拉流设备不发心跳，心跳超时扫描又按协议整类跳过它们——不在这里落一次离线，
+                // 它就会从建档那天起永远显示在线。
+                markDeviceOffline(deviceIdentification);
                 throw BizException.wrap("向流媒体服务器注册 RTSP 拉流失败，请检查设备可达性与凭据");
             }
             log.info("[RTSP拉流] addStreamProxy 成功: deviceIdentification={}, streamId={}, streamKey={}, rtpType={}",
                     deviceIdentification, streamId, streamKey, rtpType);
         }
 
+        // 先登记再返回地址：调用方拿到地址就可能立刻起播，授权晚一步就是一次 401
+        streamInfoService.authorizeProxyStream(
+                mediaServer.getMediaIdentification(), DEFAULT_APP, streamId,
+                deviceIdentification, effectiveChannel);
+
         StreamInfo streamInfo = streamInfoService.buildAndCacheStreamInfo(
                 mediaServer, deviceIdentification, effectiveChannel,
-                InviteSessionTypeEnum.PLAY.getValue(), DEFAULT_APP, streamId, null);
-        log.info("[RTSP拉流] StreamInfo 就绪: deviceIdentification={}, channelIdentification={}, streamId={}",
-                deviceIdentification, effectiveChannel, streamId);
+                sessionType, DEFAULT_APP, streamId, null);
+        log.info("[RTSP拉流] StreamInfo 就绪: deviceIdentification={}, channelIdentification={}, streamId={}, 会话={}",
+                deviceIdentification, effectiveChannel, streamId, sessionType);
         return streamInfo;
     }
 
@@ -118,6 +151,17 @@ public class RtspPlayService {
      * 停止 RTSP 拉流。删除 ZLM 端代理并清理本地流信息缓存。
      */
     public void stop(String deviceIdentification, String channelIdentification) {
+        stop(deviceIdentification, channelIdentification, InviteSessionTypeEnum.PLAY.getValue());
+    }
+
+    /**
+     * 停止指定会话类型的拉流。
+     *
+     * @param deviceIdentification  设备标识
+     * @param channelIdentification 通道标识
+     * @param sessionType           会话类型
+     */
+    public void stop(String deviceIdentification, String channelIdentification, String sessionType) {
         ArgumentAssert.notBlank(deviceIdentification, "设备编号不能为空");
 
         VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
@@ -127,7 +171,7 @@ public class RtspPlayService {
         }
 
         String effectiveChannel = StrUtil.blankToDefault(channelIdentification, deviceIdentification);
-        String streamId = generateStreamId(deviceIdentification, effectiveChannel);
+        String streamId = generateStreamId(deviceIdentification, effectiveChannel, sessionType);
         String mediaIdentification = device.getMediaIdentification();
 
         if (StrUtil.isNotBlank(mediaIdentification)) {
@@ -145,7 +189,10 @@ public class RtspPlayService {
                 }
             }
         }
-        streamInfoService.removeStreamInfo(deviceIdentification, effectiveChannel, InviteSessionTypeEnum.PLAY.getValue());
+        if (StrUtil.isNotBlank(mediaIdentification)) {
+            streamInfoService.revokeProxyStream(mediaIdentification, DEFAULT_APP, streamId);
+        }
+        streamInfoService.removeStreamInfo(deviceIdentification, effectiveChannel, sessionType);
         log.info("[RTSP拉流] 已停止: deviceIdentification={}, streamId={}", deviceIdentification, streamId);
     }
 
@@ -153,9 +200,22 @@ public class RtspPlayService {
      * 获取当前缓存的流信息（不触发新建流）。
      */
     public Optional<StreamInfo> getStreamInfo(String deviceIdentification, String channelIdentification) {
-        String effectiveChannel = StrUtil.blankToDefault(channelIdentification, deviceIdentification);
-        return streamInfoService.getStreamInfo(deviceIdentification, effectiveChannel,
+        return getStreamInfo(deviceIdentification, channelIdentification,
                 InviteSessionTypeEnum.PLAY.getValue());
+    }
+
+    /**
+     * 获取指定会话类型当前缓存的流信息（不触发新建流）。
+     *
+     * @param deviceIdentification  设备标识
+     * @param channelIdentification 通道标识
+     * @param sessionType           会话类型
+     * @return 流信息
+     */
+    public Optional<StreamInfo> getStreamInfo(String deviceIdentification, String channelIdentification,
+                                              String sessionType) {
+        String effectiveChannel = StrUtil.blankToDefault(channelIdentification, deviceIdentification);
+        return streamInfoService.getStreamInfo(deviceIdentification, effectiveChannel, sessionType);
     }
 
     private VideoMediaServerResultDTO resolveMediaServer(VideoDeviceResultVO device) {
@@ -171,48 +231,46 @@ public class RtspPlayService {
     }
 
     /**
-     * 从 protocol_config.streamSource 拼装完整 RTSP URL。
-     * <p>优先级：{@code url} 整串 > {@code host/port + streamPath}（配合 {@code username + auth_secret}）。
-     */
-    private String buildRtspUrl(VideoDeviceResultVO device) {
-        VideoDeviceProtocolConfig.StreamSource src = Optional.ofNullable(device.getProtocolConfig())
-                .map(VideoDeviceProtocolConfig::getStreamSource).orElse(null);
-
-        // 完整 URL 优先
-        if (src != null && StrUtil.isNotBlank(src.getUrl())) {
-            return src.getUrl().trim();
-        }
-
-        String host = device.getHost();
-        if (StrUtil.isBlank(host)) {
-            return null;
-        }
-        int port = Optional.ofNullable(device.getPort()).filter(p -> p > 0).orElse(DEFAULT_RTSP_PORT);
-        String path = src != null && StrUtil.isNotBlank(src.getStreamPath()) ? src.getStreamPath() : "/";
-        if (!path.startsWith("/")) {
-            path = "/" + path;
-        }
-        String username = src != null ? src.getUsername() : null;
-        String password = device.getAuthSecret();
-
-        StringBuilder sb = new StringBuilder("rtsp://");
-        if (StrUtil.isNotBlank(username)) {
-            sb.append(username);
-            if (StrUtil.isNotBlank(password)) {
-                sb.append(':').append(password);
-            }
-            sb.append('@');
-        }
-        sb.append(host).append(':').append(port).append(path);
-        return sb.toString();
-    }
-
-    /**
      * 生成稳定 streamId：同设备同通道多次点播使用同一 stream，便于 ZLM 复用与清理。
      * <p>MD5 前 16 位足够避免冲突，整体短小便于日志排查。
      */
     private String generateStreamId(String deviceIdentification, String channelIdentification) {
-        String raw = deviceIdentification + "_" + channelIdentification;
+        return generateStreamId(deviceIdentification, channelIdentification,
+                InviteSessionTypeEnum.PLAY.getValue());
+    }
+
+    /**
+     * 生成流 ID。会话类型参与取值：同一设备同一通道的实时预览与录像回放是两路流，
+     * 共用一个 streamId 会让回放把正在看的实时画面顶掉。
+     *
+     * @param deviceIdentification  设备标识
+     * @param channelIdentification 通道标识
+     * @param sessionType           会话类型
+     * @return 流 ID
+     */
+    /**
+     * 拉流代理注册失败即置设备离线。
+     *
+     * <p>只在失败这一侧写，成功时不写在线：addStreamProxy 成功只说明 ZLM 接下了这个请求，
+     * 不代表摄像机真的出流了。在线由流真正到达节点的回调来落（见 {@code RtspProxyLivenessListener}），
+     * 那才是设备在干活的证据。
+     *
+     * @param deviceIdentification 设备编号
+     */
+    private void markDeviceOffline(String deviceIdentification) {
+        try {
+            videoDeviceService.updateDeviceLiveness(deviceIdentification, null, Boolean.FALSE,
+                    VideoStatusEventClock.next());
+        } catch (RuntimeException writeFailure) {
+            // 置离线是旁路动作，它失败不能盖掉「拉流失败」这个真正要报给调用方的结果
+            log.warn("[RTSP拉流] 置离线失败（不影响拉流失败本身的上报）: deviceIdentification={}, errorType={}",
+                    deviceIdentification, writeFailure.getClass().getSimpleName());
+        }
+    }
+
+    private String generateStreamId(String deviceIdentification, String channelIdentification,
+                                    String sessionType) {
+        String raw = deviceIdentification + "_" + channelIdentification + "_" + sessionType;
         return "rtsp_" + SecureUtil.md5(raw).substring(0, 16);
     }
 }

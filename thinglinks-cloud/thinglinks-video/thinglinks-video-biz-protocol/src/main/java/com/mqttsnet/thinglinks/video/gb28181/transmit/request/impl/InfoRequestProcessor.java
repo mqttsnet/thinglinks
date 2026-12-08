@@ -1,7 +1,7 @@
 package com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl;
 
 import cn.hutool.core.util.IdUtil;
-import com.mqttsnet.basic.context.ContextConstants;
+import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.thinglinks.video.enumeration.gb28181.SipCommandTypeEnum;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.observer.SIPProcessorObserver;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.ISIPRequestProcessor;
@@ -10,7 +10,6 @@ import com.mqttsnet.thinglinks.video.utils.gb28181.SipUtils;
 import gov.nist.javax.sip.message.SIPRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
 
@@ -50,7 +49,8 @@ public class InfoRequestProcessor extends SIPRequestProcessorParent implements I
 
     @Override
     public void process(RequestEvent evt) {
-        MDC.put(ContextConstants.TRACE_ID_HEADER, IdUtil.fastSimpleUUID());
+        // 走 ContextUtil：同时写入 ThreadLocal 与 MDC，链路 id 才能随出站调用透传
+        ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
         SIPRequest request = (SIPRequest) evt.getRequest();
         handlerTenantId(request);
 

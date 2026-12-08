@@ -10,6 +10,7 @@ import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
 import com.mqttsnet.thinglinks.video.dto.gb28181.sip.SsrcTransaction;
 import com.mqttsnet.thinglinks.video.dto.media.VideoMediaServerResultDTO;
 import com.mqttsnet.thinglinks.video.dto.media.stream.StreamInfo;
+import com.mqttsnet.thinglinks.video.entity.media.VideoMediaServer;
 import com.mqttsnet.thinglinks.video.enumeration.stream.InviteSessionTypeEnum;
 import com.mqttsnet.thinglinks.video.enumeration.stream.SsrcPrefixEnum;
 import com.mqttsnet.thinglinks.video.enumeration.stream.StreamModeEnum;
@@ -21,8 +22,9 @@ import com.mqttsnet.thinglinks.video.gb28181.event.source.PlaybackRequestedEvent
 import com.mqttsnet.thinglinks.video.gb28181.event.source.StreamClosedEventSource;
 import com.mqttsnet.thinglinks.video.gb28181.session.InviteSessionService;
 import com.mqttsnet.thinglinks.video.gb28181.session.RtpPortService;
-import com.mqttsnet.thinglinks.video.gb28181.session.SsrcPoolService;
-import com.mqttsnet.thinglinks.video.gb28181.session.StreamInfoService;
+import com.mqttsnet.thinglinks.video.gb28181.session.SsrcNegotiationService;
+import com.mqttsnet.thinglinks.video.service.stream.SsrcPoolService;
+import com.mqttsnet.thinglinks.video.service.stream.StreamInfoService;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.SIPSender;
 import com.mqttsnet.thinglinks.video.media.common.MediaNodeService;
 import com.mqttsnet.thinglinks.video.media.common.MediaNodeServiceFactory;
@@ -62,12 +64,14 @@ import java.util.concurrent.TimeoutException;
 public class PlaybackService {
 
     private final VideoDeviceService videoDeviceService;
+    private final PlaybackRequestGuard playbackRequestGuard;
     private final VideoMediaServerService videoMediaServerService;
     private final MediaNodeServiceFactory mediaNodeServiceFactory;
     private final SsrcPoolService ssrcPoolService;
     private final RtpPortService rtpPortService;
     private final InviteSessionService inviteSessionService;
     private final StreamInfoService streamInfoService;
+    private final SsrcNegotiationService ssrcNegotiationService;
     private final PlayCommander playCommander;
     private final SIPSender sipSender;
     private final TenantSipConfigProvider tenantSipConfigProvider;
@@ -93,18 +97,8 @@ public class PlaybackService {
      */
     public StreamInfo playback(String deviceIdentification, String channelIdentification,
                                 LocalDateTime startTime, LocalDateTime endTime) {
-        ArgumentAssert.notBlank(deviceIdentification, "设备编号不能为空");
-        ArgumentAssert.notBlank(channelIdentification, "通道编号不能为空");
-        ArgumentAssert.notNull(startTime, "开始时间不能为空");
-        ArgumentAssert.notNull(endTime, "结束时间不能为空");
-
-        VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
-        if (device == null) {
-            throw BizException.wrap("设备不存在: " + deviceIdentification);
-        }
-        if (!Boolean.TRUE.equals(device.getOnlineStatus())) {
-            throw BizException.wrap("设备离线，无法回放: " + deviceIdentification);
-        }
+        VideoDeviceResultVO device = playbackRequestGuard.requireGbStart(
+                deviceIdentification, channelIdentification, startTime, endTime, "回放");
 
         // 拦下"设备编号 == 平台 SIP 服务器编号"的自冲突配置（参见 PlayService.doPlay 同处注释）
         tenantSipConfigProvider.assertPlatformIdNotConflictWithDevice(deviceIdentification);
@@ -114,12 +108,20 @@ public class PlaybackService {
         String ssrc = null;
         String streamId = null;
         int rtpPort = -1;
+        // 只关闭本次调用亲自创建成功的 RTP server，避免误拆同 streamId 的其他会话。
+        boolean rtpServerCreated = false;
+        boolean inviteAccepted = false;
+        boolean sessionCreated = false;
+        String transport = StrUtil.isNotBlank(device.getTransport()) ? device.getTransport() : "UDP";
+        CallIdHeader callId = null;
+        String fromTag = null;
+        String toTag = null;
+        long inviteCseq = 0L;
 
         try {
             ssrc = ssrcPoolService.allocateSsrc(mediaIdentification, SsrcPrefixEnum.PLAYBACK, deviceIdentification, channelIdentification);
             rtpPort = rtpPortService.allocatePort(mediaIdentification, deviceIdentification, channelIdentification);
             streamId = ssrc;
-            String transport = StrUtil.isNotBlank(device.getTransport()) ? device.getTransport() : "UDP";
             StreamModeEnum streamMode = StreamModeEnum.fromValue(
                     StrUtil.isNotBlank(device.getStreamMode()) ? device.getStreamMode() : "UDP"
             ).orElse(StreamModeEnum.UDP);
@@ -135,9 +137,10 @@ public class PlaybackService {
             if (actualPort == -1) {
                 throw BizException.wrap("创建RTP接收服务器失败");
             }
+            rtpServerCreated = true;
 
             TenantSipConfig tenantConfig = tenantSipConfigProvider.resolve();
-            CallIdHeader callId = sipSender.getNewCallIdHeader(tenantConfig.getEffectiveHost(), transport);
+            callId = sipSender.getNewCallIdHeader(tenantConfig.getEffectiveHost(), transport);
             String sdpIp = StrUtil.isNotBlank(mediaServer.getSdpHost()) ? mediaServer.getSdpHost() : mediaServer.getHost();
 
             playbackEventPublisher.publishPlaybackRequestedEvent(PlaybackRequestedEventSource.builder()
@@ -151,13 +154,27 @@ public class PlaybackService {
                     startTime, endTime, PLAYBACK_INVITE_TIMEOUT_MS);
             SipSubscribe.EventResult<?> inviteResult = awaitInviteResponse(inviteFuture,
                     deviceIdentification, channelIdentification);
+            inviteAccepted = true;
 
-            // 提取 Dialog tags + CSeq（BYE/INFO 必须复用）。SIP 响应头按 RFC 强制必选，直接取。
+            // 提取 Dialog tags + CSeq（BYE/INFO 必须复用）；缺头或非法标识不落事务。
             ResponseEvent responseEvent = (ResponseEvent) inviteResult.event;
             SIPResponse response = (SIPResponse) responseEvent.getResponse();
-            String fromTag = response.getFromHeader().getTag();
-            String toTag = response.getToHeader().getTag();
-            long inviteCseq = response.getCSeqHeader().getSeqNumber();
+            if (response.getFromHeader() == null || response.getToHeader() == null
+                    || response.getCSeqHeader() == null) {
+                throw BizException.wrap("回放 INVITE 2xx Dialog响应头不完整");
+            }
+            fromTag = response.getFromHeader().getTag();
+            toTag = response.getToHeader().getTag();
+            inviteCseq = response.getCSeqHeader().getSeqNumber();
+            if (StrUtil.isBlank(fromTag) || StrUtil.isBlank(toTag) || inviteCseq <= 0) {
+                throw BizException.wrap("回放 INVITE 2xx Dialog标识无效");
+            }
+
+            SsrcNegotiationService.InviteAnswer negotiated = ssrcNegotiationService.negotiate(
+                    response, mediaServerEntity, streamId, ssrc,
+                    SsrcNegotiationService.DeviceSdpProfile.from(device));
+            TcpActiveRtpConnector.connectIfRequired(
+                    streamMode, mediaNodeService, mediaServerEntity, streamId, negotiated);
 
             SsrcTransaction transaction = new SsrcTransaction();
             transaction.setDeviceIdentification(deviceIdentification);
@@ -167,13 +184,14 @@ public class PlaybackService {
             transaction.setStream(streamId);
             transaction.setMediaIdentification(mediaIdentification);
             transaction.setSsrc(ssrc);
-            transaction.setRtpPort(actualPort);
+            transaction.setDeviceSsrc(negotiated.deviceSsrc());
+            transaction.setRtpPort(rtpPort);
             transaction.setType(InviteSessionTypeEnum.PLAYBACK);
             transaction.setFromTag(fromTag);
             transaction.setToTag(toTag);
             transaction.setCseq(inviteCseq);
             inviteSessionService.createSession(transaction);
-
+            sessionCreated = true;
             StreamInfo streamInfo = streamInfoService.buildAndCacheStreamInfo(
                     mediaServer, deviceIdentification, channelIdentification, InviteSessionTypeEnum.PLAYBACK.getValue(),
                     DEFAULT_APP, streamId, callId.getCallId());
@@ -184,8 +202,24 @@ public class PlaybackService {
             return streamInfo;
 
         } catch (Exception e) {
-            // 先关闭 RTP 服务器
-            if (StrUtil.isNotBlank(streamId)) {
+            if (inviteAccepted) {
+                if (callId != null && StrUtil.isNotBlank(fromTag)
+                        && StrUtil.isNotBlank(toTag) && inviteCseq > 0) {
+                    try {
+                        playCommander.bye(deviceIdentification, channelIdentification,
+                                device.getHost(), device.getPort(), transport, callId,
+                                fromTag, toTag, inviteCseq + 1L);
+                    } catch (Exception ex) {
+                        log.warn("回放建立失败后发送BYE异常（继续本地回收）: deviceIdentification={}, channelIdentification={}, error={}",
+                                deviceIdentification, channelIdentification, ex.getMessage());
+                    }
+                } else {
+                    log.warn("回放INVITE已被设备接受但Dialog标识不完整，无法发送BYE，仅执行本地回收: deviceIdentification={}, channelIdentification={}",
+                            deviceIdentification, channelIdentification);
+                }
+            }
+            // 只关闭本次调用创建成功的 RTP 服务器。
+            if (rtpServerCreated && StrUtil.isNotBlank(streamId)) {
                 try {
                     MediaNodeService mediaNodeService = mediaNodeServiceFactory.getServiceByType(mediaServer.getType());
                     mediaNodeService.closeRtpServer(convertToEntity(mediaServer), streamId);
@@ -193,11 +227,20 @@ public class PlaybackService {
                     log.error("关闭RTP服务器失败: streamId={}, error={}", streamId, ex.getMessage());
                 }
             }
-            if (StrUtil.isNotBlank(ssrc)) {
+            if (sessionCreated && callId != null) {
+                try {
+                    inviteSessionService.closeSession(
+                            deviceIdentification, callId.getCallId(), "录像回放建立失败");
+                } catch (Exception ex) {
+                    log.warn("关闭失败回放会话异常: deviceIdentification={}, callId={}, error={}",
+                            deviceIdentification, callId.getCallId(), ex.getMessage());
+                }
+            }
+            if (!sessionCreated && StrUtil.isNotBlank(ssrc)) {
                 try { ssrcPoolService.releaseSsrc(mediaIdentification, ssrc); }
                 catch (Exception ex) { log.warn("释放SSRC失败: ssrc={}, error={}", ssrc, ex.getMessage()); }
             }
-            if (rtpPort > 0) {
+            if (!sessionCreated && rtpPort > 0) {
                 try { rtpPortService.releasePort(mediaIdentification, rtpPort); }
                 catch (Exception ex) { log.warn("释放RTP端口失败: port={}, error={}", rtpPort, ex.getMessage()); }
             }
@@ -224,6 +267,43 @@ public class PlaybackService {
             streamInfoService.removeStreamInfo(deviceIdentification, channelIdentification, InviteSessionTypeEnum.PLAYBACK.getValue());
             return;
         }
+
+        cleanupPlayback(deviceIdentification, channelIdentification, pbTransaction);
+    }
+
+    /**
+     * 按快照 Call-ID 精确停止回放。
+     * <p>用于异步通知消费：快照对应会话已消失、类型或通道不匹配时直接忽略，
+     * 不能退回按通道查找，否则可能误停同通道稍后建立的新会话。</p>
+     */
+    public void stopPlayback(String deviceIdentification,
+                             String channelIdentification,
+                             String expectedCallId) {
+        ArgumentAssert.notBlank(deviceIdentification, "设备编号不能为空");
+        ArgumentAssert.notBlank(channelIdentification, "通道编号不能为空");
+        if (StrUtil.isBlank(expectedCallId)) {
+            log.info("忽略缺少Call-ID的精确回放停止: deviceIdentification={}, channelIdentification={}",
+                    deviceIdentification, channelIdentification);
+            return;
+        }
+
+        SsrcTransaction transaction = inviteSessionService
+                .getTransaction(deviceIdentification, expectedCallId)
+                .orElse(null);
+        if (transaction == null
+                || !InviteSessionTypeEnum.PLAYBACK.equals(transaction.getType())
+                || !channelIdentification.equals(transaction.getChannelIdentification())) {
+            log.info("忽略已过期或不匹配的精确回放停止: deviceIdentification={}, channelIdentification={}, callId={}",
+                    deviceIdentification, channelIdentification, expectedCallId);
+            return;
+        }
+
+        cleanupPlayback(deviceIdentification, channelIdentification, transaction);
+    }
+
+    private void cleanupPlayback(String deviceIdentification,
+                                 String channelIdentification,
+                                 SsrcTransaction pbTransaction) {
 
         try {
             VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
@@ -284,6 +364,7 @@ public class PlaybackService {
      * 回放倍速（in-dialog INFO）
      */
     public void speed(String deviceIdentification, String channelIdentification, double speed) {
+        PlaybackRequestGuard.requireSupportedPlaybackSpeed(speed);
         doPlaybackControl(deviceIdentification, channelIdentification, "SPEED", (transaction, ctx) ->
                 playCommander.playbackSpeed(deviceIdentification, channelIdentification,
                         ctx.deviceHost, ctx.devicePort, ctx.transport, ctx.callIdHeader, speed,
@@ -294,6 +375,7 @@ public class PlaybackService {
      * 回放拖拽（in-dialog INFO）
      */
     public void seek(String deviceIdentification, String channelIdentification, long seekTime) {
+        PlaybackRequestGuard.requireSeekOffset(seekTime);
         doPlaybackControl(deviceIdentification, channelIdentification, "SEEK", (transaction, ctx) ->
                 playCommander.playbackSeek(deviceIdentification, channelIdentification,
                         ctx.deviceHost, ctx.devicePort, ctx.transport, ctx.callIdHeader, seekTime,
@@ -301,7 +383,7 @@ public class PlaybackService {
     }
 
     /**
-     * 回放控制通用分发：按 channelId 过滤会话、递增 CSeq、持久化，再调对应 INFO 命令。
+     * 回放控制通用分发：按 channelId 过滤会话，先发送递增 CSeq 的 INFO，成功后再持久化新 CSeq。
      */
     private void doPlaybackControl(String deviceIdentification, String channelIdentification, String controlType, PlaybackAction action) {
         List<SsrcTransaction> transactions = inviteSessionService.getAllTransactions(deviceIdentification);
@@ -312,10 +394,32 @@ public class PlaybackService {
                 .orElseThrow(() -> BizException.wrap("未找到回放会话: deviceIdentification=" + deviceIdentification
                         + ", channelIdentification=" + channelIdentification));
 
+        boolean pause = "PAUSE".equals(controlType);
+        boolean mediaControl = pause || "RESUME".equals(controlType);
         try {
             VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
             if (device == null) {
                 throw BizException.wrap("设备不存在: " + deviceIdentification);
+            }
+            MediaNodeService mediaNodeService = null;
+            VideoMediaServer mediaEntity = null;
+            if (mediaControl) {
+                if (StrUtil.isBlank(pbTransaction.getMediaIdentification()) || StrUtil.isBlank(pbTransaction.getStream())) {
+                    throw BizException.wrap("回放会话缺少媒体接收引用");
+                }
+                VideoMediaServerResultDTO mediaServer = videoMediaServerService
+                        .getVideoMediaServerResultDTO(pbTransaction.getMediaIdentification());
+                if (mediaServer == null) {
+                    throw BizException.wrap("回放媒体节点不存在: " + pbTransaction.getMediaIdentification());
+                }
+                mediaNodeService = mediaNodeServiceFactory.getServiceByType(mediaServer.getType());
+                mediaEntity = convertToEntity(mediaServer);
+                boolean mediaReady = pause
+                        ? mediaNodeService.pauseRtpCheck(mediaEntity, pbTransaction.getStream())
+                        : mediaNodeService.resumeRtpCheck(mediaEntity, pbTransaction.getStream());
+                if (!mediaReady) {
+                    throw BizException.wrap("回放媒体接收器不可用: " + pbTransaction.getStream());
+                }
             }
             PlaybackContext ctx = new PlaybackContext();
             ctx.deviceHost = device.getHost();
@@ -324,11 +428,42 @@ public class PlaybackService {
             ctx.callIdHeader = buildCallIdHeader(pbTransaction.getCallId());
             ctx.nextCseq = pbTransaction.getCseq() + 1L;
 
-            action.execute(pbTransaction, ctx);
+            try {
+                action.execute(pbTransaction, ctx);
+            } catch (Exception controlFailure) {
+                if (mediaControl) {
+                    pbTransaction.setCseq(ctx.nextCseq);
+                    try {
+                        boolean compensated = pause
+                                ? mediaNodeService.resumeRtpCheck(mediaEntity, pbTransaction.getStream())
+                                : mediaNodeService.pauseRtpCheck(mediaEntity, pbTransaction.getStream());
+                        if (!compensated) {
+                            throw new IllegalStateException("回放媒体检查补偿返回失败");
+                        }
+                        inviteSessionService.updateSession(pbTransaction);
+                    } catch (Exception compensationFailure) {
+                        controlFailure.addSuppressed(compensationFailure);
+                        cleanupFailedPlaybackControl(deviceIdentification, channelIdentification,
+                                pbTransaction, mediaEntity, mediaNodeService, controlFailure);
+                    }
+                }
+                if (controlFailure instanceof RuntimeException runtimeFailure) {
+                    throw runtimeFailure;
+                }
+                throw BizException.wrap("回放控制(" + controlType + ")失败: " + controlFailure.getMessage());
+            }
 
             // CSeq 自增并持久化，下次控制/BYE 正确递增
             pbTransaction.setCseq(ctx.nextCseq);
-            inviteSessionService.createSession(pbTransaction);
+            try {
+                inviteSessionService.updateSession(pbTransaction);
+            } catch (RuntimeException persistenceFailure) {
+                if (mediaControl) {
+                    cleanupFailedPlaybackControl(deviceIdentification, channelIdentification,
+                            pbTransaction, mediaEntity, mediaNodeService, persistenceFailure);
+                }
+                throw persistenceFailure;
+            }
 
             playbackEventPublisher.publishPlaybackControlEvent(PlaybackControlEventSource.builder()
                     .deviceIdentification(deviceIdentification).channelIdentification(channelIdentification)
@@ -337,6 +472,37 @@ public class PlaybackService {
             throw e;
         } catch (Exception e) {
             throw BizException.wrap("回放控制(" + controlType + ")失败: " + e.getMessage());
+        }
+    }
+
+    /** Cleanup after an INFO was attempted but its CSeq could not be persisted or media compensation failed. */
+    private void cleanupFailedPlaybackControl(String deviceIdentification, String channelIdentification,
+                                              SsrcTransaction transaction, VideoMediaServer mediaServer,
+                                              MediaNodeService mediaNodeService, Exception originalFailure) {
+        try {
+            VideoDeviceResultVO device = videoDeviceService.getByDeviceIdentification(deviceIdentification);
+            if (device != null) {
+                playCommander.bye(deviceIdentification, channelIdentification, device.getHost(), device.getPort(),
+                        StrUtil.isNotBlank(device.getTransport()) ? device.getTransport() : "UDP",
+                        buildCallIdHeader(transaction.getCallId()), transaction.getFromTag(), transaction.getToTag(),
+                        transaction.getCseq() + 1L);
+            }
+        } catch (Exception cleanupFailure) {
+            originalFailure.addSuppressed(cleanupFailure);
+        }
+        try {
+            if (mediaNodeService != null && mediaServer != null) {
+                mediaNodeService.closeRtpServer(mediaServer, transaction.getStream());
+            }
+        } catch (Exception cleanupFailure) {
+            originalFailure.addSuppressed(cleanupFailure);
+        }
+        try {
+            inviteSessionService.closeSession(deviceIdentification, transaction.getCallId(), "回放控制失败，清理会话");
+            streamInfoService.removeStreamInfo(deviceIdentification, channelIdentification,
+                    InviteSessionTypeEnum.PLAYBACK.getValue());
+        } catch (Exception cleanupFailure) {
+            originalFailure.addSuppressed(cleanupFailure);
         }
     }
 
@@ -376,8 +542,15 @@ public class PlaybackService {
         if (result.type == SipSubscribe.EventResultType.timeout) {
             throw BizException.wrap("设备未应答回放 INVITE（SIP 层超时）");
         }
+        if (result.type != SipSubscribe.EventResultType.response) {
+            throw BizException.wrap("回放 INVITE 返回非响应事件: type=" + result.type);
+        }
         int statusCode = result.statusCode;
         if (statusCode >= 200 && statusCode < 300) {
+            if (!(result.event instanceof ResponseEvent responseEvent)
+                    || !(responseEvent.getResponse() instanceof SIPResponse)) {
+                throw BizException.wrap("回放 INVITE 2xx 缺少有效 ResponseEvent");
+            }
             log.info("[回放INVITE响应] 设备: {}, 通道: {}, 状态码: {} (成功)",
                     deviceIdentification, channelIdentification, statusCode);
             return result;
@@ -387,20 +560,7 @@ public class PlaybackService {
     }
 
     private VideoMediaServerResultDTO getMediaServer(String mediaIdentification) {
-        VideoMediaServerResultDTO mediaServer;
-        if (StrUtil.isNotBlank(mediaIdentification)) {
-            mediaServer = videoMediaServerService.getVideoMediaServerResultDTO(mediaIdentification);
-        } else {
-            var servers = videoMediaServerService.getVideoMediaServerResultDTOList(null);
-            mediaServer = servers.stream()
-                    .filter(s -> Boolean.TRUE.equals(s.getOnlineStatus()))
-                    .findFirst().orElse(null);
-        }
-        if (mediaServer == null) { throw BizException.wrap("无可用的流媒体服务器"); }
-        if (!Boolean.TRUE.equals(mediaServer.getOnlineStatus())) {
-            throw BizException.wrap("流媒体服务器离线: " + mediaServer.getMediaIdentification());
-        }
-        return mediaServer;
+        return videoMediaServerService.resolveForStreaming(mediaIdentification);
     }
 
     private com.mqttsnet.thinglinks.video.entity.media.VideoMediaServer convertToEntity(VideoMediaServerResultDTO dto) {

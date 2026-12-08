@@ -1,7 +1,7 @@
 package com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl;
 
 import cn.hutool.core.util.IdUtil;
-import com.mqttsnet.basic.context.ContextConstants;
+import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.thinglinks.video.cache.VideoCacheDataHelper;
 import com.mqttsnet.thinglinks.video.vo.result.device.VideoDeviceResultVO;
@@ -11,12 +11,12 @@ import com.mqttsnet.thinglinks.video.gb28181.transmit.request.ISIPRequestProcess
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.SIPRequestProcessorParent;
 import com.mqttsnet.thinglinks.video.gb28181.transmit.request.impl.message.IMessageHandler;
 import com.mqttsnet.thinglinks.video.utils.gb28181.SipUtils;
+import com.mqttsnet.thinglinks.common.utils.SensitiveLogSanitizer;
 import gov.nist.javax.sip.message.SIPRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dom4j.DocumentException;
 import org.dom4j.Element;
-import org.slf4j.MDC;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
 
@@ -70,7 +70,8 @@ public class NotifyRequestProcessor extends SIPRequestProcessorParent implements
 
     @Override
     public void process(RequestEvent evt) {
-        MDC.put(ContextConstants.TRACE_ID_HEADER, IdUtil.fastSimpleUUID());
+        // 走 ContextUtil：同时写入 ThreadLocal 与 MDC，链路 id 才能随出站调用透传
+        ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
         SIPRequest request = (SIPRequest) evt.getRequest();
         handlerTenantId(request);
 
@@ -91,15 +92,21 @@ public class NotifyRequestProcessor extends SIPRequestProcessorParent implements
             // 解析 XML
             Element rootElement;
             try {
-                rootElement = getRootElement(evt);
+                rootElement = getRootElement(evt, deviceInfo.getProtocolConfig());
                 if (rootElement == null) {
                     log.error("[NOTIFY] 未获取到消息体: {}", evt.getRequest());
                     responseAck(request, Response.BAD_REQUEST, "NOTIFY content is null");
                     return;
                 }
+            } catch (IllegalArgumentException invalidCharset) {
+                log.warn("[NOTIFY] 设备字符集配置无效: {}",
+                        SensitiveLogSanitizer.sanitize(invalidCharset.getMessage()));
+                responseAck(request, Response.BAD_REQUEST, "Unsupported GB28181 charset");
+                return;
             } catch (DocumentException e) {
-                log.warn("[NOTIFY] 解析XML异常", e);
-                responseAck(request, Response.BAD_REQUEST, e.getMessage());
+                log.warn("[NOTIFY] 解析XML异常: {}",
+                        SensitiveLogSanitizer.sanitize(e.getMessage()));
+                responseAck(request, Response.BAD_REQUEST, "Malformed XML message");
                 return;
             }
 

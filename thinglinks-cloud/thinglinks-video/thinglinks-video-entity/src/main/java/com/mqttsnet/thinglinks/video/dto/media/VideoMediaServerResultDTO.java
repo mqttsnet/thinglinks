@@ -213,6 +213,15 @@ public class VideoMediaServerResultDTO extends Entity<Long> implements Serializa
      */
     @Schema(description = "在线状态")
     private Boolean onlineStatus;
+
+    /**
+     * 是否默认节点(1=是, 每租户仅一条)
+     *
+     * <p>设备注册时从默认节点里挑一台心跳最近的绑定，不再一律写占位值 auto。
+     * 与 {@code video_sip_config.is_default} 同一套语义。
+     */
+    @Schema(description = "是否默认节点(1=是)")
+    private Integer isDefault;
     /**
      * 扩展参数
      */
@@ -263,5 +272,47 @@ public class VideoMediaServerResultDTO extends Entity<Long> implements Serializa
      */
     @Schema(description = "出网速率bytes/s(心跳上报)")
     private Long networkOutSpeed;
+
+    /** {@code hookAliveInterval} 缺省值（秒），与 ZLM 默认下发的心跳间隔一致。 */
+    private static final int DEFAULT_HOOK_ALIVE_INTERVAL_SECONDS = 10;
+    private static final int MIN_ALIVE_GRACE_SECONDS = 30;
+    private static final int MAX_ALIVE_GRACE_SECONDS = 120;
+
+    /**
+     * 认定节点真的没了之前，要等多久没有存活证据（秒）。
+     *
+     * <p>取 hook 间隔的 3 倍：掉一两个 hook 不能算节点死了。夹在 [30, 120] 之间，
+     * 防止 {@code hookAliveInterval} 配得过小（窗口短到失去意义）或过大（节点死了还挂很久）。
+     */
+    public int aliveGraceSeconds() {
+        int interval = (hookAliveInterval == null || hookAliveInterval <= 0)
+                ? DEFAULT_HOOK_ALIVE_INTERVAL_SECONDS
+                : hookAliveInterval;
+        long grace = interval * 3L;
+        return (int) Math.min(MAX_ALIVE_GRACE_SECONDS, Math.max(MIN_ALIVE_GRACE_SECONDS, grace));
+    }
+
+    /**
+     * 节点是否真的不可用。
+     *
+     * <p>不要直接用 {@code onlineStatus} 判——它是异步刷新的快照，抖一下不代表节点没了：
+     * 平台反向探测（平台 → ZLM）和 hook（ZLM → 平台）是两条独立链路，任何一条不通都会
+     * 让状态短暂翻成离线，而节点其实好好的。多实例共用一张表时抖得更凶：谁网络不通谁就
+     * 把别人正在用的节点写离线。
+     *
+     * <p>所以判据是「状态非在线，<b>且</b>宽限窗口内没有任何存活证据」。
+     * {@code lastAliveTime} 由 hook 到达和探测成功共同刷新，两路都停了才算真离线。
+     *
+     * <p>这里用本地时钟比较，是给调用方做取舍用的近似判断；库里那条「不许写离线」的
+     * 硬约束走的是数据库时钟，见 {@code VideoMediaServerServiceImpl#serverOffline}。
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isOffline() {
+        if (Boolean.TRUE.equals(onlineStatus)) {
+            return false;
+        }
+        return lastAliveTime == null
+                || lastAliveTime.isBefore(LocalDateTime.now().minusSeconds(aliveGraceSeconds()));
+    }
 
 }

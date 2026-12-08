@@ -1,7 +1,9 @@
 package com.mqttsnet.thinglinks.video.vo.save.stream;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mqttsnet.thinglinks.common.constant.BizConstant;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -49,4 +51,11 @@ public class RecordQuerySaveVO implements Serializable {
 
     @Schema(description = "录像类型（time/alarm/manual/all，默认all）", example = BizConstant.ALL)
     private String type;
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    @AssertTrue(message = "结束时间必须晚于开始时间")
+    public boolean isTimeRangeValid() {
+        return startTime == null || endTime == null || startTime.isBefore(endTime);
+    }
 }

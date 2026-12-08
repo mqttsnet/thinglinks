@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  * 设备接入协议工厂。
  *
  * <p>根据设备的 accessProtocol 字段自动选择对应的协议实现，
- * 实现 GB28181 / ISUP / JT1078 协议的完全隔离。
+ * 实现 GB28181 / JT1078 / ONVIF 协议的完全隔离。
  *
  * <p>Spring 容器启动时自动发现所有 {@link DeviceAccessProtocol} 实现并注册到本工厂。
  * 业务层通过本工厂获取协议实现，无需关心具体类型。
@@ -25,8 +25,8 @@ import java.util.stream.Collectors;
  * // 根据枚举获取
  * DeviceAccessProtocol protocol = factory.getProtocol(AccessProtocolEnum.GB28181);
  *
- * // 根据字符串获取（容错，未知值默认 GB28181）
- * DeviceAccessProtocol protocol = factory.getProtocol("ISUP");
+ * // 根据字符串严格获取
+ * DeviceAccessProtocol protocol = factory.getProtocol("GB28181");
  * }</pre>
  *
  * @author mqttsnet
@@ -65,6 +65,9 @@ public class DeviceAccessProtocolFactory {
      * @throws BizException 当协议类型未注册时抛出
      */
     public DeviceAccessProtocol getProtocol(AccessProtocolEnum protocolType) {
+        if (protocolType == null) {
+            throw BizException.wrap("设备接入协议不能为空");
+        }
         var protocol = protocolMap.get(protocolType);
         if (protocol == null) {
             throw BizException.wrap("不支持的设备接入协议: " + protocolType.getValue());
@@ -73,27 +76,32 @@ public class DeviceAccessProtocolFactory {
     }
 
     /**
-     * 根据协议类型字符串获取对应的协议实现。
-     * 未匹配到时默认返回 {@link AccessProtocolEnum#GB28181} 对应的实现。
+     * 根据协议类型字符串严格获取对应的协议实现。
      *
-     * @param protocolValue 协议标识字符串（如 "GB28181"、"ISUP"、"JT1078"）
+     * @param protocolValue 协议标识字符串（如 "GB28181"、"JT1078"、"ONVIF"）
      * @return 对应的协议实现
-     * @throws BizException 当默认协议也未注册时抛出
+     * @throws BizException 当协议为空、未知或未注册时抛出
      */
     public DeviceAccessProtocol getProtocol(String protocolValue) {
-        var protocolEnum = AccessProtocolEnum.fromValue(protocolValue)
-                .orElse(AccessProtocolEnum.GB28181);
+        if (protocolValue == null || protocolValue.isBlank()) {
+            throw BizException.wrap("设备接入协议不能为空");
+        }
+        var protocolEnum = AccessProtocolEnum.fromValue(protocolValue.trim())
+                .orElseThrow(() -> BizException.wrap("不支持的设备接入协议: " + protocolValue));
         return getProtocol(protocolEnum);
     }
 
     /**
-     * 根据协议类型字符串获取对应的协议实现，未匹配时默认返回 GB28181。
-     * 语义等同于 {@link #getProtocol(String)}，提供更明确的方法名。
+     * 根据协议类型字符串获取对应的协议实现。仅缺失值兼容历史数据并回退到 GB28181，
+     * 非空未知值以及已知但未注册的协议均失败。
      *
      * @param protocolValue 协议标识字符串
      * @return 对应的协议实现
      */
     public DeviceAccessProtocol getProtocolOrDefault(String protocolValue) {
+        if (protocolValue == null || protocolValue.isBlank()) {
+            return getProtocol(AccessProtocolEnum.GB28181);
+        }
         return getProtocol(protocolValue);
     }
 }

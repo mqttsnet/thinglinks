@@ -1,14 +1,20 @@
 package com.mqttsnet.thinglinks.video.gb28181.protocol;
 
+import com.mqttsnet.thinglinks.video.enumeration.device.DeviceControlTypeEnum;
 import com.mqttsnet.thinglinks.video.enumeration.gb28181.GbProtocolVersionEnum;
+import com.mqttsnet.thinglinks.video.dto.gb28181.record.RecordInfo;
+
+import java.math.BigDecimal;
+import java.nio.charset.Charset;
+import java.nio.charset.CharsetEncoder;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Description:
  * GB/T 28181 协议版本适配器接口。
  * 处理不同协议版本（2016/2022）之间的 SIP 消息构建和解析差异，
  * 业务层通过此接口统一操作，无需关心具体版本。
- * <p>
- * 使用 sealed 接口限定实现类，确保类型安全。
  * <p>
  * GB2022 相对 GB2016 的主要扩展：
  * <ul>
@@ -28,8 +34,7 @@ import com.mqttsnet.thinglinks.video.enumeration.gb28181.GbProtocolVersionEnum;
  * @see GbProtocolVersionEnum
  * @since 2026-03-30
  */
-public sealed interface GbProtocolAdapter
-        permits Gb2016ProtocolAdapter, Gb2022ProtocolAdapter {
+public interface GbProtocolAdapter {
 
     /**
      * 获取当前适配器对应的协议版本
@@ -43,7 +48,18 @@ public sealed interface GbProtocolAdapter
      *
      * @return 字符集名称（GB2312 或 UTF-8）
      */
-    String getEncoding();
+    default String getEncoding() {
+        return "GB2312";
+    }
+
+    /**
+     * 构建与当前适配器编码一致的 XML 声明。
+     *
+     * @return XML 声明行
+     */
+    default String xmlDeclaration() {
+        return "<?xml version=\"1.0\" encoding=\"" + getEncoding() + "\"?>";
+    }
 
     // ======================== 查询类 XML 构建 ========================
 
@@ -54,7 +70,105 @@ public sealed interface GbProtocolAdapter
      * @param deviceIdentification 目标设备国标编号
      * @return 目录查询 XML 字符串
      */
-    String buildCatalogQueryXml(String sn, String deviceIdentification);
+    default String buildCatalogQueryXml(String sn, String deviceIdentification) {
+        return """
+                %s
+                <Query>
+                    <CmdType>Catalog</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification);
+    }
+
+    /**
+     * 构建我方作为下级平台时返回给上级的目录应答。
+     *
+     * <p>{@code sumNum} 是本次查询的完整结果数，{@code items} 只包含当前分包。所有文本节点
+     * 在适配器内统一转义，调用方不得自行拼接 XML；XML 声明和最终消息字节编码都应使用同一个
+     * {@link #getEncoding()}。</p>
+     */
+    default String buildCatalogResponseXml(String sn,
+                                           String deviceIdentification,
+                                           int sumNum,
+                                           List<CatalogItem> items) {
+        List<CatalogItem> safeItems = items == null
+                ? List.of()
+                : items.stream().filter(java.util.Objects::nonNull).toList();
+        if (sumNum < 0 || sumNum < safeItems.size()) {
+            throw new IllegalArgumentException("Catalog SumNum cannot be smaller than the current packet");
+        }
+
+        StringBuilder xml = new StringBuilder(512 + safeItems.size() * 512);
+        xml.append(xmlDeclaration()).append("\r\n")
+                .append("<Response>\r\n")
+                .append("<CmdType>Catalog</CmdType>\r\n");
+        appendXmlElement(xml, "SN", sn);
+        appendXmlElement(xml, "DeviceID", deviceIdentification);
+        appendXmlElement(xml, "SumNum", sumNum);
+        xml.append("<DeviceList Num=\"").append(safeItems.size()).append("\">\r\n");
+        for (CatalogItem item : safeItems) {
+            xml.append("<Item>\r\n");
+            appendXmlElement(xml, "DeviceID", item.deviceId());
+            appendXmlElement(xml, "Name", item.name());
+            appendOptionalXmlElement(xml, "Manufacturer", item.manufacturer());
+            appendOptionalXmlElement(xml, "Model", item.model());
+            appendOptionalXmlElement(xml, "CivilCode", item.civilCode());
+            appendOptionalXmlElement(xml, "Address", item.address());
+            appendXmlElement(xml, "Parental", item.parental() == null ? 0 : item.parental());
+            appendOptionalXmlElement(xml, "ParentID", item.parentId());
+            appendXmlElement(xml, "SafetyWay", 0);
+            appendXmlElement(xml, "RegisterWay", item.registerWay() == null ? 1 : item.registerWay());
+            appendXmlElement(xml, "Secrecy", item.secrecy() == null ? 0 : item.secrecy());
+            appendOptionalXmlElement(xml, "Status", item.status());
+            appendOptionalXmlElement(xml, "Longitude", item.longitude());
+            appendOptionalXmlElement(xml, "Latitude", item.latitude());
+            xml.append("</Item>\r\n");
+        }
+        return xml.append("</DeviceList>\r\n")
+                .append("</Response>\r\n")
+                .toString();
+    }
+
+    private void appendXmlElement(StringBuilder xml, String name, Object value) {
+        xml.append('<').append(name).append('>')
+                .append(escapeXmlText(value == null ? "" : String.valueOf(value)))
+                .append("</").append(name).append(">\r\n");
+    }
+
+    private void appendOptionalXmlElement(StringBuilder xml, String name, Object value) {
+        if (value != null && !String.valueOf(value).isBlank()) {
+            appendXmlElement(xml, name, value);
+        }
+    }
+
+    private void appendStrictXmlElement(StringBuilder xml, String name, Object value) {
+        xml.append('<').append(name).append('>')
+                .append(strictEscapeXmlText(value == null ? "" : String.valueOf(value)))
+                .append("</").append(name).append(">\r\n");
+    }
+
+    private void appendOptionalStrictXmlElement(StringBuilder xml, String name, Object value) {
+        if (value != null && !String.valueOf(value).isBlank()) {
+            appendStrictXmlElement(xml, name, value);
+        }
+    }
+
+    /** One channel item in a Catalog response packet. */
+    record CatalogItem(String deviceId,
+                       String name,
+                       String manufacturer,
+                       String model,
+                       String civilCode,
+                       String address,
+                       String parentId,
+                       Integer parental,
+                       Integer registerWay,
+                       Integer secrecy,
+                       String status,
+                       BigDecimal longitude,
+                       BigDecimal latitude) {
+    }
 
     /**
      * 构建业务分组目录查询 XML（GB2022 新增）。
@@ -76,7 +190,16 @@ public sealed interface GbProtocolAdapter
      * @param deviceIdentification 目标设备国标编号
      * @return 设备信息查询 XML 字符串
      */
-    String buildDeviceInfoQueryXml(String sn, String deviceIdentification);
+    default String buildDeviceInfoQueryXml(String sn, String deviceIdentification) {
+        return """
+                %s
+                <Query>
+                    <CmdType>DeviceInfo</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification);
+    }
 
     /**
      * 构建设备状态查询 XML
@@ -85,7 +208,16 @@ public sealed interface GbProtocolAdapter
      * @param deviceIdentification 目标设备国标编号
      * @return 设备状态查询 XML 字符串
      */
-    String buildDeviceStatusQueryXml(String sn, String deviceIdentification);
+    default String buildDeviceStatusQueryXml(String sn, String deviceIdentification) {
+        return """
+                %s
+                <Query>
+                    <CmdType>DeviceStatus</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification);
+    }
 
     /**
      * 构建录像查询 XML
@@ -97,8 +229,34 @@ public sealed interface GbProtocolAdapter
      * @param endTime   结束时间（ISO 8601 格式，如 2026-03-30T23:59:59）
      * @return 录像查询 XML 字符串
      */
-    String buildRecordInfoQueryXml(String sn, String deviceIdentification, String channelIdentification,
-                                   String startTime, String endTime);
+    default String buildRecordInfoQueryXml(String sn, String deviceIdentification, String channelIdentification,
+                                           String startTime, String endTime) {
+        return buildRecordInfoQueryXml(sn, deviceIdentification, channelIdentification,
+                startTime, endTime, 0, "all");
+    }
+
+    /** Explicit-SN cascade query; 2016 uses its standard {@code Type=all} fallback. */
+    default String buildRecordInfoQueryXml(String sn, String deviceIdentification,
+                                           String channelIdentification,
+                                           String startTime, String endTime,
+                                           int secrecy, String recordType) {
+        validateRecordSecrecy(secrecy);
+        normalizeRecordType(recordType);
+        return """
+                %s
+                <Query>
+                    <CmdType>RecordInfo</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                    <StartTime>%s</StartTime>
+                    <EndTime>%s</EndTime>
+                    <Secrecy>%d</Secrecy>
+                    <Type>all</Type>
+                </Query>
+                """.formatted(xmlDeclaration(), escapeXmlText(sn),
+                escapeXmlText(channelIdentification), escapeXmlText(startTime),
+                escapeXmlText(endTime), secrecy);
+    }
 
     /**
      * 构建按类型过滤的录像查询 XML（GB2022 增强）。
@@ -114,7 +272,46 @@ public sealed interface GbProtocolAdapter
      */
     default String buildRecordInfoQueryXml(String sn, String deviceIdentification, String channelIdentification,
                                            String startTime, String endTime, String recordType) {
-        return buildRecordInfoQueryXml(sn, deviceIdentification, channelIdentification, startTime, endTime);
+        return buildRecordInfoQueryXml(sn, deviceIdentification, channelIdentification,
+                startTime, endTime, 0, recordType);
+    }
+
+    /** Builds one durable RecordInfo outbox packet for the superior platform. */
+    default String buildRecordInfoResponseXml(RecordInfo response) {
+        if (response == null || response.getSumNum() == null || response.getSumNum() < 0) {
+            throw new IllegalArgumentException("RecordInfo response/SumNum is invalid");
+        }
+        requireXmlText(response.getSn(), "RecordInfo SN");
+        requireXmlText(response.getDeviceIdentification(), "RecordInfo DeviceID");
+        List<RecordInfo.RecordItem> items = response.getRecordList() == null
+                ? List.of() : response.getRecordList().stream()
+                .filter(java.util.Objects::nonNull).toList();
+        if (response.getSumNum() < items.size()) {
+            throw new IllegalArgumentException("RecordInfo SumNum is smaller than packet Num");
+        }
+        StringBuilder xml = new StringBuilder(512 + items.size() * 512);
+        xml.append(xmlDeclaration()).append("\r\n<Response>\r\n")
+                .append("<CmdType>RecordInfo</CmdType>\r\n");
+        appendStrictXmlElement(xml, "SN", response.getSn());
+        appendStrictXmlElement(xml, "DeviceID", response.getDeviceIdentification());
+        appendStrictXmlElement(xml, "SumNum", response.getSumNum());
+        xml.append("<RecordList Num=\"").append(items.size()).append("\">\r\n");
+        for (RecordInfo.RecordItem item : items) {
+            requireXmlText(item.getDeviceIdentification(), "RecordInfo item DeviceID");
+            xml.append("<Item>\r\n");
+            appendStrictXmlElement(xml, "DeviceID", item.getDeviceIdentification());
+            appendStrictXmlElement(xml, "Name", item.getName());
+            appendStrictXmlElement(xml, "FilePath", item.getFilePath());
+            appendStrictXmlElement(xml, "Address", item.getAddress());
+            appendStrictXmlElement(xml, "StartTime", item.getStartTime());
+            appendStrictXmlElement(xml, "EndTime", item.getEndTime());
+            appendStrictXmlElement(xml, "Secrecy", item.getSecrecy() == null ? 0 : item.getSecrecy());
+            appendStrictXmlElement(xml, "Type", item.getType());
+            appendOptionalStrictXmlElement(xml, "RecorderID", item.getRecorderId());
+            if (item.getFileSize() != null) appendStrictXmlElement(xml, "FileSize", item.getFileSize());
+            xml.append("</Item>\r\n");
+        }
+        return xml.append("</RecordList>\r\n</Response>\r\n").toString();
     }
 
     /**
@@ -125,7 +322,17 @@ public sealed interface GbProtocolAdapter
      * @param configType 配置类型（BasicParam/VideoParamOpt/SVACEncodeConfig/SVACDecodeConfig）
      * @return 配置下载查询 XML 字符串
      */
-    String buildConfigDownloadXml(String sn, String deviceIdentification, String configType);
+    default String buildConfigDownloadXml(String sn, String deviceIdentification, String configType) {
+        return """
+                %s
+                <Query>
+                    <CmdType>ConfigDownload</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                    <ConfigType>%s</ConfigType>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification, configType);
+    }
 
     // ======================== 控制类 XML 构建 ========================
 
@@ -137,7 +344,10 @@ public sealed interface GbProtocolAdapter
      * @param guardCmd 布防命令（SetGuard 或 ResetGuard）
      * @return 布防控制 XML 字符串
      */
-    String buildGuardControlXml(String sn, String deviceIdentification, String guardCmd);
+    default String buildGuardControlXml(String sn, String deviceIdentification, String guardCmd) {
+        return buildDeviceControlXml(
+                sn, deviceIdentification, DeviceControlTypeEnum.GUARD, guardCmd);
+    }
 
     /**
      * 构建设备远程重启控制 XML
@@ -146,7 +356,28 @@ public sealed interface GbProtocolAdapter
      * @param deviceIdentification 目标设备国标编号
      * @return 重启控制 XML 字符串
      */
-    String buildTeleBootXml(String sn, String deviceIdentification);
+    default String buildTeleBootXml(String sn, String deviceIdentification) {
+        return buildDeviceControlXml(
+                sn, deviceIdentification, DeviceControlTypeEnum.TELE_BOOT, "Boot");
+    }
+
+    /**
+     * 构建强制关键帧控制 XML。
+     *
+     * <p>取值固定是 {@code Send}：GB/T 28181 要求
+     * {@code <IFameCmd>Send</IFameCmd>}，而不是自闭合的 {@code <IFameCmd/>}。
+     * 这条命令必须用专用构造：若走 controlValue 为 null 的通用分支，
+     * 发出去就是空标签——部分设备把它当非法字段忽略后回非 OK，
+     * 平台再把非 OK 判成控制失败，表现是「强制关键帧总是失败」。</p>
+     *
+     * @param sn                   命令序列号
+     * @param deviceIdentification 目标设备国标编号
+     * @return 强制关键帧控制 XML 字符串
+     */
+    default String buildIFrameXml(String sn, String deviceIdentification) {
+        return buildDeviceControlXml(
+                sn, deviceIdentification, DeviceControlTypeEnum.I_FRAME, "Send");
+    }
 
     /**
      * 构建录像控制 XML（GB2022 新增）。
@@ -158,15 +389,100 @@ public sealed interface GbProtocolAdapter
      * @return 录像控制 XML 字符串
      */
     default String buildRecordControlXml(String sn, String deviceIdentification, String recordCmd) {
+        return buildDeviceControlXml(
+                sn, deviceIdentification, DeviceControlTypeEnum.RECORD, recordCmd);
+    }
+
+    /**
+     * 构建已知枚举类型的通用设备控制 XML。
+     *
+     * <p>标签只能来自 {@link DeviceControlTypeEnum}，避免调用方把任意字符串拼成 XML 标签；
+     * SN、设备编号和控制值统一做 XML 文本转义。协议版本的 XML 声明与实际消息字符集仍由
+     * 当前 adapter 的 {@link #xmlDeclaration()} / {@link #getEncoding()} 决定。</p>
+     *
+     * @param sn 命令序列号
+     * @param deviceIdentification 目标设备或通道国标编号
+     * @param controlType 已知设备控制类型
+     * @param controlValue 控制值；为空时保留历史自闭合标签行为
+     * @return 设备控制 XML
+     */
+    default String buildDeviceControlXml(String sn, String deviceIdentification,
+                                         DeviceControlTypeEnum controlType, String controlValue) {
+        if (controlType == null) {
+            throw new IllegalArgumentException("设备控制类型不能为空");
+        }
+        String tagName = controlType.getValue();
+        String controlElement = controlValue == null || controlValue.isBlank()
+                ? "<" + tagName + "/>"
+                : "<" + tagName + ">" + escapeXmlText(controlValue) + "</" + tagName + ">";
         return """
-                <?xml version="1.0" encoding="%s"?>
+                %s
                 <Control>
                     <CmdType>DeviceControl</CmdType>
                     <SN>%s</SN>
                     <DeviceID>%s</DeviceID>
-                    <RecordCmd>%s</RecordCmd>
+                    %s
                 </Control>
-                """.formatted(getEncoding(), sn, deviceIdentification, recordCmd);
+                """.formatted(
+                xmlDeclaration(), escapeXmlText(sn), escapeXmlText(deviceIdentification), controlElement);
+    }
+
+    /** XML 1.0 text-node escaping; element names never pass through this method. */
+    default String escapeXmlText(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
+    }
+
+    private String strictEscapeXmlText(String value) {
+        StringBuilder safe = new StringBuilder(value.length());
+        CharsetEncoder encoder = Charset.forName(getEncoding()).newEncoder();
+        value.codePoints().forEach(codePoint -> {
+            String character = new String(Character.toChars(codePoint));
+            if (!isXml10Character(codePoint) || !encoder.canEncode(character)) {
+                throw new IllegalArgumentException(
+                        "RecordInfo text contains an invalid or unencodable character");
+            }
+            safe.append(character);
+        });
+        return safe.toString().replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
+    }
+
+    private static boolean isXml10Character(int codePoint) {
+        return codePoint == 0x9 || codePoint == 0xA || codePoint == 0xD
+                || codePoint >= 0x20 && codePoint <= 0xD7FF
+                || codePoint >= 0xE000 && codePoint <= 0xFFFD
+                || codePoint >= 0x10000 && codePoint <= 0x10FFFF;
+    }
+
+    static void validateRecordSecrecy(int secrecy) {
+        if (secrecy != 0 && secrecy != 1) {
+            throw new IllegalArgumentException("RecordInfo Secrecy must be 0 or 1");
+        }
+    }
+
+    static String normalizeRecordType(String recordType) {
+        String normalized = recordType == null || recordType.isBlank()
+                ? "all" : recordType.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!Set.of("all", "time", "alarm", "manual").contains(normalized)) {
+            throw new IllegalArgumentException("unsupported RecordInfo Type");
+        }
+        return normalized;
+    }
+
+    private static void requireXmlText(String value, String name) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(name + " is blank");
+        }
     }
 
     // ======================== 订阅类 XML 构建 ========================
@@ -178,7 +494,18 @@ public sealed interface GbProtocolAdapter
      * @param deviceIdentification 目标设备国标编号
      * @return 告警订阅 XML 字符串
      */
-    String buildAlarmSubscribeXml(String sn, String deviceIdentification);
+    default String buildAlarmSubscribeXml(String sn, String deviceIdentification) {
+        return """
+                %s
+                <Query>
+                    <CmdType>Alarm</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                    <StartAlarmPriority>0</StartAlarmPriority>
+                    <EndAlarmPriority>0</EndAlarmPriority>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification);
+    }
 
     /**
      * 构建目录订阅 XML
@@ -187,7 +514,16 @@ public sealed interface GbProtocolAdapter
      * @param deviceIdentification 目标设备国标编号
      * @return 目录订阅 XML 字符串
      */
-    String buildCatalogSubscribeXml(String sn, String deviceIdentification);
+    default String buildCatalogSubscribeXml(String sn, String deviceIdentification) {
+        return """
+                %s
+                <Query>
+                    <CmdType>Catalog</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification);
+    }
 
     /**
      * 构建移动位置订阅 XML
@@ -197,7 +533,17 @@ public sealed interface GbProtocolAdapter
      * @param interval 位置上报间隔（秒）
      * @return 移动位置订阅 XML 字符串
      */
-    String buildMobilePositionSubscribeXml(String sn, String deviceIdentification, int interval);
+    default String buildMobilePositionSubscribeXml(String sn, String deviceIdentification, int interval) {
+        return """
+                %s
+                <Query>
+                    <CmdType>MobilePosition</CmdType>
+                    <SN>%s</SN>
+                    <DeviceID>%s</DeviceID>
+                    <Interval>%d</Interval>
+                </Query>
+                """.formatted(xmlDeclaration(), sn, deviceIdentification, interval);
+    }
 
     /**
      * 构建录像状态订阅 XML（GB2022 新增）。
@@ -223,7 +569,7 @@ public sealed interface GbProtocolAdapter
      */
     default String buildCatalogNotifyXml(String sn, String deviceIdentification, String event) {
         return """
-                <?xml version="1.0" encoding="%s"?>
+                %s
                 <Notify>
                     <CmdType>Catalog</CmdType>
                     <SN>%s</SN>
@@ -236,7 +582,7 @@ public sealed interface GbProtocolAdapter
                         </Item>
                     </DeviceList>
                 </Notify>
-                """.formatted(getEncoding(), sn, deviceIdentification, deviceIdentification, event);
+                """.formatted(xmlDeclaration(), sn, deviceIdentification, deviceIdentification, event);
     }
 
     /**
@@ -248,14 +594,14 @@ public sealed interface GbProtocolAdapter
      */
     default String buildKeepaliveNotifyXml(String sn, String deviceIdentification) {
         return """
-                <?xml version="1.0" encoding="%s"?>
+                %s
                 <Notify>
                     <CmdType>Keepalive</CmdType>
                     <SN>%s</SN>
                     <DeviceID>%s</DeviceID>
                     <Status>OK</Status>
                 </Notify>
-                """.formatted(getEncoding(), sn, deviceIdentification);
+                """.formatted(xmlDeclaration(), sn, deviceIdentification);
     }
 
     // ======================== 告警类 XML 构建 ========================
@@ -272,7 +618,7 @@ public sealed interface GbProtocolAdapter
     default String buildAlarmQueryXml(String sn, String deviceIdentification,
                                       Integer startAlarmPriority, Integer endAlarmPriority) {
         return """
-                <?xml version="1.0" encoding="%s"?>
+                %s
                 <Query>
                     <CmdType>Alarm</CmdType>
                     <SN>%s</SN>
@@ -280,7 +626,7 @@ public sealed interface GbProtocolAdapter
                     <StartAlarmPriority>%d</StartAlarmPriority>
                     <EndAlarmPriority>%d</EndAlarmPriority>
                 </Query>
-                """.formatted(getEncoding(), sn, deviceIdentification,
+                """.formatted(xmlDeclaration(), sn, deviceIdentification,
                 startAlarmPriority != null ? startAlarmPriority : 0,
                 endAlarmPriority != null ? endAlarmPriority : 0);
     }
@@ -298,7 +644,7 @@ public sealed interface GbProtocolAdapter
     default String buildAlarmAckXml(String sn, String deviceIdentification,
                                     String alarmMethod, String alarmType) {
         return """
-                <?xml version="1.0" encoding="%s"?>
+                %s
                 <Control>
                     <CmdType>DeviceControl</CmdType>
                     <SN>%s</SN>
@@ -309,6 +655,6 @@ public sealed interface GbProtocolAdapter
                         <AlarmType>%s</AlarmType>
                     </Info>
                 </Control>
-                """.formatted(getEncoding(), sn, deviceIdentification, alarmMethod, alarmType);
+                """.formatted(xmlDeclaration(), sn, deviceIdentification, alarmMethod, alarmType);
     }
 }

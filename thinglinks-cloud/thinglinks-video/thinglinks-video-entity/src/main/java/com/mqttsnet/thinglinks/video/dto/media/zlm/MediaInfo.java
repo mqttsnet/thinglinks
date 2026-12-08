@@ -190,9 +190,16 @@ public class MediaInfo {
         mediaInfo.setOriginUrl(param.getOriginUrl());
         mediaInfo.setAliveSecond(param.getAliveSecond());
         mediaInfo.setBytesSpeed(param.getBytesSpeed());
-        mediaInfo.setParamMap(param.getParamMap());
+        // ZLM 的 on_stream_changed 只发 params 这一个查询串，从不发 paramMap，
+        // 所以这个字段在真实回调里恒为 null——直接 get 会 NPE，而 NPE 让整个回调返回 400，
+        // ZLM 只当作「平台不认这条流」，平台这边则永远等不到「流已就绪」。
+        // 拉流代理那条路不受影响：它走上面读 JSON 的重载，那里本来就按 params 解析。
+        Map<String, String> paramMap = param.getParamMap() != null
+                ? param.getParamMap()
+                : MediaServerUtils.urlParamToMap(param.getParams());
+        mediaInfo.setParamMap(paramMap);
         if (mediaInfo.getCallId() == null) {
-            mediaInfo.setCallId(param.getParamMap().get("callId"));
+            mediaInfo.setCallId(paramMap.get("callId"));
         }
         mediaInfo.setServerId(serverId);
         List<OnStreamChangedHookParam.MediaTrack> tracks = param.getTracks();

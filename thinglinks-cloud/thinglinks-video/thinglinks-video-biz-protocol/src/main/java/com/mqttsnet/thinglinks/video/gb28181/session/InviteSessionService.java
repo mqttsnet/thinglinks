@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.thinglinks.common.constant.DsConstant;
+import com.mqttsnet.thinglinks.video.service.stream.SsrcPoolService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -49,17 +50,42 @@ public class InviteSessionService {
     public void createSession(SsrcTransaction transaction) {
         ssrcTransactionManager.put(transaction.getDeviceIdentification(), transaction);
 
-        // 发布会话创建事件
-        inviteSessionEventPublisher.publishInviteSessionCreatedEvent(InviteSessionCreatedEventSource.builder()
-                .deviceIdentification(transaction.getDeviceIdentification())
-                .channelIdentification(transaction.getChannelIdentification())
-                .callId(transaction.getCallId())
-                .ssrc(transaction.getSsrc())
-                .sessionType(transaction.getType())
-                .build());
+        try {
+            // 发布会话创建事件
+            inviteSessionEventPublisher.publishInviteSessionCreatedEvent(InviteSessionCreatedEventSource.builder()
+                    .deviceIdentification(transaction.getDeviceIdentification())
+                    .channelIdentification(transaction.getChannelIdentification())
+                    .callId(transaction.getCallId())
+                    .ssrc(transaction.getSsrc())
+                    .sessionType(transaction.getType())
+                    .build());
+        } catch (RuntimeException | Error publishFailure) {
+            // put 已成功但事件发布失败时，只补偿事务记录。SSRC/端口/RTP server 仍由创建链路的
+            // 外层所有权回滚统一处理，避免这里释放后外层再次释放。
+            try {
+                ssrcTransactionManager.remove(transaction.getDeviceIdentification(), transaction.getCallId());
+            } catch (RuntimeException cleanupFailure) {
+                publishFailure.addSuppressed(cleanupFailure);
+            }
+            throw publishFailure;
+        }
 
         log.info("创建Invite会话: deviceIdentification={}, callId={}, type={}, ssrc={}",
                 transaction.getDeviceIdentification(), transaction.getCallId(), transaction.getType(), transaction.getSsrc());
+    }
+
+    /**
+     * 持久化既有会话的最新事务信息。
+     * <p>
+     * 与 {@link #createSession(SsrcTransaction)} 不同，本方法不发布创建事件，也不执行创建失败补偿。
+     * 调用方已经拥有有效会话及其资源，保存失败时删除旧事务会让资源失去可追踪的所有者。
+     *
+     * @param transaction 已存在会话的最新事务
+     */
+    public void updateSession(SsrcTransaction transaction) {
+        ssrcTransactionManager.put(transaction.getDeviceIdentification(), transaction);
+        log.debug("更新Invite会话: deviceIdentification={}, callId={}, cseq={}",
+                transaction.getDeviceIdentification(), transaction.getCallId(), transaction.getCseq());
     }
 
     /**
@@ -106,7 +132,12 @@ public class InviteSessionService {
 
         // 释放 SSRC
         if (StrUtil.isNotBlank(transaction.getSsrc()) && StrUtil.isNotBlank(transaction.getMediaIdentification())) {
-            ssrcPoolService.releaseSsrc(transaction.getMediaIdentification(), transaction.getSsrc());
+            try {
+                ssrcPoolService.releaseSsrc(transaction.getMediaIdentification(), transaction.getSsrc());
+            } catch (Exception e) {
+                log.warn("关闭会话释放 SSRC 失败（继续清理其他资源）: deviceIdentification={}, callId={}, ssrc={}, error={}",
+                        deviceIdentification, callId, transaction.getSsrc(), e.getMessage());
+            }
         }
 
         // 释放 RTP 端口（Phase 2-2）：之前这里只释放 SSRC，RTP 端口每次播放都泄漏，
@@ -122,18 +153,28 @@ public class InviteSessionService {
             }
         }
 
-        // 删除事务
-        ssrcTransactionManager.remove(deviceIdentification, callId);
+        // 删除事务。每个清理步骤独立 best-effort，前一步失败不能阻断后续回收。
+        try {
+            ssrcTransactionManager.remove(deviceIdentification, callId);
+        } catch (Exception e) {
+            log.warn("关闭会话删除事务失败（继续发布关闭事件）: deviceIdentification={}, callId={}, error={}",
+                    deviceIdentification, callId, e.getMessage());
+        }
 
         // 发布会话关闭事件
-        inviteSessionEventPublisher.publishInviteSessionClosedEvent(InviteSessionClosedEventSource.builder()
-                .deviceIdentification(deviceIdentification)
-                .callId(callId)
-                .ssrc(transaction.getSsrc())
-                .mediaIdentification(transaction.getMediaIdentification())
-                .closeReason(closeReason)
-                .sessionType(transaction.getType())
-                .build());
+        try {
+            inviteSessionEventPublisher.publishInviteSessionClosedEvent(InviteSessionClosedEventSource.builder()
+                    .deviceIdentification(deviceIdentification)
+                    .callId(callId)
+                    .ssrc(transaction.getSsrc())
+                    .mediaIdentification(transaction.getMediaIdentification())
+                    .closeReason(closeReason)
+                    .sessionType(transaction.getType())
+                    .build());
+        } catch (Exception e) {
+            log.warn("发布会话关闭事件失败（本地资源已完成清理）: deviceIdentification={}, callId={}, error={}",
+                    deviceIdentification, callId, e.getMessage());
+        }
 
         log.info("关闭Invite会话: deviceIdentification={}, callId={}, reason={}", deviceIdentification, callId, closeReason);
     }

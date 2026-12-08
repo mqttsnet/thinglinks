@@ -44,6 +44,11 @@ public class VideoDeviceCacheVO implements Serializable {
     private String transport;
     private String streamMode;
     private Boolean onlineStatus;
+
+    /**
+     * 最近一次在线状态事件的因果时钟(HLC)，作状态写入的 CAS 基准。
+     */
+    private Long lastStatusEventHlc;
     private String registerTime;
     private String lastKeepaliveTime;
     private Integer expires;
