@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.mqttsnet.thinglinks</groupId>
+        <artifactId>thinglinks-ai</artifactId>
+        <version>${revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>thinglinks-ai-biz-mcp</artifactId>
+    <name>${project.artifactId}</name>
+    <description>AI服务-MCP协议适配模块</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-ai-biz</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <!--
+          MCP Server 传输层。版本由 dependencies-parent 的两个 BOM 管理，这里不写版本号。
+          单独成模块就是为了把它关在这里：协议规范与 SDK 都还在快速变，升级的爆炸半径必须可控。
+          thinglinks-ai-biz 编译期看不见这些类型，「能力实现不含 MCP 类型」由此从注释约束
+          变成编译期约束。
+
+          WebMvc 传输件在 org.springframework.ai 下（SDK 1.0 起搬的家），协议与服务器本体
+          仍在 io.modelcontextprotocol.sdk 下，两个 groupId 属于正常状态而不是配错了。
+        -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>mcp-spring-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-json-jackson2</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- MockHttpServletRequest 等 servlet 桩件，用于过滤器测试 -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

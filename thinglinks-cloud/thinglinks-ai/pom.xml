@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.mqttsnet.thinglinks</groupId>
+        <artifactId>thinglinks-dependencies-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../thinglinks-dependencies-parent/pom.xml</relativePath>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.mqttsnet.thinglinks</groupId>
+    <artifactId>thinglinks-ai</artifactId>
+    <name>${project.artifactId}</name>
+    <description>AI服务</description>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>thinglinks-ai-facade</module>
+        <module>thinglinks-ai-server</module>
+        <module>thinglinks-ai-entity</module>
+        <module>thinglinks-ai-biz</module>
+        <module>thinglinks-ai-biz-mcp</module>
+        <module>thinglinks-ai-controller</module>
+    </modules>
+</project>

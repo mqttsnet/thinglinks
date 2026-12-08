@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>thinglinks-ai</artifactId>
+        <groupId>com.mqttsnet.thinglinks</groupId>
+        <version>${revision}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>thinglinks-ai-server</artifactId>
+    <name>${project.artifactId}</name>
+    <description>AI服务-启动模块</description>
+
+    <dependencies>
+        <!-- MCP 协议出口。去掉这一条即可得到一个不带 MCP 面的部署形态，能力层不受影响 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-ai-biz-mcp</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-ai-controller</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-common-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 数据源与 Mybatis 配置：生成的服务默认连库，不连库时可去掉本依赖 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 操作日志、登录用户等基础能力依赖 oauth 的对外接口与微服务实现 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-oauth-api</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-oauth-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!--
+          这里只保留全部微服务都需要的基础依赖。
+          需要调用 base、system、link 等其它服务时，再按需加入对应的 xxx-cloud-impl。
+        -->
+        <!-- 工具查询员工与组织，走 base 的 /inner/baseEmployee -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-base-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 工具查询物模型与设备详情，走 link 的 /inner/productOpen、/inner/deviceOpen -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-link-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 工具查询规则条件与告警记录，走 rule 的 /inner/ruleOpen。
+             必须是 cloud-impl 而不是 api：api 只有接口，HTTP Interface 的注册与 fallback
+             在 RuleServerHttpServiceConfiguration 里，只依赖 api 会在启动时因缺 Facade 实现而失败 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-rule-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 必须是 cloud-impl 而不是 api：只给 api 的话 biz 编译能过，
+             启动时才因找不到 Facade 实现而整个上下文失败，由 ToolFacadeWiringTest 守住 -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-view-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <!-- 工具查询企业信息，走 system 的 /inner/defTenant -->
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-system-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-data-scope-sdk</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.basic</groupId>
+            <artifactId>thinglinks-all-cloud</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <filters>
+            <filter>../../src/main/filters/config-${profile.active}.properties</filter>
+        </filters>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- dependencies-parent 把 surefire 全局关掉了，这里单独打开：
+                 本模块是唯一同时依赖 base 与 system 两个 cloud-impl 的地方，
+                 跨 facade 的契约测试只能放在这里 -->
+
+            <!-- docker打包插件 -->
+            <plugin>
+                <groupId>com.spotify</groupId>
+                <artifactId>dockerfile-maven-plugin</artifactId>
+                <version>${dockerfile-maven-plugin.version}</version>
+                <configuration>
+                    <repository>${docker.image.prefix}/${project.artifactId}</repository>
+                    <tag>${revision}</tag>
+                    <buildArgs>
+                        <JAR_FILE>target/${project.build.finalName}.jar</JAR_FILE>
+                    </buildArgs>
+                </configuration>
+            </plugin>
+
+        </plugins>
+    </build>
+</project>

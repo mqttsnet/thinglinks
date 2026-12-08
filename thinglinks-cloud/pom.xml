@@ -11,13 +11,12 @@
     </parent>
 
     <artifactId>thinglinks-cloud</artifactId>
-    <version>${revision}</version>
 
     <modelVersion>4.0.0</modelVersion>
     <packaging>pom</packaging>
 
     <name>${project.artifactId}</name>
-    <description>ThingLinks Cloud</description>
+    <description>thinglinks Cloud</description>
     <url>https://github.com/mqttsnet/thinglinks</url>
     <developers>
         <developer>
@@ -26,21 +25,9 @@
         </developer>
     </developers>
 
-    <distributionManagement>
-        <!-- 快照版本用的仓库 -->
-        <snapshotRepository>
-            <id>rdc-snapshots</id>
-            <url>https://packages.aliyun.com/maven/repository/2446134-snapshot-FpCQNY/</url>
-        </snapshotRepository>
-        <!-- 发布版本用的仓库 -->
-        <repository>
-            <id>rdc-releases</id>
-            <url>https://packages.aliyun.com/maven/repository/2446134-release-cMMjMp/</url>
-        </repository>
-    </distributionManagement>
-
     <modules>
         <!-- @thinglinks.generator auto insert root.pom.xml -->
+        <module>thinglinks-ai</module>
         <module>thinglinks-video</module>
         <module>thinglinks-card</module>
         <module>thinglinks-view</module>
