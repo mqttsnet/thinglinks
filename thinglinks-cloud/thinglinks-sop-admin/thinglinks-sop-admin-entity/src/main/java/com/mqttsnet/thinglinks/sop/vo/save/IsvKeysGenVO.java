@@ -2,8 +2,8 @@ package com.mqttsnet.thinglinks.sop.vo.save;
 
 import lombok.Data;
 
-import javax.validation.constraints.Max;
-import javax.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 /**
  * @author 六如

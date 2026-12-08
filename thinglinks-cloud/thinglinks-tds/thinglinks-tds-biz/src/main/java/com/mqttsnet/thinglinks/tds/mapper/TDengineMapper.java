@@ -5,6 +5,9 @@ import com.mqttsnet.basic.tds.model.Fields;
 import com.mqttsnet.basic.tds.model.SuperTableDTO;
 import com.mqttsnet.basic.tds.model.TableDTO;
 import com.mqttsnet.basic.tds.model.TagsSelectDTO;
+import com.mqttsnet.thinglinks.tds.engine.ColumnDef;
+import com.mqttsnet.thinglinks.tds.vo.param.TimeseriesQueryParamVO;
+import com.mqttsnet.thinglinks.tds.vo.param.TimeseriesStatsParamVO;
 import com.mqttsnet.thinglinks.tds.vo.result.SuperTableDescribeVO;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Repository;
@@ -34,12 +37,10 @@ public interface TDengineMapper {
     void createDatabase(@Param("dataBaseName") String dataBaseName);
 
     /**
-     * 创建超级表
-     *
-     * @param dataBaseName
-     * @param superTableName
+     * 创建超级表。TDengine 建不出没有列的超表，{@code columns} 与 {@code tags} 至少各给一个。
      */
-    void createSuperTable(@Param("dataBaseName") String dataBaseName, @Param("superTableName") String superTableName);
+    void createSuperTable(@Param("dataBaseName") String dataBaseName, @Param("superTableName") String superTableName,
+                          @Param("columns") List<ColumnDef> columns, @Param("tags") List<ColumnDef> tags);
 
     /**
      * 创建超级表及字段
@@ -120,11 +121,22 @@ public interface TDengineMapper {
                                   @Param("newName") String newName);
 
     /**
-     * 新增数据
+     * 写入单张子表数据。
      *
-     * @param tableDTO
+     * <p>标签非空时生成 {@code USING/TAGS} 以自动创建缺失子表；标签为空时
+     * 直接写入已有子表。</p>
+     *
+     * @param tableDTO 子表写入参数
      */
     void insertTableData(TableDTO tableDTO);
+
+    /**
+     * 使用一条 TDengine INSERT 批量写入多张子表。
+     * 每个写入项可独立通过 {@code USING/TAGS} 自动创建缺失子表。
+     *
+     * @param tableDTOs 一次写入的子表数据
+     */
+    void batchInsertTableData(@Param("tableDTOs") List<TableDTO> tableDTOs);
 
     /**
      * 查询最新数据
@@ -151,5 +163,52 @@ public interface TDengineMapper {
             @Param("startTime") Long startTime,
             @Param("endTime") Long endTime);
 
+    /**
+     * 按 TDengine 原生 {@code INTERVAL} 分窗聚合，一个窗口一行。
+     *
+     * <p>库名、表名、列名与窗口都以 {@code ${}} 拼接——{@code INTERVAL} 与标识符位置都不接受
+     * 占位符绑定，防注入由 {@code TdsSqlGuard} 在 service 层承担，本方法不得被未校验的入参直接调用。
+     *
+     * <p>不带 {@code FILL}：TDengine 默认跳过无数据的窗口，返回的每一行都对应真实上报，
+     * 补零会让模型把服务端造出来的点当成设备读数。
+     *
+     * @param query 表名、时间窗、降采样窗口与分好类的列清单
+     * @return 每个窗口一行，含 {@code ts}（窗口起点）、{@code sample_count} 与各列聚合值
+     */
+    List<Map<String, Object>> queryDownsampledRange(@Param("query") TimeseriesQueryParamVO query);
+
+    /**
+     * 区间统计（不分窗），整个区间聚合成一行。
+     *
+     * <p>不能用 {@link #queryDownsampledRange} 的结果反推：{@code avg} 会变成「均值的均值」，
+     * 只有各窗口点数相同才等于真均值，而 TDengine 会跳过无数据的窗口，点数天然不同。
+     *
+     * @param query 表名、时间窗与数值列
+     * @return 一行，含每列的 {@code {列名}_count/_avg/_min/_max/_first/_last}
+     */
+    /**
+     * 区间内的原始上报行，<b>不分窗</b>，只按列裁剪 + 条数上限。
+     *
+     * <p>与 {@code getDataInRangeOrLastRecord} 的差别是那条 {@code select *} 且<b>没有 LIMIT</b>：
+     * 区间里有多少行就回多少行。这条只取指定列并强制上限，才敢开给调用方按时间窗自由查。
+     *
+     * @param query 表名、时间窗、列清单与条数上限；{@code interval} 在此不生效
+     * @return 原始行，按 ts 升序
+     */
+    List<Map<String, Object>> queryRawRange(@Param("query") TimeseriesQueryParamVO query);
+
+    List<Map<String, Object>> queryRangeStats(@Param("query") TimeseriesStatsParamVO query);
+
+    /**
+     * 超级表上的跨子表统计，按 {@code tbname} 伪列分组，一台设备一行。
+     *
+     * <p><b>用 tbname 而不是 tag 分组是刻意的</b>：建超级表时 tag 名被拼成了
+     * {@code device_identificaiton}，按正确拼写 {@code device_identification} 查会查不到列。
+     * 子表名由调用方（link）推导，回来按字符串原样对回设备，不需要解析。
+     *
+     * @param query 超级表名、时间窗、数值列与要比对的子表名清单
+     * @return 每个子表一行，首列 {@code tbname}
+     */
+    List<Map<String, Object>> queryStatsGroupedByTable(@Param("query") TimeseriesStatsParamVO query);
 
 }

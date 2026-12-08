@@ -37,6 +37,11 @@
         </dependency>
         <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-datasource-config</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-data-scope-sdk</artifactId>
             <version>${revision}</version>
         </dependency>
@@ -49,6 +54,11 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.mqttsnet.thinglinks</groupId>
+            <artifactId>thinglinks-system-cloud-impl</artifactId>
+            <version>${revision}</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -56,6 +66,20 @@
             <filter>../../src/main/filters/config-${profile.active}.properties</filter>
         </filters>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!--
+                          TDengineTest 是手动执行的建表/写入验证工具，不是单元测试：它会拉起整个
+                          TdsServerApplication（依赖真实 Nacos 与 TDengine）并真实建超级表、写数据，
+                          构建机上必然失败。需要验证时从 IDE 直接运行该类，IDE 不走 surefire 的 excludes。
+                        -->
+                        <exclude>**/tdstest/TDengineTest.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

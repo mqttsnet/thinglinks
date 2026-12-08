@@ -57,12 +57,6 @@ public class DefGenProjectController implements DownloadController<Long, DefGenT
         return R.success(defGenTableService.getDef());
     }
 
-    @PostMapping("/anno/getProperties")
-    public R<Object> getProperties() {
-        return R.success(System.getProperties());
-    }
-
-
     @Operation(summary = "下载项目", description = "下载项目")
     @PostMapping(value = "/download", produces = "application/octet-stream")
     @WebLog(value = "下载项目")

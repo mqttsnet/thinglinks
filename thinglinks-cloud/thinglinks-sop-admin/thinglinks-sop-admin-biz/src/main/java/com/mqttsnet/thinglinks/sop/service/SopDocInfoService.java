@@ -30,6 +30,13 @@ public interface SopDocInfoService extends SuperService<Long, SopDocInfo> {
 
     void syncDocInfo(SopDocApp docApp, Long docInfoId);
 
+    /**
+     * 删除应用下的所有文档(含文档内容)
+     *
+     * @param docAppId 应用id
+     */
+    void removeByDocAppId(Long docAppId);
+
     DocInfoViewVO getDocView(Long id);
 }
 

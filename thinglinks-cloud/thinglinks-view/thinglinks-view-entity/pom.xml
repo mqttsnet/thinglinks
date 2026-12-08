@@ -16,10 +16,18 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.mqttsnet.thinglinks</groupId>
             <artifactId>thinglinks-common</artifactId>
             <version>${revision}</version>
         </dependency>
     </dependencies>
+
+
+    <!-- entity 模块默认跳过测试，这里显式打开：画布裁剪与解析只有单测能看住 -->
 
 </project>

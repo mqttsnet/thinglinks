@@ -6,6 +6,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import com.mqttsnet.basic.context.ContextUtil;
+import cn.hutool.core.util.IdUtil;
 
 @Component
 public class NotifySchedule {
@@ -18,6 +20,8 @@ public class NotifySchedule {
      */
     @Scheduled(cron = "0 0/1 * * * ?")
     public void run() {
+        // 定时任务是独立执行入口，注入链路 id 以便日志串联（ContextUtil 会同步写入 MDC）
+        ContextUtil.setLogTraceId(IdUtil.fastSimpleUUID());
         notifyService.retry(LocalDateTime.now());
     }
 

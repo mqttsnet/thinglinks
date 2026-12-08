@@ -57,6 +57,8 @@ import com.mqttsnet.thinglinks.model.constant.EchoRef;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -126,6 +128,7 @@ public class PackageUtils {
         putDictType(EchoDictType.Msg.class);
         putDictType(EchoDictType.Gateway.class);
         putDictType(EchoDictType.Video.class);
+        putDictType(EchoDictType.Rule.class);
     }
 
     private static void putDictType(Class<?> clazz) {
@@ -382,10 +385,20 @@ public class PackageUtils {
                 updateVoImportPackages.add(NotNull.class.getCanonicalName());
             }
         }
-        if ("String".equals(field.getJavaType()) || "SHORT".equalsIgnoreCase(field.getType()) || "BYTE".equalsIgnoreCase(field.getType())) {
+        if ("String".equals(field.getJavaType())) {
             saveVoImportPackages.add(Size.class.getCanonicalName());
             updateVoImportPackages.add(Size.class.getCanonicalName());
         }
+        if (startsWithIgnoreCase(field.getType(), "SHORT") || startsWithIgnoreCase(field.getType(), "BYTE")) {
+            saveVoImportPackages.add(Min.class.getCanonicalName());
+            saveVoImportPackages.add(Max.class.getCanonicalName());
+            updateVoImportPackages.add(Min.class.getCanonicalName());
+            updateVoImportPackages.add(Max.class.getCanonicalName());
+        }
+    }
+
+    private static boolean startsWithIgnoreCase(String value, String prefix) {
+        return value != null && value.regionMatches(true, 0, prefix, 0, prefix.length());
     }
 
     private static void importEntity(Set<String> entityImportPackages, EntityConfig entityConfig, DefGenTableColumn field) {

@@ -30,9 +30,6 @@ public class TDengineTest {
     @Autowired
     private TdsService tdengineService;
 
-//  @Autowired
-//  private RocketMQTemplateProducer mqTemplateProducer;
-
     public static String loadJsonFile(String jsonName) throws Exception {
         File file = ResourceUtils.getFile("classpath:" + jsonName);
         String json = FileUtils.readFileToString(file, "UTF-8");

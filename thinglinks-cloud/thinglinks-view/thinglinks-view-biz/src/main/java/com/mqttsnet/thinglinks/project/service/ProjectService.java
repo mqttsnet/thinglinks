@@ -63,6 +63,17 @@ public interface ProjectService extends SuperService<Long, Project> {
      * @param projectIdentification 项目标识
      * @return {@link ProjectDetailsResultVO} 项目详情
      */
+    /**
+     * 按项目标识取项目，<b>含 content 大字段</b>。
+     *
+     * <p>不能用通用查询代替：{@code Project.content} 标了 {@code @TableField(select = false)}，
+     * 走 wrapper 查出来的对象 content 恒为 null，且不报错——调用方只会以为这个大屏是空的。
+     *
+     * @param projectIdentification 项目标识
+     * @return 项目；不存在时返回 {@code null}
+     */
+    Project getByProjectIdentification(String projectIdentification);
+
     ProjectDetailsResultVO getProjectDetailsByProjectIdentification(String projectIdentification);
 }
 

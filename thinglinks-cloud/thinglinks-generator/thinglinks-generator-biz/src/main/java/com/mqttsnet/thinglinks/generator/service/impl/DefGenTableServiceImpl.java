@@ -387,7 +387,7 @@ public class DefGenTableServiceImpl extends SuperServiceImpl<DefGenTableManager,
             if (CollUtil.isNotEmpty(dictMap)) {
                 Map<String, String> dictRefMap = new HashMap<>();
                 dictMap.forEach((position, list) -> {
-                    String api = StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatTab(2), list);
+                    String api = StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatIndent(2), list);
                     dictRefMap.put(position, api);
                 });
                 put(fileCodeMap, EchoDictType.class, dictRefMap);
@@ -485,7 +485,7 @@ public class DefGenTableServiceImpl extends SuperServiceImpl<DefGenTableManager,
                 Class<?> echoDictTypeClass = EchoDictType.class;
                 Map<String, String> dictTypeMap = new HashMap<>();
                 dictMap.forEach((position, list) -> {
-                    String api = StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatTab(2), list);
+                    String api = StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatIndent(2), list);
                     dictTypeMap.put(position, api);
                 });
                 writeZip(echoDictTypeClass, dictTypeMap, zip);
@@ -498,7 +498,7 @@ public class DefGenTableServiceImpl extends SuperServiceImpl<DefGenTableManager,
         if (CollUtil.isEmpty(list)) {
             return Collections.emptyMap();
         }
-        return MapUtil.of(clazz.getSimpleName(), StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatTab(), list));
+        return MapUtil.of(clazz.getSimpleName(), StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatIndent(), list));
     }
 
     private void writeZip(Class<?> clazz, Map<String, String> map, ZipOutputStream zip) {
@@ -638,7 +638,7 @@ public class DefGenTableServiceImpl extends SuperServiceImpl<DefGenTableManager,
                 if (CollUtil.isNotEmpty(dictMap)) {
                     Map<String, String> dictTypeMap = new HashMap<>();
                     dictMap.forEach((position, list) -> {
-                        String api = StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatTab(2), list);
+                        String api = StrUtil.join(FileInsertUtil.getSeparator() + FileInsertUtil.repeatIndent(2), list);
                         dictTypeMap.put(position, api);
                     });
                     Class<?> echoDictTypeClazz = EchoDictType.class;

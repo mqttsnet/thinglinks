@@ -34,7 +34,9 @@ public class ${resultVoName} implements Serializable, EchoVO {
 </#if>
     @Serial
     private static final long serialVersionUID = 1L;
+<#if table.isLombok>
     @Builder.Default
+</#if>
     private final Map<String, Object> echoMap = MapUtil.newHashMap();
 
     @Schema(description = "${pkField.swaggerComment!''}")

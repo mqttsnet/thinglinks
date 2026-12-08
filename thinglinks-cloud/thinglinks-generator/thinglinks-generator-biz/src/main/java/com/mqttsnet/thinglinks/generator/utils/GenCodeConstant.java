@@ -169,13 +169,15 @@ public interface GenCodeConstant {
     String JAVA_FORMAT = "/templates/project/java/{}.ftl";
     String RESOURCE_YML_FORMAT = "/templates/project/yml/{}.ftl";
     String RESOURCE_XML_FORMAT = "/templates/project/xml/{}.ftl";
+    String DOCKER_FORMAT = "/templates/project/docker/{}.ftl";
     String ROOT = "root";
     String POM_NAME = "pom.xml";
+    /**
+     * 镜像构建文件，与 server 模块的 pom.xml 同级，docker-compose 的 context 指向该目录
+     */
+    String DOCKERFILE_NAME = "Dockerfile";
 
     String RUN_APPLICATION_SUFFIX = "ServerApplication.java";
-    String WEB_CONFIGURATION_SUFFIX = "WebConfiguration.java";
-    String EXCEPTION_CONFIGURATION_SUFFIX = "ExceptionConfiguration.java";
-    String MYBATIS_CONFIGURATION_SUFFIX = "MybatisConfiguration.java";
 
     String BOOTSTRAP_SUFFIX = "bootstrap.yml";
     String BOOTSTRAP_DEV_SUFFIX = "bootstrap-dev.yml";
@@ -183,6 +185,10 @@ public interface GenCodeConstant {
     String LOGBACK_SPRING_SUFFIX = "logback-spring.xml";
     String LOGBACK_SPRING_DEV_SUFFIX = "logback-spring-dev.xml";
     String GATEWAY_SERVER_SUFFIX = "gateway-server.yml";
+    /**
+     * 服务自身的 Nacos dataId 配置模板，内容对应 {@code <applicationName>.yml}
+     */
+    String SERVICE_SERVER_YML_SUFFIX = "service-server.yml";
 
 
     String SRC_MAIN_JAVA = "src" + File.separator + "main" + File.separator + "java";

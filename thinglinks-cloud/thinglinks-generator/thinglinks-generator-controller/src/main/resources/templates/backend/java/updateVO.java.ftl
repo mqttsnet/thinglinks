@@ -51,10 +51,12 @@ public class ${updateVoName} implements Serializable {
     @Size(max = ${field.size?string("##0")}, message = "${field.swaggerComment!}长度不能超过${r'{max}'}")
     <#else>
         <#if field.type?upper_case?starts_with("SHORT")>
-    @Size(min = Short.MIN_VALUE, max = Short.MAX_VALUE, message = "${field.customMap.fieldComment!}大小不能超过${r'{max}'}")
+    @Min(value = Short.MIN_VALUE, message = "${field.customMap.fieldComment!}不能小于${r'{value}'}")
+    @Max(value = Short.MAX_VALUE, message = "${field.customMap.fieldComment!}不能大于${r'{value}'}")
         </#if>
         <#if field.type?upper_case?starts_with("BYTE")>
-    @Size(min = Byte.MIN_VALUE, max = Byte.MAX_VALUE, message = "${field.customMap.fieldComment!}大小不能超过${r'{max}'}")
+    @Min(value = Byte.MIN_VALUE, message = "${field.customMap.fieldComment!}不能小于${r'{value}'}")
+    @Max(value = Byte.MAX_VALUE, message = "${field.customMap.fieldComment!}不能大于${r'{value}'}")
         </#if>
     </#if>
     private ${field.javaType} ${field.javaField};

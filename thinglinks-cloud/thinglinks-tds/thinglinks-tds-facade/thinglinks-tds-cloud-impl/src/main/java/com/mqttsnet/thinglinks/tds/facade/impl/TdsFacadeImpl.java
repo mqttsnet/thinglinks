@@ -5,6 +5,8 @@ import com.mqttsnet.basic.tds.model.SuperTableDTO;
 import com.mqttsnet.basic.tds.model.TableDTO;
 import com.mqttsnet.thinglinks.tds.api.TdsApi;
 import com.mqttsnet.thinglinks.tds.facade.TdsFacade;
+import com.mqttsnet.thinglinks.tds.vo.param.TimeseriesQueryParamVO;
+import com.mqttsnet.thinglinks.tds.vo.param.TimeseriesStatsParamVO;
 import com.mqttsnet.thinglinks.tds.vo.result.SuperTableDescribeVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,7 +99,28 @@ public class TdsFacadeImpl implements TdsFacade {
     }
 
     @Override
+    public R batchInsertTableData(List<TableDTO> tableDTOs) {
+        return tdsApi.batchInsertTableData(tableDTOs);
+    }
+
+    @Override
     public R<List<Map<String, Object>>> getDataInRangeOrLastRecord(String tableName, Long startTime, Long endTime) {
         return tdsApi.getDataInRangeOrLastRecord(tableName, startTime, endTime);
     }
+
+    @Override
+    public R<List<Map<String, Object>>> queryDownsampledRange(TimeseriesQueryParamVO query) {
+        return tdsApi.queryDownsampledRange(query);
+    }
+
+    @Override
+    public R<List<Map<String, Object>>> queryRawRange(TimeseriesQueryParamVO query) {
+        return tdsApi.queryRawRange(query);
+    }
+
+    @Override
+    public R<List<Map<String, Object>>> queryTimeseriesStats(TimeseriesStatsParamVO query) {
+        return tdsApi.queryTimeseriesStats(query);
+    }
+
 }

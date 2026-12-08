@@ -4,8 +4,6 @@ import com.mqttsnet.thinglinks.card.vo.param.CardSimOpenApiParam;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-import java.util.Optional;
-
 /**
  * -----------------------------------------------------------------------------
  * File Name: CardSimOpenApiParamValidator
@@ -39,15 +37,8 @@ public class CardSimOpenApiParamValidator implements ConstraintValidator<ValidCa
             return false;
         }
 
-        boolean tenantIdPresent = Optional.ofNullable(param.getTenantId()).filter(s -> !s.isEmpty()).isPresent();
-        boolean iccidPresent = Optional.ofNullable(param.getIccid()).filter(s -> !s.isEmpty()).isPresent();
-        boolean cardNumberPresent = Optional.ofNullable(param.getCardNumber()).filter(s -> !s.isEmpty()).isPresent();
-
-        if (!tenantIdPresent) {
-            context.buildConstraintViolationWithTemplate("租户ID不能为空")
-                    .addPropertyNode("tenantId")
-                    .addConstraintViolation();
-        }
+        boolean iccidPresent = param.getIccid() != null && !param.getIccid().isBlank();
+        boolean cardNumberPresent = param.getCardNumber() != null && !param.getCardNumber().isBlank();
 
         if (!iccidPresent && !cardNumberPresent) {
             context.buildConstraintViolationWithTemplate("ICCID和卡号必须存在一个")
@@ -61,6 +52,6 @@ public class CardSimOpenApiParamValidator implements ConstraintValidator<ValidCa
         // 禁用默认的错误消息
         context.disableDefaultConstraintViolation();
 
-        return tenantIdPresent && (iccidPresent || cardNumberPresent);
+        return iccidPresent || cardNumberPresent;
     }
 }

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    Apache IoTDB 2.x【表模型】SQL。
+
+    约定与 ClickHouse 一致：标识符 ${} 拼接(已过 TdsSqlGuard)、值类 #{} 绑定、
+    列别名沿用调用方传入的列名原文不改大小写。
+
+    本文件的语法已在 apache/iotdb:2.0.8-standalone 上逐条实测通过：
+    · DESC 输出三列 ColumnName / DataType / Category
+    · ALTER TABLE ADD COLUMN / DROP COLUMN 均支持
+    · 聚合函数是 last / first（不是 last_value / first_value），且 last 跳过 NULL——
+      与 TDengine last(*) 的「每列各取自己最新非空值」语义一致
+    · 取最大时间用 max(time)（表模型没有 max_time）
+    · 分窗是 date_bin(1m, time)，间隔字面量与 TDengine 同款（1m / 30s / 1h），不是 INTERVAL n UNIT
+    · GROUP BY 不认 SELECT 里的别名，必须重复整个 date_bin 表达式；ORDER BY 可以用别名
+
+    ⚠️ 纳秒精度不是建库选项，是 server 级配置 timestamp_precision=ns，且建库后不可改。
+    部署 IoTDB 时必须先设好，否则写纳秒时间戳直接报 701。
+
+    IoTDB 的时间列固定名为 time，对外契约只认 ts —— 所有查询一律 AS ts 对齐。
+
+    ⚠️ 时间列一律 CAST(... AS INT64) 取原始纳秒整数，由 IoTDbManager 还原成 Timestamp。
+    直接取 TIMESTAMP 列的话，JDBC 驱动按毫秒构造 java.sql.Timestamp，纳秒精度下
+    1787414038830773163 会被读成公元 56642866 年（已实测），前端与设备影子全是这个错值。
+-->
+<mapper namespace="com.mqttsnet.thinglinks.tds.mapper.IoTDbMapper">
+
+    <update id="createDatabase">
+        CREATE DATABASE IF NOT EXISTS ${db}
+    </update>
+
+    <!--
+        列类型串已含 TIME / TAG / FIELD 列类别(见 IoTDbTypeMapper)：
+        time 是 TIME 列，device_identification 与 sub_table_name 是 TAG 列，其余是 FIELD 列。
+        FIELD 列在 IoTDB 原生可空，不需要 ClickHouse 那样的 Nullable 包装。
+    -->
+    <update id="createSuperTable">
+        CREATE TABLE IF NOT EXISTS ${db}.${table}
+        <foreach item="col" collection="columns" open="(" separator="," close=")">
+            ${col.name} ${col.type}
+        </foreach>
+    </update>
+
+    <delete id="dropTable">
+        DROP TABLE IF EXISTS ${db}.${table}
+    </delete>
+
+    <update id="addColumn">
+        ALTER TABLE ${db}.${table} ADD COLUMN ${column.name} ${column.type}
+    </update>
+
+    <delete id="dropColumn">
+        ALTER TABLE ${db}.${table} DROP COLUMN ${column}
+    </delete>
+
+    <select id="describeTable" resultType="java.util.Map">
+        DESCRIBE ${db}.${table}
+    </select>
+
+    <select id="listTables" resultType="java.util.Map">
+        SHOW TABLES FROM ${db}
+    </select>
+
+    <!-- IoTDB 无多表 INSERT，manager 已按「表 + 列集」分组 -->
+    <insert id="insertRows">
+        INSERT INTO ${db}.${table}
+        <foreach item="col" collection="columns" open="(" separator="," close=")">${col}</foreach>
+        VALUES
+        <foreach item="row" collection="rows" separator=",">
+            <foreach item="value" collection="row" open="(" separator="," close=")">#{value}</foreach>
+        </foreach>
+    </insert>
+
+    <!--
+        event_time 与 time 同为纳秒 TIMESTAMP，同样走 CAST 成 INT64 再由 manager 还原成 Timestamp，
+        直接选出来会被 JDBC 按毫秒解读。它不跟业务列走同一个 foreach，manager 已把它从 columns 里摘掉。
+    -->
+    <select id="queryRange" resultType="java.util.Map">
+        SELECT CAST(time AS INT64) AS ts
+        <if test="eventTime">, CAST(event_time AS INT64) AS event_time</if>
+        <foreach item="col" collection="columns">, ${col}</foreach>
+        FROM ${db}.${table}
+        <where>
+            <if test="device != null and device != ''">device_identification = #{device}</if>
+            <if test="start != null and end != null">AND time BETWEEN #{start} AND #{end}</if>
+        </where>
+        ORDER BY time <if test="desc">DESC</if><if test="!desc">ASC</if>
+        <if test="limit != null">LIMIT #{limit}</if>
+    </select>
+
+    <!--
+        设备影子：IoTDB 的 last 原生跳过 NULL 行，天然就是「每列各取自己最新非空值」，
+        不需要 ClickHouse 那样的 argMaxIf 条件聚合。
+        已在 2.0.8 实测：同一设备两次上报分别只带 temperature 与 humidity，last 能同时给出两者。
+        不能写成 ORDER BY time DESC LIMIT 1 —— 那是取最后一整行，会让没出现在最后一次上报里的
+        属性全部变空。
+    -->
+    <select id="queryLatestPerColumn" resultType="java.util.Map">
+        SELECT CAST(max(time) AS INT64) AS ts
+        <foreach item="col" collection="columns">
+            , last(${col}) AS ${col}
+        </foreach>
+        FROM ${db}.${table}
+        <where>
+            <if test="device != null and device != ''">device_identification = #{device}</if>
+        </where>
+    </select>
+
+    <!--
+        降采样：date_bin(间隔, 时间列) 分窗。GROUP BY 天然跳过无数据的窗口，与 TDengine 不写 FILL 一致。
+        间隔字面量与 TDengine 同款（1m / 30s / 1h），manager 原样透传不做转换。
+    -->
+    <select id="queryDownsampled" resultType="java.util.Map">
+        SELECT CAST(date_bin(${interval}, time) AS INT64) AS ts, count(*) AS sample_count
+        <foreach item="col" collection="numeric">
+            , avg(${col}) AS ${col}_avg
+            , min(${col}) AS ${col}_min
+            , max(${col}) AS ${col}_max
+            , last(${col}) AS ${col}_last
+        </foreach>
+        <foreach item="col" collection="text">
+            , last(${col}) AS ${col}_last
+        </foreach>
+        FROM ${db}.${table}
+        <where>
+            <if test="device != null and device != ''">device_identification = #{device}</if>
+            AND time BETWEEN #{start} AND #{end}
+        </where>
+        <!-- GROUP BY 不认 SELECT 的别名，必须重复整个表达式；ORDER BY 反而可以用别名 -->
+        GROUP BY date_bin(${interval}, time)
+        ORDER BY ts ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="queryStats" resultType="java.util.Map">
+        SELECT count(*) AS sample_count
+        <foreach item="col" collection="numeric">
+            , count(${col}) AS ${col}_count
+            , avg(${col}) AS ${col}_avg
+            , min(${col}) AS ${col}_min
+            , max(${col}) AS ${col}_max
+            , first(${col}) AS ${col}_first
+            , last(${col}) AS ${col}_last
+        </foreach>
+        FROM ${db}.${table}
+        <where>
+            <if test="device != null and device != ''">device_identification = #{device}</if>
+            AND time BETWEEN #{start} AND #{end}
+        </where>
+    </select>
+
+    <!--
+        跨子表统计：分组列别名固定为 tbname、取值是子表名原文，与 TDengine 的 tbname 伪列对齐。
+        与 TDengine 一致：没有数据的子表不返回行，由调用方补 count=0。
+    -->
+    <select id="queryStatsGroupedBySubTable" resultType="java.util.Map">
+        SELECT sub_table_name AS tbname, count(*) AS sample_count
+        <foreach item="col" collection="numeric">
+            , count(${col}) AS ${col}_count
+            , avg(${col}) AS ${col}_avg
+            , min(${col}) AS ${col}_min
+            , max(${col}) AS ${col}_max
+            , last(${col}) AS ${col}_last
+        </foreach>
+        FROM ${db}.${table}
+        WHERE time BETWEEN #{start} AND #{end}
+        <if test="subTables != null and subTables.size() > 0">
+            AND sub_table_name IN
+            <foreach item="sub" collection="subTables" separator="," open="(" close=")">#{sub}</foreach>
+        </if>
+        GROUP BY sub_table_name
+        LIMIT #{limit}
+    </select>
+
+</mapper>

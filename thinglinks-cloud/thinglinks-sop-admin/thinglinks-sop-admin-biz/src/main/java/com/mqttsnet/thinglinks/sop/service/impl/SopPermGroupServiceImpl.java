@@ -57,7 +57,13 @@ public class SopPermGroupServiceImpl extends SuperServiceImpl<SopPermGroupManage
         return cnt;
     }
 
+    /**
+     * 覆写父类 removeByIds,必须自己带上 @Transactional：
+     * 类上是 @Transactional(readOnly = true),Spring 按 "当前方法 → 当前类 → 父类方法" 找事务属性,
+     * 覆写方法自身没有注解就会命中类上的只读事务。这里要连删三张表,缺了回滚会留下半截脏数据。
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean removeByIds(Collection<Long> idList) {
         boolean cnt = super.removeByIds(idList);
         sopPermIsvGroupManager.remove(Wrappers.<SopPermIsvGroup>lambdaQuery().in(SopPermIsvGroup::getGroupId, idList));

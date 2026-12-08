@@ -202,7 +202,7 @@ public abstract class AbstractCard implements OfficialProvider {
                 res = response.getBody();
             } else {
                 // GET 请求
-                UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromHttpUrl(url);
+                UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromUriString(url);
                 Optional.ofNullable(iotCardToken.getParameters()).orElseGet(HashMap::new).forEach((key, value) -> {
                     if (value != null) {
                         uriBuilder.queryParam(key, value);
@@ -215,16 +215,11 @@ public abstract class AbstractCard implements OfficialProvider {
             }
 
         } catch (Exception e) {
-            log.error("卡源请求失败，卡源={}，请求类型={}，exceptionType={}",
-                    iotCardToken.getChannelName(), iotCardToken.getRequestType(), e.getClass().getSimpleName());
+            log.warn("运营商请求失败，接口类型={}, errorType={}", iotCardToken.getRequestType(), e.getClass().getSimpleName());
+            throw new BizException("运营商请求失败");
         }
 
-        log.info("卡源请求完成，卡源={}，请求类型={}，请求方法={}，耗时={}ms，是否收到响应={}",
-                iotCardToken.getChannelName(),
-                iotCardToken.getRequestType(),
-                iotCardToken.getRequestMethod(),
-                (System.currentTimeMillis() - startTime),
-                StringUtils.isNotEmpty(res));
+        log.debug("运营商请求完成，接口类型={}, 耗时={}ms", iotCardToken.getRequestType(), System.currentTimeMillis() - startTime);
 
         return res;
     }

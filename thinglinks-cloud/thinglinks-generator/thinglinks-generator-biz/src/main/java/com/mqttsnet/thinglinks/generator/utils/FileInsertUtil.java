@@ -31,7 +31,12 @@ import java.util.regex.Matcher;
 @AllArgsConstructor
 public class FileInsertUtil {
     public static final String SLOT_PAT = "@thinglinks.generator auto insert ([a-zA-Z0-9._]+)( -->)?";
-    private static final Set<String> ONE_TAB = CollUtil.newHashSet(EchoDictType.class.getSimpleName(), EchoRef.class.getSimpleName(), EchoApi.class.getSimpleName());
+    /**
+     * 一级缩进。用空格不用制表符：被插入的 pom.xml 与 Java 常量文件都是四空格缩进，
+     * 插进去的制表符在编辑器里对不齐，且与相邻行不一致。
+     */
+    private static final String INDENT = StrUtil.repeat(StrPool.SPACE, 4);
+    private static final Set<String> ONE_INDENT = CollUtil.newHashSet(EchoDictType.class.getSimpleName(), EchoRef.class.getSimpleName(), EchoApi.class.getSimpleName());
     /** 要操作的文件的路径 */
     private String filePath;
     private String prefix;
@@ -45,12 +50,12 @@ public class FileInsertUtil {
         return separator == null ? "\r\n" : separator;
     }
 
-    public static String repeatTab(int count) {
-        return StrUtil.repeat(StrPool.TAB, count);
+    public static String repeatIndent(int count) {
+        return StrUtil.repeat(INDENT, count);
     }
 
-    public static String repeatTab() {
-        return repeatTab(1);
+    public static String repeatIndent() {
+        return repeatIndent(1);
     }
 
     public static FileInsertUtil of(String path, Map<String, String> map) {
@@ -100,7 +105,7 @@ public class FileInsertUtil {
             if (StrUtil.isNotEmpty(prefix)) {
                 pre = prefix;
             } else {
-                pre = ONE_TAB.contains(key) ? repeatTab() : repeatTab(2);
+                pre = ONE_INDENT.contains(key) ? repeatIndent() : repeatIndent(2);
             }
             return slot + enter + pre + value;
         } else {

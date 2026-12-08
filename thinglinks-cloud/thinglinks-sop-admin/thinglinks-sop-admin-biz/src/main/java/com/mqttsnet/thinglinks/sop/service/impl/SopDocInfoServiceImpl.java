@@ -214,6 +214,20 @@ public class SopDocInfoServiceImpl extends SuperServiceImpl<SopDocInfoManager, L
         this.syncContent(docApp, docIds);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeByDocAppId(Long docAppId) {
+        List<SopDocInfo> docInfoList = superManager.list(Wraps.<SopDocInfo>lbQ().eq(SopDocInfo::getDocAppId, docAppId));
+        if (CollectionUtils.isEmpty(docInfoList)) {
+            return;
+        }
+        Set<Long> docInfoIds = docInfoList.stream().map(SopDocInfo::getId).collect(Collectors.toSet());
+        // sop_doc_content 只靠 doc_info_id 挂在文档上,没有外键也没有逻辑删除,
+        // 先删内容再删文档,否则会留下一批永远查不到的孤儿内容
+        sopDocContentManager.remove(Wraps.<SopDocContent>lbQ().in(SopDocContent::getDocInfoId, docInfoIds));
+        superManager.removeByIds(docInfoIds);
+    }
+
     private void syncContent(SopDocApp docApp, Set<Long> docIds) {
         List<SopDocInfo> list = superManager.list(Wraps.<SopDocInfo>lbQ().eq(SopDocInfo::getDocAppId, docApp.getId()).in(SopDocInfo::getDocId, docIds));
         Map<Long, String> docIdMap = this.getContentMap(docApp.getToken(), docIds);

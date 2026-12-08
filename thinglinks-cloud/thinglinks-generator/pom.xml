@@ -22,4 +22,5 @@
         <module>thinglinks-generator-biz</module>
         <module>thinglinks-generator-controller</module>
     </modules>
+
 </project>

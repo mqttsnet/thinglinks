@@ -5,30 +5,21 @@ import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.text.NamingCase;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.extension.plugins.inner.InnerInterceptor;
 import com.mqttsnet.basic.base.request.DownloadVO;
-import com.mqttsnet.basic.boot.config.BaseConfig;
-import com.mqttsnet.basic.boot.handler.AbstractGlobalExceptionHandler;
-import com.mqttsnet.basic.database.config.BaseMybatisConfiguration;
 import com.mqttsnet.basic.database.properties.DatabaseProperties;
 import com.mqttsnet.basic.database.properties.MultiTenantType;
-import com.mqttsnet.basic.log.event.SysLogListener;
 import com.mqttsnet.basic.utils.DateUtils;
 import com.mqttsnet.basic.utils.StrPool;
 import com.mqttsnet.basic.validator.annotation.EnableFormValidator;
 import com.mqttsnet.thinglinks.common.ServerApplication;
 import com.mqttsnet.thinglinks.common.constant.BizConstant;
-import com.mqttsnet.thinglinks.datascope.interceptor.DataScopeInnerInterceptor;
 import com.mqttsnet.thinglinks.generator.enumeration.ProjectTypeEnum;
 import com.mqttsnet.thinglinks.generator.vo.save.ProjectGeneratorVO;
-import com.mqttsnet.thinglinks.oauth.facade.LogFacade;
 import freemarker.template.Template;
 import freemarker.template.TemplateException;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
-import org.mybatis.spring.annotation.MapperScan;
-import org.springframework.stereotype.Repository;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -39,7 +30,9 @@ import java.io.StringWriter;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,8 +46,9 @@ import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.BIZ_SERVIC
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.BOOT_IMPL_SERVICE_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.CLOUD_IMPL_SERVICE_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.CONTROLLER_SERVICE_SUFFIX;
+import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.DOCKERFILE_NAME;
+import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.DOCKER_FORMAT;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.ENTITY_SERVICE_SUFFIX;
-import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.EXCEPTION_CONFIGURATION_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.FACADE_SERVICE_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.GATEWAY_SERVER_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.JAVA_FORMAT;
@@ -64,11 +58,11 @@ import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.RESOURCE_Y
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.ROOT;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.RUN_APPLICATION_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.SERVER_SERVICE_SUFFIX;
+import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.SERVICE_SERVER_YML_SUFFIX;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.SRC_MAIN_JAVA;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.SRC_MAIN_RESOURCE;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.SRC_TEST_JAVA;
 import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.SRC_TEST_RESOURCE;
-import static com.mqttsnet.thinglinks.generator.utils.GenCodeConstant.WEB_CONFIGURATION_SUFFIX;
 
 /**
  * 项目生成 工具类
@@ -102,37 +96,71 @@ public class ProjectUtils {
         TYPE_MODULE_MAP.put(ProjectTypeEnum.BOOT, BOOT_MODULE);
     }
 
-    private static Map<String, Object> getImportPackages(ProjectGeneratorVO vo, DatabaseProperties databaseProperties) {
+    /**
+     * 扫描包名与 {@link BizConstant} 常量的对应关系。
+     *
+     * <p>能对上常量的一律生成常量引用而不是字面量：这两个包名是全部服务共享的约定，
+     * 写死成字符串以后常量改了，已生成的服务扫不到新包，且编译期无从发现。
+     */
+    private static final Map<String, String> COMPONENT_SCAN_CONSTANTS = Map.of(
+            BizConstant.UTIL_PACKAGE, "UTIL_PACKAGE",
+            BizConstant.BUSINESS_PACKAGE, "BUSINESS_PACKAGE");
+
+    private static Map<String, Object> getImportPackages(ProjectGeneratorVO vo) {
         Map<String, Object> map = new HashMap<>();
         Set<String> applicationImport = new TreeSet<>();
         applicationImport.add(EnableFormValidator.class.getCanonicalName());
-        applicationImport.add(BizConstant.class.getCanonicalName());
         applicationImport.add(ServerApplication.class.getCanonicalName());
+        map.put("applicationImport", applicationImport);
 
-        Set<String> webConfigurationImport = new TreeSet<>();
-        webConfigurationImport.add(LogFacade.class.getCanonicalName());
-        webConfigurationImport.add(BaseConfig.class.getCanonicalName());
-        webConfigurationImport.add(SysLogListener.class.getCanonicalName());
+        // 自定义基础包无常量可用，退回字面量
+        Set<String> staticImport = new TreeSet<>();
+        List<String> expressions = new ArrayList<>();
+        for (String scanPackage : resolveComponentScanPackages(vo)) {
+            String constant = COMPONENT_SCAN_CONSTANTS.get(scanPackage);
+            if (constant == null) {
+                expressions.add("\"" + scanPackage + "\"");
+            } else {
+                staticImport.add(BizConstant.class.getCanonicalName() + StrPool.DOT + constant);
+                expressions.add(constant);
+            }
+        }
+        map.put("componentScanStaticImport", staticImport);
+        map.put("componentScanExpressions", expressions);
+        return map;
+    }
 
-        Set<String> exceptionConfigurationImport = new TreeSet<>();
-        exceptionConfigurationImport.add(AbstractGlobalExceptionHandler.class.getCanonicalName());
-
-        Set<String> mybatisConfigurationImport = new TreeSet<>();
-        mybatisConfigurationImport.add(BaseMybatisConfiguration.class.getCanonicalName());
-        mybatisConfigurationImport.add(DataScopeInnerInterceptor.class.getCanonicalName());
-        mybatisConfigurationImport.add(DatabaseProperties.class.getCanonicalName());
-        mybatisConfigurationImport.add(InnerInterceptor.class.getCanonicalName());
-
-        if (MultiTenantType.NONE.eq(databaseProperties.getMultiTenantType())) {
-            mybatisConfigurationImport.add(MapperScan.class.getCanonicalName());
-            mybatisConfigurationImport.add(Repository.class.getCanonicalName());
+    /**
+     * 计算生成服务的组件扫描范围。
+     *
+     * <p>除了生成项目自身的包，还必须包含 {@link BizConstant#BUSINESS_PACKAGE} 和
+     * {@link BizConstant#UTIL_PACKAGE}：全局异常处理与 Web 配置由 {@code thinglinks-common-config}
+     * 提供、Mybatis 与数据源配置由 {@code thinglinks-datasource-config} 提供，两者的配置类同在
+     * 上述包下靠组件扫描生效；扫不到这两个包，生成的服务会缺少数据权限拦截器、租户列拦截器
+     * 和全局异常处理。
+     *
+     * <p>返回结果去重，并去掉被其它包名覆盖的子包，避免生成重复的扫描项。
+     */
+    private static List<String> resolveComponentScanPackages(ProjectGeneratorVO vo) {
+        Set<String> candidates = new LinkedHashSet<>();
+        candidates.add(BizConstant.UTIL_PACKAGE);
+        candidates.add(BizConstant.BUSINESS_PACKAGE);
+        if (StrUtil.isNotBlank(vo.getUtilParent())) {
+            candidates.add(vo.getUtilParent().trim());
+        }
+        if (StrUtil.isNotBlank(vo.getParent())) {
+            candidates.add(vo.getParent().trim());
         }
 
-        map.put("applicationImport", applicationImport);
-        map.put("webConfigurationImport", webConfigurationImport);
-        map.put("exceptionConfigurationImport", exceptionConfigurationImport);
-        map.put("mybatisConfigurationImport", mybatisConfigurationImport);
-        return map;
+        List<String> packages = new ArrayList<>();
+        for (String candidate : candidates) {
+            boolean coveredByOther = candidates.stream()
+                    .anyMatch(other -> !other.equals(candidate) && candidate.startsWith(other + StrPool.DOT));
+            if (!coveredByOther) {
+                packages.add(candidate);
+            }
+        }
+        return packages;
     }
 
     /**
@@ -227,9 +255,9 @@ public class ProjectUtils {
 
             // java
             writer(objectMap, StrUtil.format(JAVA_FORMAT, RUN_APPLICATION_SUFFIX), Paths.get(javaParentPath, serviceNameUpper + RUN_APPLICATION_SUFFIX).toString());
-            String configPath = Paths.get(javaParentPath, vo.getModuleName(), "config").toString();
-            writer(objectMap, StrUtil.format(JAVA_FORMAT, WEB_CONFIGURATION_SUFFIX), Paths.get(configPath, serviceNameUpper + WEB_CONFIGURATION_SUFFIX).toString());
-            writer(objectMap, StrUtil.format(JAVA_FORMAT, EXCEPTION_CONFIGURATION_SUFFIX), Paths.get(configPath, serviceNameUpper + EXCEPTION_CONFIGURATION_SUFFIX).toString());
+
+            // Dockerfile 与 pom.xml 同级：docker-compose 的 context 指向 server 模块目录
+            writer(objectMap, StrUtil.format(DOCKER_FORMAT, DOCKERFILE_NAME), Paths.get(modulePath, DOCKERFILE_NAME).toString());
 
             // resources
 //            writer(objectMap, StrUtil.format(RESOURCE_YML_FORMAT, BOOTSTRAP_SUFFIX), Paths.get(resourcePath, BOOTSTRAP_SUFFIX).toString());
@@ -239,6 +267,10 @@ public class ProjectUtils {
 //            writer(objectMap, StrUtil.format(RESOURCE_XML_FORMAT, LOGBACK_SPRING_DEV_SUFFIX), Paths.get(resourcePath, LOGBACK_SPRING_DEV_SUFFIX).toString());
             String gateway = vo.getProjectPrefix() + StrPool.DASH + GATEWAY_SERVER_SUFFIX;
             writer(objectMap, StrUtil.format(RESOURCE_YML_FORMAT, GATEWAY_SERVER_SUFFIX), Paths.get(resourcePath, gateway).toString());
+            // 服务自身的 Nacos dataId 模板：端口和接口文档分组与其它服务一样放在 Nacos，不写死在 application.yml
+            String serviceDataId = vo.getApplicationName() + StrPool.DOT + "yml";
+            writer(objectMap, StrUtil.format(RESOURCE_YML_FORMAT, SERVICE_SERVER_YML_SUFFIX),
+                    Paths.get(resourcePath, serviceDataId).toString());
         } else {
             // 增量追加 server pom文件
             String dependencyStr = StrUtil.format(
@@ -299,7 +331,7 @@ public class ProjectUtils {
         objectMap.put("MULTI_TENANT_TYPE_DATASOURCE_COLUMN", MultiTenantType.DATASOURCE_COLUMN);
         objectMap.put("MULTI_TENANT_TYPE_COLUMN", MultiTenantType.COLUMN);
         objectMap.put("multiTenantType", databaseProperties.getMultiTenantType());
-        objectMap.putAll(getImportPackages(vo, databaseProperties));
+        objectMap.putAll(getImportPackages(vo));
         return objectMap;
     }
 
@@ -432,9 +464,9 @@ public class ProjectUtils {
 
             // java
             writeZip(objectMap, zip, StrUtil.format(JAVA_FORMAT, RUN_APPLICATION_SUFFIX), Paths.get(javaParentPath, serviceNameUpper + RUN_APPLICATION_SUFFIX).toString());
-            String configPath = Paths.get(javaParentPath, vo.getModuleName(), "config").toString();
-            writeZip(objectMap, zip, StrUtil.format(JAVA_FORMAT, WEB_CONFIGURATION_SUFFIX), Paths.get(configPath, serviceNameUpper + WEB_CONFIGURATION_SUFFIX).toString());
-            writeZip(objectMap, zip, StrUtil.format(JAVA_FORMAT, EXCEPTION_CONFIGURATION_SUFFIX), Paths.get(configPath, serviceNameUpper + EXCEPTION_CONFIGURATION_SUFFIX).toString());
+
+            // Dockerfile 与 pom.xml 同级：docker-compose 的 context 指向 server 模块目录
+            writeZip(objectMap, zip, StrUtil.format(DOCKER_FORMAT, DOCKERFILE_NAME), Paths.get(modulePath, DOCKERFILE_NAME).toString());
 
             // resources
 //            writeZip(objectMap, zip, StrUtil.format(RESOURCE_YML_FORMAT, BOOTSTRAP_SUFFIX), Paths.get(resourcePath, BOOTSTRAP_SUFFIX).toString());
@@ -444,6 +476,10 @@ public class ProjectUtils {
 //            writeZip(objectMap, zip, StrUtil.format(RESOURCE_XML_FORMAT, LOGBACK_SPRING_DEV_SUFFIX), Paths.get(resourcePath, LOGBACK_SPRING_DEV_SUFFIX).toString());
             String gateway = vo.getProjectPrefix() + StrPool.DASH + GATEWAY_SERVER_SUFFIX;
             writeZip(objectMap, zip, StrUtil.format(RESOURCE_YML_FORMAT, GATEWAY_SERVER_SUFFIX), Paths.get(resourcePath, gateway).toString());
+            // 服务自身的 Nacos dataId 模板：端口和接口文档分组与其它服务一样放在 Nacos，不写死在 application.yml
+            String serviceDataId = vo.getApplicationName() + StrPool.DOT + "yml";
+            writeZip(objectMap, zip, StrUtil.format(RESOURCE_YML_FORMAT, SERVICE_SERVER_YML_SUFFIX),
+                    Paths.get(resourcePath, serviceDataId).toString());
         } else {
             // 增量追加 server pom文件
 

@@ -3,9 +3,9 @@ package com.mqttsnet.thinglinks.card.service.anytenant.impl;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.mqttsnet.basic.exception.BizException;
-import com.mqttsnet.basic.utils.StringUtils;
 import com.mqttsnet.thinglinks.card.abstrac.AbstractCard;
 import com.mqttsnet.thinglinks.card.entity.auto.IotCardAuthToken;
+import com.mqttsnet.thinglinks.card.vo.result.CardSimOpenResultVO;
 import com.mqttsnet.thinglinks.card.entity.channel.CardChannelInfo;
 import com.mqttsnet.thinglinks.card.enumeration.OperatorTypeEnum;
 import com.mqttsnet.thinglinks.card.service.anytenant.CardSimOpenAnyTenantService;
@@ -43,18 +43,31 @@ public class CardSimOpenAnyTenantServiceImpl implements CardSimOpenAnyTenantServ
     private final DefaultSupportManager defaultSupportManager;
 
 
-    protected CardSimOpenApiParam cardIsExist(CardSimOpenApiParam cardSimOpenApiParam) {
-        if (StringUtils.isEmpty(cardSimOpenApiParam.getCardNumber()) && StringUtils.isEmpty(cardSimOpenApiParam.getIccid())) {
+    protected CardSimOpenApiParam cardIsExist(CardSimOpenApiParam param) {
+        String cardNumber = normalizeIdentifier(param.getCardNumber(), 22);
+        String iccid = normalizeIdentifier(param.getIccid(), 30);
+        if (cardNumber == null && iccid == null) {
             throw new BizException("卡号信息错误，请检查MSISDN、ICCID、IMSI是否正确");
         }
-        if (StringUtils.isNotEmpty(cardSimOpenApiParam.getCardNumber())) {
-            processCardNumber(cardSimOpenApiParam);
-        } else if (StringUtils.isNotEmpty(cardSimOpenApiParam.getIccid())) {
-            processIccid(cardSimOpenApiParam);
-        }
-        return cardSimOpenApiParam;
+        param.setCardNumber(cardNumber);
+        param.setIccid(iccid);
+        return param;
     }
 
+    private static String normalizeIdentifier(String value, int legacyLength) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String normalized = value.strip();
+        int suffix = normalized.indexOf('_');
+        if (normalized.length() >= legacyLength && suffix >= 0) {
+            normalized = normalized.substring(0, suffix).strip();
+            if (normalized.isEmpty()) {
+                throw new BizException("卡标识缺少有效前缀");
+            }
+        }
+        return normalized;
+    }
 
     private IotCardAuthToken getPlatformToken(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimInfoPageQuery cardSimInfoPageQuery = new CardSimInfoPageQuery();
@@ -63,7 +76,7 @@ public class CardSimOpenAnyTenantServiceImpl implements CardSimOpenAnyTenantServ
         List<CardSimInfoResultVO> cardSimInfoResultVOList = cardSimInfoService.getCardSimInfoResultVOList(cardSimInfoPageQuery);
 
         if (CollUtil.isEmpty(cardSimInfoResultVOList)) {
-            log.error("未匹配到正确的SIM卡信息");
+            throw new BizException("未匹配到正确的SIM卡信息");
         }
 
         CardSimInfoResultVO cardSimInfoResultVO = cardSimInfoResultVOList.get(0);
@@ -95,366 +108,313 @@ public class CardSimOpenAnyTenantServiceImpl implements CardSimOpenAnyTenantServ
         return IotCardAuthToken.builder().cardNum(cardSimInfoResultVO.getCardNumber()).iccid(cardSimInfoResultVO.getIccid()).imsi(cardSimInfoResultVO.getImsi()).cardId(cardSimInfoResultVO.getId()).apnName(cardSimInfoResultVO.getApnName()).channelName(channelInfo.getChannelName()).supportId(OperatorTypeEnum.get(channelInfo.getOperatorType())).build();
     }
 
-    private void processCardNumber(CardSimOpenApiParam cardSimOpenApiParam) {
-        String cardNum = cardSimOpenApiParam.getCardNumber();
-        if (cardNum.length() >= 22) {
-            cardSimOpenApiParam.setCardNumber(cardNum.split("_")[0]);
-        }
-    }
-
-    private void processIccid(CardSimOpenApiParam cardSimOpenApiParam) {
-        String iccid = cardSimOpenApiParam.getIccid();
-        if (iccid.length() >= 30) {
-            cardSimOpenApiParam.setIccid(iccid.split("_")[0]);
-            cardSimOpenApiParam.setCardNumber(null);
-        }
-    }
-
-    private IotCardAuthToken executeStrategy(IotCardAuthToken iotToken) {
+    private CardSimOpenResultVO executeStrategy(IotCardAuthToken iotToken) {
         AbstractCard abstractCard = defaultSupportManager.getSpecificProviders(iotToken.getSupportId());
-        return abstractCard.prepareCollar(iotToken);
+        return CardSimOpenResultVO.from(abstractCard.prepareCollar(iotToken));
     }
 
     @Override
-    public IotCardAuthToken simBasicInfo(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simBasicInfo(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23S00);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simChangeHistory(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simChangeHistory(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23S02);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simImei(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simImei(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23S04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simPlatformBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simPlatformBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23S05);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simMoSmsBatch(CardSimOpenApiParam cardSimOpenApiParam) throws Exception {
+    public CardSimOpenResultVO simMoSmsBatch(CardSimOpenApiParam cardSimOpenApiParam) throws Exception {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25C03);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simDataUsageInPool(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simDataUsageInPool(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23U12);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simDataUsage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simDataUsage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25U04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25S04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simSession(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simSession(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25M01);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simCommunicationFunctionStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simCommunicationFunctionStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23M08);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken groupDataUsage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO groupDataUsage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23U04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken groupDataMargin(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO groupDataMargin(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.GROUP_DATA_MARGIN);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simApnFunction(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simApnFunction(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23M07);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simGroupByMember(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simGroupByMember(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23E02);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simGprsStatusReset(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simGprsStatusReset(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25M03);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken groupMemberDataUsage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO groupMemberDataUsage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23E04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken positionLocationMessage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO positionLocationMessage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25L00);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken districtPositionLocationMessage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO districtPositionLocationMessage(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25L01);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken lastPositionLocation(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO lastPositionLocation(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25L02);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken locationRegeo(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO locationRegeo(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25L42);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken changeSimStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO changeSimStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23S03);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simStatusBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simStatusBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23S06);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simParameterNodeBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simParameterNodeBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23M19);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simDataMargin(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simDataMargin(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23U07);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simBatchResult(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simBatchResult(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23M10);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simDataUsageDailyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simDataUsageDailyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25U01);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simDataUsageMonthlyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simDataUsageMonthlyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25U03);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken cardBindStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO cardBindStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23A04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simCommunicationFunctionBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simCommunicationFunctionBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23M09);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simSmsMargin(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simSmsMargin(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23U06);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simSmsUsageMonthlyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simSmsUsageMonthlyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25U02);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simSmsUsageDailyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simSmsUsageDailyBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25U00);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken simMtSmsBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO simMtSmsBatch(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25C02);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken onOffStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO onOffStatus(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25M00);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken balanceInfo(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO balanceInfo(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23B01);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken ecBill(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO ecBill(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API23B00);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken lastDistrictPosition(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO lastDistrictPosition(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25L04);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
     @Override
-    public IotCardAuthToken translate(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
+    public CardSimOpenResultVO translate(CardSimOpenApiParam cardSimOpenApiParam) throws IOException {
         CardSimOpenApiParam tCardInfo = cardIsExist(cardSimOpenApiParam);
         IotCardAuthToken iotToken = getPlatformToken(tCardInfo);
         iotToken.setRequestType(RequestType.API25L06);
-        IotCardAuthToken result = executeStrategy(iotToken);
-        return result;
+        return executeStrategy(iotToken);
     }
 
 

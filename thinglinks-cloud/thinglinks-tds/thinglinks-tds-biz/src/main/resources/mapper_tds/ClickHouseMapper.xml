@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    ClickHouse 扩展库 SQL。
+
+    约定：
+    · 标识符(库/表/列)一律 ${} 拼接 —— SQL 的标识符位置不接受占位符绑定；
+      入参已由 TdsSqlGuard 白名单校验，本文件不得被未校验的入参驱动。
+    · 值类一律 #{} 绑定。
+    · 列别名一律沿用调用方传入的列名原文，不改大小写 —— 物模型 propertyCode 允许驼峰，
+      设备影子按原名取值，统一转小写会让属性值全部取空。
+
+    以下两条已在 clickhouse-server 26.7 上实测踩过，改动前请先看明白：
+    1) 查询一律带表别名 t 并限定列名。写 `max(ts) AS ts, argMaxIf(x, ts, ...)` 会让别名 ts
+       遮蔽列 ts，argMaxIf 的第二个入参被解析成 max(ts)，直接报 ILLEGAL_AGGREGATION。
+    2) 时间边界一律 fromUnixTimestamp64Nano(#{...})。DateTime64(9) 与纳秒整数直接比较会按
+       「整秒」解释而 DECIMAL_OVERFLOW —— 注意 INSERT 时同样的整数却是按 tick 解释的，
+       两边不一致，只有比较这一侧需要显式转换。
+-->
+<mapper namespace="com.mqttsnet.thinglinks.tds.mapper.ClickHouseMapper">
+
+    <update id="createDatabase">
+        CREATE DATABASE IF NOT EXISTS ${db}
+    </update>
+
+    <!--
+        业务列一律 Nullable(见 ChTypeMapper)：argMaxIf 无匹配行时返回类型默认值而不是 NULL，
+        非 Nullable 的 Float64 会让「从未上报过的属性」在影子里显示成 0。
+        ts 是排序键成员，不能 Nullable。
+    -->
+    <update id="createSuperTable">
+        CREATE TABLE IF NOT EXISTS ${db}.${table}
+        <foreach item="col" collection="columns" open="(" separator="," close=")">
+            ${col.name} ${col.type}
+        </foreach>
+        ENGINE = MergeTree
+        PARTITION BY toYYYYMM(ts)
+        ORDER BY (device_identification, ts)
+    </update>
+
+    <update id="createSubTableIndex">
+        CREATE TABLE IF NOT EXISTS ${db}._tl_sub_table_index
+        (
+            sub_table_name        String,
+            stable_name           String,
+            device_identification String,
+            updated_at            DateTime DEFAULT now()
+        )
+        ENGINE = ReplacingMergeTree(updated_at)
+        ORDER BY sub_table_name
+    </update>
+
+    <delete id="dropTable">
+        DROP TABLE IF EXISTS ${db}.${table}
+    </delete>
+
+    <update id="addColumn">
+        ALTER TABLE ${db}.${table} ADD COLUMN IF NOT EXISTS ${column.name} ${column.type}
+    </update>
+
+    <delete id="dropColumn">
+        ALTER TABLE ${db}.${table} DROP COLUMN IF EXISTS ${column}
+    </delete>
+
+    <update id="renameColumn">
+        ALTER TABLE ${db}.${table} RENAME COLUMN ${oldName} TO ${newName}
+    </update>
+
+    <select id="describeTable" resultType="java.util.Map">
+        DESCRIBE TABLE ${db}.${table}
+    </select>
+
+    <!--
+        用 SHOW TABLES 而不是查 system.tables：clickhouse-jdbc 0.9.0(v2 驱动)对
+        `SELECT ... FROM system.tables WHERE database = ?` 这种带绑定参数的写法会在参数解析阶段
+        抛 ArrayIndexOutOfBoundsException(已实测)。库名本就是 ${} 拼接的标识符，改用 SHOW 后不含绑定参数。
+        内部索引表由 manager 侧过滤。
+    -->
+    <select id="listTables" resultType="java.lang.String">
+        SHOW TABLES FROM ${db}
+    </select>
+
+    <!-- FINAL：ReplacingMergeTree 未合并时可能有多版，取合并后的最新一版 -->
+    <select id="lookupSubTableIndex" resultType="java.util.Map">
+        SELECT stable_name, device_identification
+        FROM ${db}._tl_sub_table_index FINAL
+        WHERE sub_table_name = #{subTableName}
+        LIMIT 1
+    </select>
+
+    <insert id="insertSubTableIndex">
+        INSERT INTO ${db}._tl_sub_table_index (sub_table_name, stable_name, device_identification)
+        VALUES (#{subTableName}, #{stableName}, #{deviceIdentification})
+    </insert>
+
+    <delete id="deleteSubTableIndexByStable">
+        ALTER TABLE ${db}._tl_sub_table_index DELETE WHERE stable_name = #{stableName}
+    </delete>
+
+    <!--
+        ClickHouse 没有多表 INSERT，manager 已按目标表分组，这里只写一张表。
+        列顺序由 columns 决定，行值顺序必须与之一一对应。
+    -->
+    <insert id="insertRows">
+        INSERT INTO ${db}.${table}
+        <foreach item="col" collection="columns" open="(" separator="," close=")">${col}</foreach>
+        VALUES
+        <foreach item="row" collection="rows" separator=",">
+            <foreach item="value" collection="row" open="(" separator="," close=")">#{value}</foreach>
+        </foreach>
+    </insert>
+
+    <!--
+        区间原始行。列清单必须显式给出：不能用 `SELECT * EXCEPT (sub_table_name)` ——
+        clickhouse-jdbc 0.9.0 的参数解析器遇到 EXCEPT 会把占位符数量算成 0，
+        带绑定参数时抛 ArrayIndexOutOfBoundsException(已实测)。
+        manager 在 columns 为空时用 describe 的结果补全，内部列不会出现在里面。
+    -->
+    <select id="queryRange" resultType="java.util.Map">
+        SELECT t.ts AS ts
+        <foreach item="col" collection="columns">, t.${col} AS ${col}</foreach>
+        FROM ${db}.${table} AS t
+        <where>
+            <if test="device != null and device != ''">t.device_identification = #{device}</if>
+            <if test="start != null and end != null">
+                AND t.ts BETWEEN fromUnixTimestamp64Nano(#{start}) AND fromUnixTimestamp64Nano(#{end})
+            </if>
+        </where>
+        ORDER BY t.ts <if test="desc">DESC</if><if test="!desc">ASC</if>
+        <if test="limit != null">LIMIT #{limit}</if>
+    </select>
+
+    <!--
+        设备影子：逐列 argMaxIf(col, ts, col IS NOT NULL)。
+        不能写成 ORDER BY ts DESC LIMIT 1 —— mqs 每次只写本次上报到的列，取整行会让
+        没出现在最后一次上报里的属性全部变空，控制台表现为「影子属性时有时无」。
+    -->
+    <select id="queryLatestPerColumn" resultType="java.util.Map">
+        SELECT max(t.ts) AS ts
+        <foreach item="col" collection="columns">
+            , argMaxIf(t.${col}, t.ts, t.${col} IS NOT NULL) AS ${col}
+        </foreach>
+        FROM ${db}.${table} AS t
+        <where>
+            <if test="device != null and device != ''">t.device_identification = #{device}</if>
+        </where>
+    </select>
+
+    <!--
+        降采样。GROUP BY 天然跳过无数据的窗口，与 TDengine 不写 FILL 的行为一致 ——
+        补零会让上层把服务端造出来的点当成设备真实读数。
+        count() 是 UInt64，toInt64 兜一次，避免调用方按 Long 取值时拿到 BigInteger。
+    -->
+    <select id="queryDownsampled" resultType="java.util.Map">
+        SELECT toStartOfInterval(t.ts, ${interval}) AS ts, toInt64(count()) AS sample_count
+        <foreach item="col" collection="numeric">
+            , avg(t.${col}) AS ${col}_avg
+            , min(t.${col}) AS ${col}_min
+            , max(t.${col}) AS ${col}_max
+            , argMax(t.${col}, t.ts) AS ${col}_last
+        </foreach>
+        <foreach item="col" collection="text">
+            , argMax(t.${col}, t.ts) AS ${col}_last
+        </foreach>
+        FROM ${db}.${table} AS t
+        <where>
+            <if test="device != null and device != ''">t.device_identification = #{device}</if>
+            AND t.ts BETWEEN fromUnixTimestamp64Nano(#{start}) AND fromUnixTimestamp64Nano(#{end})
+        </where>
+        <!-- GROUP BY 必须重复整个表达式：写 GROUP BY ts 会命中 SELECT 的别名而不是分窗结果 -->
+        GROUP BY toStartOfInterval(t.ts, ${interval})
+        ORDER BY ts ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="queryStats" resultType="java.util.Map">
+        SELECT toInt64(count()) AS sample_count
+        <foreach item="col" collection="numeric">
+            , toInt64(count(t.${col})) AS ${col}_count
+            , avg(t.${col}) AS ${col}_avg
+            , min(t.${col}) AS ${col}_min
+            , max(t.${col}) AS ${col}_max
+            , argMin(t.${col}, t.ts) AS ${col}_first
+            , argMax(t.${col}, t.ts) AS ${col}_last
+        </foreach>
+        FROM ${db}.${table} AS t
+        <where>
+            <if test="device != null and device != ''">t.device_identification = #{device}</if>
+            AND t.ts BETWEEN fromUnixTimestamp64Nano(#{start}) AND fromUnixTimestamp64Nano(#{end})
+        </where>
+    </select>
+
+    <!--
+        跨子表统计。分组列别名固定为 tbname、取值是子表名原文 —— 调用方拿它反查设备。
+        与 TDengine 一致：没有数据的子表不返回行，由调用方补 count=0，这里不补。
+    -->
+    <select id="queryStatsGroupedBySubTable" resultType="java.util.Map">
+        SELECT t.sub_table_name AS tbname, toInt64(count()) AS sample_count
+        <foreach item="col" collection="numeric">
+            , toInt64(count(t.${col})) AS ${col}_count
+            , avg(t.${col}) AS ${col}_avg
+            , min(t.${col}) AS ${col}_min
+            , max(t.${col}) AS ${col}_max
+            , argMax(t.${col}, t.ts) AS ${col}_last
+        </foreach>
+        FROM ${db}.${table} AS t
+        WHERE t.ts BETWEEN fromUnixTimestamp64Nano(#{start}) AND fromUnixTimestamp64Nano(#{end})
+        <if test="subTables != null and subTables.size() > 0">
+            AND t.sub_table_name IN
+            <foreach item="sub" collection="subTables" separator="," open="(" close=")">#{sub}</foreach>
+        </if>
+        GROUP BY t.sub_table_name
+        LIMIT #{limit}
+    </select>
+
+</mapper>

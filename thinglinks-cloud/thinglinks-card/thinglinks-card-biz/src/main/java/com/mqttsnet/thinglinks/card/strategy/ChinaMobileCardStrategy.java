@@ -79,18 +79,15 @@ public class ChinaMobileCardStrategy extends AbstractCard {
             String res = fetchTokenResponse(channelInfo, transid);
             ApiResponse response = JSONObject.parseObject(res, ApiResponse.class);
             if (Objects.isNull(response)) {
-                log.warn("移动官方 Onelink 直连获取令牌时返回空响应");
                 return null;
             }
-            log.debug("移动官方 Onelink 直连令牌请求完成，status={}", response.getStatus());
             // 判断是否成功
             if (HttpStatus.ONE_LINK_STATUS.equals(response.getStatus())) {
                 // 获取token成功
                 return processSuccessfulResponse(response, transid, channelInfo, iotToken);
             }
         } catch (Exception e) {
-            log.error("移动官方 Onelink 直连获取令牌失败，exceptionType={}",
-                    e.getClass().getSimpleName());
+            log.warn("运营商认证失败，channelId={}, errorType={}", channelInfo.getId(), e.getClass().getSimpleName());
         }
         return null;
     }
@@ -102,7 +99,7 @@ public class ChinaMobileCardStrategy extends AbstractCard {
     private String fetchTokenResponse(CardChannelInfo channelInfo, String transid) throws Exception {
         String url = OperatorRequestConstants.CHINA_MOBILE_URL_PREFIX + OperatorRequestConstants.TOKEN;
 
-        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromHttpUrl(url)
+        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromUriString(url)
                 .queryParam(IotCardConstants.APPID, channelInfo.getAppId())
                 .queryParam(IotCardConstants.PASSWORD, channelInfo.getPassword())
                 .queryParam(IotCardConstants.TRANSID, transid);

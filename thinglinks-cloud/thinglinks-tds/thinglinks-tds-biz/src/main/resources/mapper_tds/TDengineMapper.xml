@@ -101,21 +101,22 @@
     </update>
 
     <update id="alterSuperTableTagRename">
-        ALTER
-        #{dataBaseName}.
-        #{superTableName}
-        RENAME
-        TAG
-        ${oldName}
-        ${newName};
+        ALTER STABLE ${dataBaseName}.${superTableName}
+        RENAME TAG ${oldName} ${newName}
     </update>
 
     <update id="createSuperTable">
-        CREATE
-        STABLE if not exists
-        #{dataBaseName}
-        .
-        #{superTableName}
+        CREATE STABLE IF NOT EXISTS ${dataBaseName}.${superTableName}
+        (
+        <foreach item="col" collection="columns" separator=",">
+            ${col.name} ${col.type}
+        </foreach>
+        )
+        TAGS (
+        <foreach item="tag" collection="tags" separator=",">
+            ${tag.name} ${tag.type}
+        </foreach>
+        )
     </update>
 
     <delete id="dropSuperTable">
@@ -153,47 +154,47 @@
     </select>
 
     <insert id="insertTableData">
-        insert into #{dataBaseName}.#{tableName}
-        <foreach item="item" collection="schemaFieldValues" separator=","
-                 open="(" close=")" index="">
-            ${item.fieldName}
+        INSERT INTO ${dataBaseName}.${tableName}
+        <if test="tagsFieldValues != null and tagsFieldValues.size() > 0">
+            USING ${dataBaseName}.${superTableName}
+            TAGS
+            <foreach item="tag" collection="tagsFieldValues" separator=","
+                     open="(" close=")">
+                #{tag.fieldValue}
+            </foreach>
+        </if>
+        <foreach item="field" collection="schemaFieldValues" separator=","
+                 open="(" close=")">
+            ${field.fieldName}
         </foreach>
-        using #{dataBaseName}.#{superTableName}
-        tags
-        <foreach item="item" collection="tagsFieldValues" separator=","
-                 open="(" close=")" index="">
-            <choose>
-                <!-- Check if dataType is not null and needs quoting -->
-                <when test="item.dataType != null and item.dataType.quoted">
-                    #{item.fieldValue}
-                </when>
-                <!-- Default behavior if dataType is null (no quotes in this case) -->
-                <when test="item.dataType == null">
-                    #{item.fieldValue}
-                </when>
-                <!-- If dataType doesn't require quotes -->
-                <otherwise>
-                    #{item.fieldValue}
-                </otherwise>
-            </choose>
+        VALUES
+        <foreach item="field" collection="schemaFieldValues" separator=","
+                 open="(" close=")">
+            #{field.fieldValue}
         </foreach>
-        values
-        <foreach item="item" collection="schemaFieldValues" separator=","
-                 open="(" close=")" index="">
-            <choose>
-                <!-- Check if dataType is not null and needs quoting -->
-                <when test="item.dataType != null and item.dataType.quoted">
-                    #{item.fieldValue}
-                </when>
-                <!-- Default behavior if dataType is null (no quotes in this case) -->
-                <when test="item.dataType == null">
-                    #{item.fieldValue}
-                </when>
-                <!-- If dataType doesn't require quotes -->
-                <otherwise>
-                    #{item.fieldValue}
-                </otherwise>
-            </choose>
+    </insert>
+
+    <insert id="batchInsertTableData">
+        INSERT INTO
+        <foreach item="table" collection="tableDTOs" separator=" ">
+            ${table.dataBaseName}.${table.tableName}
+            <if test="table.tagsFieldValues != null and table.tagsFieldValues.size() > 0">
+                USING ${table.dataBaseName}.${table.superTableName}
+                TAGS
+                <foreach item="tag" collection="table.tagsFieldValues" separator=","
+                         open="(" close=")">
+                    #{tag.fieldValue}
+                </foreach>
+            </if>
+            <foreach item="field" collection="table.schemaFieldValues" separator=","
+                     open="(" close=")">
+                ${field.fieldName}
+            </foreach>
+            VALUES
+            <foreach item="field" collection="table.schemaFieldValues" separator=","
+                     open="(" close=")">
+                #{field.fieldValue}
+            </foreach>
         </foreach>
     </insert>
 
@@ -229,6 +230,101 @@
                 select last(*) from #{dataBaseName}.#{tableName}
             </otherwise>
         </choose>
+    </select>
+
+    <!--
+        区间降采样。标识符与 INTERVAL 走 ${} 拼接(这两个位置 TDengine 都不接受占位符绑定),
+        入参已由 TdsSqlGuard 逐个白名单校验;时间戳仍走 #{} 绑定。
+        不写 FILL:让 TDengine 跳过无数据的窗口,返回的每一行都对应真实上报。
+    -->
+    <select id="queryDownsampledRange" resultType="java.util.Map">
+        select _wstart as ts, count(*) as sample_count
+        <foreach item="col" collection="query.numericColumns">
+            , avg(${col}) as ${col}_avg
+            , min(${col}) as ${col}_min
+            , max(${col}) as ${col}_max
+            , last(${col}) as ${col}_last
+        </foreach>
+        <foreach item="col" collection="query.textColumns">
+            , last(${col}) as ${col}_last
+        </foreach>
+        from ${query.dataBaseName}.${query.tableName}
+        where ts BETWEEN #{query.startTime} AND #{query.endTime}
+        interval(${query.interval})
+        order by _wstart asc
+        limit #{query.limit}
+    </select>
+
+
+    <!--
+        区间统计:不分窗,整个区间聚合成一行。标识符走 ${} 拼接(TDengine 这些位置不接受占位符),
+        入参已由 TdsSqlGuard 逐个白名单校验;时间戳仍走 #{} 绑定。
+    -->
+    <!--
+        原始行查询：不分窗，只裁列 + 限条数。
+        ts 显式列出而不用 select *：select * 会把该服务的全部列都带回来（含调用方没要的），
+        区间一大就是几千行 × 十几列。
+    -->
+    <select id="queryRawRange" resultType="java.util.Map">
+        select ts
+        <foreach item="col" collection="query.numericColumns">
+            , ${col}
+        </foreach>
+        <foreach item="col" collection="query.textColumns">
+            , ${col}
+        </foreach>
+        from ${query.dataBaseName}.${query.tableName}
+        where ts BETWEEN #{query.startTime} AND #{query.endTime}
+        <!--
+            降序 + limit：截断时丢掉的是区间<b>前段</b>，留下最新的若干行。
+            写成 asc 的话超限会丢掉最新数据，而「最近怎么了」正是诊断最常问的。
+            调用方负责翻成升序，并用 truncated 说明前段没覆盖到。
+        -->
+        order by ts desc
+        limit #{query.limit}
+    </select>
+
+    <select id="queryRangeStats" resultType="java.util.Map">
+        select count(*) as sample_count
+        <foreach item="col" collection="query.numericColumns">
+            , count(${col}) as ${col}_count
+            , avg(${col}) as ${col}_avg
+            , min(${col}) as ${col}_min
+            , max(${col}) as ${col}_max
+            , first(${col}) as ${col}_first
+            , last(${col}) as ${col}_last
+        </foreach>
+        from ${query.dataBaseName}.${query.tableName}
+        where ts BETWEEN #{query.startTime} AND #{query.endTime}
+    </select>
+
+    <!--
+        超级表跨子表统计,按 tbname 伪列分组。
+        不用 tag 分组:建表时 tag 名拼成了 device_identificaiton,按正确拼写查不到列。
+        子表名由调用方推导,这里只做 in 限定与分组。
+
+        tbname 不加别名是刻意的:它是 TDengine 保留字,写成 `tbname as tbname`
+        会被解析成非法别名并报 0x2600 语法错误。不加别名时结果列名本就是 tbname。
+    -->
+    <select id="queryStatsGroupedByTable" resultType="java.util.Map">
+        select tbname, count(*) as sample_count
+        <foreach item="col" collection="query.numericColumns">
+            , count(${col}) as ${col}_count
+            , avg(${col}) as ${col}_avg
+            , min(${col}) as ${col}_min
+            , max(${col}) as ${col}_max
+            , last(${col}) as ${col}_last
+        </foreach>
+        from ${query.dataBaseName}.${query.tableName}
+        where ts BETWEEN #{query.startTime} AND #{query.endTime}
+        <if test="query.compareTableNames != null and query.compareTableNames.size() > 0">
+            and tbname in
+            <foreach item="sub" collection="query.compareTableNames" separator="," open="(" close=")">
+                '${sub}'
+            </foreach>
+        </if>
+        group by tbname
+        limit #{query.limit}
     </select>
 
 

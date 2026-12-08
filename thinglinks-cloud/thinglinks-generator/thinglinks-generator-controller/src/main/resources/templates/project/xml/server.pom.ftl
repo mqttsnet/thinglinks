@@ -25,12 +25,13 @@
             <artifactId>${projectPrefix}-common-config</artifactId>
             <version>${r"${revision}"}</version>
         </dependency>
-        <!-- 用户信息注入 - 微服务版实现类 -->
+        <!-- 数据源与 Mybatis 配置：生成的服务默认连库，不连库时可去掉本依赖 -->
         <dependency>
             <groupId>${pg.groupId}</groupId>
-            <artifactId>${projectPrefix}-login-user-cloud-impl</artifactId>
+            <artifactId>${projectPrefix}-datasource-config</artifactId>
             <version>${r"${revision}"}</version>
         </dependency>
+        <!-- 操作日志、登录用户等基础能力依赖 oauth 的对外接口与微服务实现 -->
         <dependency>
             <groupId>${pg.groupId}</groupId>
             <artifactId>${projectPrefix}-oauth-api</artifactId>
@@ -41,11 +42,10 @@
             <artifactId>${projectPrefix}-oauth-cloud-impl</artifactId>
             <version>${r"${revision}"}</version>
         </dependency>
-        <dependency>
-            <groupId>${pg.groupId}</groupId>
-            <artifactId>${projectPrefix}-base-cloud-impl</artifactId>
-            <version>${r"${revision}"}</version>
-        </dependency>
+        <!--
+          这里只保留全部微服务都需要的基础依赖。
+          需要调用 base、system、link 等其它服务时，再按需加入对应的 xxx-cloud-impl。
+        -->
         <dependency>
             <groupId>${pg.groupId}</groupId>
             <artifactId>${projectPrefix}-data-scope-sdk</artifactId>

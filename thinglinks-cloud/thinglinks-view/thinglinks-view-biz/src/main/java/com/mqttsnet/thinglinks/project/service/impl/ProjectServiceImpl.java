@@ -142,6 +142,11 @@ public class ProjectServiceImpl extends SuperServiceImpl<ProjectManager, Long, P
      * @return {@link ProjectDetailsResultVO} 项目详情
      */
     @Override
+    public Project getByProjectIdentification(String projectIdentification) {
+        return superManager.getByProjectIdentification(projectIdentification);
+    }
+
+    @Override
     public ProjectDetailsResultVO getProjectDetailsByProjectIdentification(String projectIdentification) {
         Project project = superManager.getByProjectIdentification(projectIdentification);
         if (null == project) {

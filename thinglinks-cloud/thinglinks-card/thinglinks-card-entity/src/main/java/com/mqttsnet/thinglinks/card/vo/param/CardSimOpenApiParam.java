@@ -48,7 +48,7 @@ public class CardSimOpenApiParam implements Serializable {
     /**
      * 租户ID
      */
-    @Schema(description = "租户ID")
+    @Schema(description = "兼容旧客户端的可选字段；服务端使用已认证会话的企业")
     private String tenantId;
     /**
      * SIM卡唯一识别码
