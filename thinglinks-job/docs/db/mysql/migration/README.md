@@ -4,16 +4,10 @@
 
 | 序号 | 文件 | 用途 |
 | --- | --- | --- |
-| V0001 | [`V0001__sync_thinglinks_job_definitions.sql`](V0001__sync_thinglinks_job_definitions.sql) | 补齐 ThingLinks 任务定义并修正旧版默认配置 |
+| V0001 | [`V0001__sync_thinglinks_job_definitions.sql`](V0001__sync_thinglinks_job_definitions.sql) | 补齐 thinglinks 任务定义并修正旧版默认配置 |
+| V0002 | [`V0002__upgrade_scheduler_schema.sql`](V0002__upgrade_scheduler_schema.sql) | 升级调度表及登录字段，停用待重置的旧版账号 |
 
-后续脚本依次使用 `V0002`、`V0003`：
-
-```text
-V0002__add_job_log_column.sql
-V0003__add_job_info_index.sql
-```
-
-文件名使用 `V{四位序号}__{英文小写下划线描述}.sql`。序号只表示数据库变更顺序，与 Job 应用版本和发行类型无关。
+后续脚本从 `V0003` 开始。文件名使用 `V{四位序号}__{英文小写下划线描述}.sql`。序号只表示数据库变更顺序，与 Job 应用版本和发行类型无关。
 
 ## 需要注意
 
