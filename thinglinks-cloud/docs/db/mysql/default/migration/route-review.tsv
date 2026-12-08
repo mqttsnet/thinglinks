@@ -1,0 +1,745 @@
+快照差异	映射ID	方法	URI	资源码	处理	来源	依据或待核事项
+删除	215458769570627605	ALL	/system/defDict/**	tenant:system:defDict	精确移除	实库差异	Pro 移除此通配授权；按资源、方法和 URI 匹配
+删除	215458769570627606	ALL	/system/defDictItem/**	tenant:system:defDict	精确移除	实库差异	Pro 移除此通配授权；按资源、方法和 URI 匹配
+删除	215458769570627595	ALL	/system/defDictItem/**	tenant:system:dict2:dictItem	精确移除	实库差异	Pro 移除此通配授权；按资源、方法和 URI 匹配
+新增	698000000001000011	DELETE	/base/baseOrg	basic:user:employee:delete	拒绝并清理	原页面候选	机构删除使用 basic:user:org:delete
+新增	698000000001000012	DELETE	/base/baseOrg	basic:user:position:delete	拒绝并清理	原页面候选	机构删除使用 basic:user:org:delete
+新增	698000000001000032	DELETE	/base/file	tenant:system:file:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000034	DELETE	/card/cardChannelInfo/deleteChannelInfos	card:channel:cardChannelInfo:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000038	DELETE	/card/cardChannelInfoConfig	card:channel:cardChannelInfo:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000043	DELETE	/card/cardSimInfo/deleteBatchCardSimInfo	card:sim:cardSimInfo:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000044	DELETE	/card/cardSimInfo/deleteCardSimInfo/{id}	card:sim:cardSimInfo:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000054	DELETE	/generator/defGenTableColumn	tenant:developer:tools:generator:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000055	DELETE	/generator/defGenTestSimple	tenant:developer:demo:simple	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000059	DELETE	/generator/defGenTestTree	tenant:developer:demo:tree	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000080	DELETE	/link/device/deleteDevice/{id}	link:device:device:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000081	DELETE	/link/device/deleteDevices	link:device:device:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000118	DELETE	/link/deviceAction/disconnect/{id}	link:device:device:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000132	DELETE	/link/deviceGroupRel	link:group:deviceGroup:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000154	DELETE	/link/otaUpgradeRecords	basic:link:otaUpgradeTasks:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000158	DELETE	/link/otaUpgradeTasks/deleteOtaUpgradeTask/{id}	basic:link:otaUpgradeTasks:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000159	DELETE	/link/otaUpgradeTasks/deleteOtaUpgradeTasks	basic:link:otaUpgradeTasks:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000166	DELETE	/link/otaUpgrades/deleteOtaUpgrade/{id}	basic:link:otaUpgrades:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000167	DELETE	/link/otaUpgrades/deleteOtaUpgrades	basic:link:otaUpgrades:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000172	DELETE	/link/product/deleteProduct/{id}	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000173	DELETE	/link/product/deleteProducts	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000218	DELETE	/link/productCommand	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000222	DELETE	/link/productCommandRequest	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000226	DELETE	/link/productCommandResponse	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000230	DELETE	/link/productProperty	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000235	DELETE	/link/productService	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000240	DELETE	/link/productTopic	link:product:product:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000291	DELETE	/rule/dataBridge/deleteDataBridge/{id}	rule:integration:bridge:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000299	DELETE	/rule/dataSource/deleteDataSource/{id}	rule:integration:datasource:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019292	DELETE	/rule/groovyScript	rule:groovy:ruleGroovyScript:delete	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019291	DELETE	/rule/groovyScript/deleteGroovyScript/{id}	rule:groovy:ruleGroovyScript:delete	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000317	DELETE	/rule/pluginInfo/uninstallAllPluginsForInstances/{id}	rule:plugin:pluginInfo:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000325	DELETE	/rule/rule/deleteRule/{id}	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000326	DELETE	/rule/rule/deleteRules	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000332	DELETE	/rule/ruleAlarm	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000333	DELETE	/rule/ruleAlarm/deleteRuleAlarm/{id}	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000344	DELETE	/rule/ruleAlarmChannel	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000345	DELETE	/rule/ruleAlarmChannel/deleteAlarmChannel/{id}	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000353	DELETE	/rule/ruleAlarmRecord	rule:alarm:record	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000354	DELETE	/rule/ruleAlarmRecord/deleteAlarmRecord/{id}	rule:alarm:record	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000376	DELETE	/rule/ruleInstance/deleteRuleInstance/{id}	rule:engine:chained:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000385	DELETE	/rule/subscriptionSource/deleteSubscriptionSource/{id}	rule:integration:subscription:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000400	DELETE	/sopadmin/sopNotifyInfo	tenant:sop:notify:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000410	DELETE	/system/defDict	tenant:system:defDict:delete	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000411	DELETE	/system/defDict	tenant:system:dict2:delete	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000427	DELETE	/system/defDictItem	tenant:system:dict2:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000445	DELETE	/system/defResource	tenant:application:application:delete	拒绝并清理	原页面候选	平台资源写操作与应用增删改授权分离
+新增	698000000001000474	DELETE	/video/broadcast/stop	video:device:live:broadcast	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000491	DELETE	/video/deviceGroup	video:device:group:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/device/group/index.vue 和同名控制器（含继承接口）
+新增	698000000001000500	DELETE	/video/deviceGroupRelation/{id}	video:device:group:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000502	DELETE	/video/download/stop	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000503	DELETE	/video/notifySubscription	video:device:alarm:subscription:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/device/alarm/subscription/index.vue 和同名控制器（含继承接口）
+新增	698000000001000511	DELETE	/video/platform	video:platform:info:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/platform/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000519	DELETE	/video/platformCatalog	video:platform:catalog:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000525	DELETE	/video/platformChannel/unbind	video:platform:catalog:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000527	DELETE	/video/play/stop	video:device:live:play	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000534	DELETE	/video/playback/stop	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000540	DELETE	/video/recordPlan	video:record:plan:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/record/plan/index.vue 和同名控制器（含继承接口）
+新增	698000000001000546	DELETE	/video/sipConfig	video:sip:config:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/sip/config/index.vue 和同名控制器（含继承接口）
+新增	698000000001000556	DELETE	/video/videoChannel	video:device:channel:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/device/channel/index.vue 和同名控制器（含继承接口）
+新增	698000000001000557	DELETE	/video/videoChannel	video:device:info:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000569	DELETE	/video/videoDevice	video:device:info:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/device/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000579	DELETE	/video/videoGatewayMapping	video:gateway:mapping:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/gateway/mapping/index.vue 和同名控制器（含继承接口）
+新增	698000000001000584	DELETE	/video/videoMediaServer/deleteMediaServer/{id}	video:media:server:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000585	DELETE	/video/videoMediaServer/deleteMediaServers	video:media:server:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000608	DELETE	/video/videoStreamProxy/deleteStreamProxies	video:media:proxy:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000609	DELETE	/video/videoStreamProxy/deleteStreamProxy/{id}	video:media:proxy:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000622	DELETE	/video/videoStreamPush	video:media:push:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
+新增	698000000001000625	DELETE	/video/videoStreamPush/deleteStreamPush/{id}	video:media:push:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900029	DELETE	/view/project/deleteProject/{id}	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900035	DELETE	/view/projectTemplate/deleteTemplate/{id}	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000001	GET	/base/baseDict/check	basic:base:dict	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000002	GET	/base/baseDictItem/check	basic:base:dict	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900036	GET	/base/baseDictItem/{id}	basic:base:dict	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000004	GET	/base/baseEmployee/findEmployeeRoleByEmployeeId	basic:user:employee	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000009	GET	/base/baseEmployee/{id}	basic:user:employee	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000010	GET	/base/baseOperationLog/detail	basic:system:webLog	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000013	GET	/base/baseOrg/findOrgRoleByOrgId	basic:user:employee	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000014	GET	/base/baseOrg/findOrgRoleByOrgId	basic:user:org	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000015	GET	/base/baseOrg/findOrgRoleByOrgId	basic:user:position	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000023	GET	/base/baseRole/employeeList	basic:system:role	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000031	GET	/base/extendMsgTemplate/check	basic:msg:template	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000035	GET	/card/cardChannelInfo/getChannelInfoDetails/{id}	card:channel:cardChannelInfo:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000042	GET	/card/cardSimInfo/cardSimOverview	card:sim:cardSimInfo	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000045	GET	/card/cardSimInfo/getCardSimInfoDetails/{id}	card:sim:cardSimInfo:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000049	GET	/generator/defGenTable/downloadZip	tenant:developer:tools:generator	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000065	GET	/link/caCertLicense/audit	link:cacert:caCertLicense:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900011	GET	/link/caCertLicense/audit/{id}	link:cacert:caCertLicense:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000066	GET	/link/caCertLicense/detail	link:cacert:caCertLicense:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000067	GET	/link/caCertLicense/detail	link:cacert:caCertLicense:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000068	GET	/link/caCertLicense/impact	link:cacert:caCertLicense:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900012	GET	/link/caCertLicense/impact/{id}	link:cacert:caCertLicense:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900013	GET	/link/caCertLicense/impact/{id}	link:cacert:caCertLicense:impact	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900014	GET	/link/caCertLicense/impact/{id}	link:cacert:caCertLicense:revoke	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000078	GET	/link/dashboardStats/assetSummary	link:dashboard:assetStats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000079	GET	/link/dashboardStats/topologySummary	link:dashboard:assetStats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000082	GET	/link/device/deviceOverview	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000083	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:dashboard:assetmap	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000084	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000085	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000086	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:operationMaintenance:debug:webSocket	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000087	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000088	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000089	GET	/link/device/getDeviceDetailsByIdentification/{id}	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000090	GET	/link/device/getDeviceDetailsByIdentification/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000091	GET	/link/device/getDeviceDetailsByIdentifications	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000093	GET	/link/device/getDeviceVersionByProduct/{id}	link:otaUpgradeTasks	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000116	GET	/link/device/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000117	GET	/link/deviceAclRule/detail	link:accessControl:deviceAclRule:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000120	GET	/link/deviceCommand/debugHistory	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000125	GET	/link/deviceGroup/detail	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000126	GET	/link/deviceGroup/detail	link:group:deviceGroup:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000144	GET	/link/deviceQrcode/generateDeviceQrcode	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000145	GET	/link/deviceQrcode/generateDeviceQrcode	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000146	GET	/link/deviceQrcode/generateDeviceQrcode	link:otaUpgradeTasks	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000147	GET	/link/deviceQrcode/generateDeviceQrcode	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000148	GET	/link/deviceQrcode/generateDeviceQrcode	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000149	GET	/link/deviceQrcode/generateDeviceQrcode	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000150	GET	/link/deviceQrcode/generateDeviceQrcode	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000151	GET	/link/deviceQrcode/generateDeviceQrcode	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000152	GET	/link/deviceQrcode/generateDeviceQrcode	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000153	GET	/link/deviceShadow/queryDeviceShadow	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000155	GET	/link/otaUpgradeRecords/detail	link:otaUpgradeTasksRecords:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000156	GET	/link/otaUpgradeRecords/getOtaUpgradeRecordsSummary/{id}	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000157	GET	/link/otaUpgradeRecords/getOtaUpgradeRecordsSummary/{id}	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000160	GET	/link/otaUpgradeTasks/details/{id}	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000161	GET	/link/otaUpgradeTasks/details/{id}	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000168	GET	/link/otaUpgrades/detail	link:otaUpgrades:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000174	GET	/link/product/exportJson/{id}	link:product:product:export	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000176	GET	/link/product/getFullInfo/{id}	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000177	GET	/link/product/getFullInfo/{id}	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000178	GET	/link/product/getFullInfo/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000179	GET	/link/product/getFullInfos	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000216	GET	/link/product/{id}	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000217	GET	/link/product/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000239	GET	/link/productService/{id}	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000257	GET	/link/productVersion/detailByVersionNo	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000258	GET	/link/productVersion/detailByVersionNo	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000259	GET	/link/productVersion/diff	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000260	GET	/link/productVersion/listByProduct	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000261	GET	/link/productVersion/listByProduct	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000262	GET	/link/productVersion/listByProduct	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000263	GET	/link/productVersion/listByProduct	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000264	GET	/link/productVersion/listByProduct	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000265	GET	/link/productVersion/listByProduct	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000266	GET	/link/productVersion/listByProduct	link:otaUpgrades:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000267	GET	/link/productVersion/listByProduct	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000268	GET	/link/productVersion/listByProduct	rule:groovy:ruleGroovyScript	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000269	GET	/link/productVersion/listByProduct	rule:groovy:ruleGroovyScript:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000273	GET	/link/productVersion/statistics	link:dashboard:assetStats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000282	GET	/rule/bridgeExecutionTrace/detail/{id}	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000283	GET	/rule/bridgeExecutionTrace/detail/{id}	rule:integration:log	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000292	GET	/rule/dataBridge/getDataBridgeDetail/{id}	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000293	GET	/rule/dataBridge/getDataBridgeDetail/{id}	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000300	GET	/rule/dataSource/getDataSourceDetail/{id}	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000301	GET	/rule/dataSource/getDataSourceDetail/{id}	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000302	GET	/rule/dataSource/getDataSourceDetail/{id}	rule:integration:datasource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000303	GET	/rule/dataSource/getDataSourceDetail/{id}	rule:integration:datasource:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019283	GET	/rule/groovyScript/detail	rule:groovy:ruleGroovyScript:detail	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019284	GET	/rule/groovyScript/detail	rule:groovy:ruleGroovyScript:edit	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019282	GET	/rule/groovyScript/detail	rule:groovy:ruleGroovyScript:view	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019286	GET	/rule/groovyScript/execStat/{id}	rule:groovy:ruleGroovyScript:detail	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019287	GET	/rule/groovyScript/execStat/{id}	rule:groovy:ruleGroovyScript:edit	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019285	GET	/rule/groovyScript/execStat/{id}	rule:groovy:ruleGroovyScript:view	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019297	GET	/rule/groovyScript/{id}	rule:groovy:ruleGroovyScript:detail	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019298	GET	/rule/groovyScript/{id}	rule:groovy:ruleGroovyScript:edit	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019296	GET	/rule/groovyScript/{id}	rule:groovy:ruleGroovyScript:view	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000313	GET	/rule/pluginInfo/getPluginInfoDetails/{id}	rule:plugin:pluginInfo:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000315	GET	/rule/pluginInfo/preloadPlugin/{id}	rule:plugin:pluginInfo:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000319	GET	/rule/pluginInstance/detail	rule:plugin:pluginInstance:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000320	GET	/rule/pluginInstance/getAvailableInstances	rule:plugin:pluginInstance	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000321	GET	/rule/pluginInstance/getAvailableInstances	rule:plugin:pluginInstance:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000327	GET	/rule/rule/getRuleDetails/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000334	GET	/rule/ruleAlarm/getRuleAlarmDetails/{id}	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000335	GET	/rule/ruleAlarm/getRuleAlarmDetails/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000341	GET	/rule/ruleAlarm/{id}	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000342	GET	/rule/ruleAlarm/{id}	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000343	GET	/rule/ruleAlarm/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000346	GET	/rule/ruleAlarmChannel/getAlarmChannelDetails/{id}	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000355	GET	/rule/ruleAlarmRecord/getAlarmRecordDetails/{id}	rule:alarm:record:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000358	GET	/rule/ruleCondition/operator/connectList	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000359	GET	/rule/ruleCondition/operator/operateList	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000362	GET	/rule/ruleDashboardStats/bridgeSummary	link:dashboard:assetStats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000363	GET	/rule/ruleDashboardStats/getRuleServerMonitor	rule:plugin:pluginInstance:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000367	GET	/rule/ruleExecutionLog/getRuleExecutionLogDetails/{id}	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000368	GET	/rule/ruleExecutionLog/getRuleExecutionLogDetails/{id}	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000369	GET	/rule/ruleExecutionLog/getRuleExecutionLogDetails/{id}	rule:engine:linkage:executionLogDetail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000382	GET	/rule/ruleNotification/variables	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000383	GET	/rule/ruleNotification/variables	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000386	GET	/rule/subscriptionSource/getSubscriptionSourceDetail/{id}	rule:integration:subscription	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000387	GET	/rule/subscriptionSource/getSubscriptionSourceDetail/{id}	rule:integration:subscription:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000396	GET	/sopadmin/sopIsvInfo/getKeys	basic:open:accessKey	拒绝并清理	原页面候选	租户菜单不可读取平台私钥，保留基线管理权限并另行修复响应字段和对象归属
+新增	698000000001000401	GET	/sopadmin/sopPermGroup/listByGroupId	tenant:sop:isv	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000416	GET	/system/defDict/check	tenant:system:defDict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000417	GET	/system/defDict/check	tenant:system:dict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000418	GET	/system/defDict/check	tenant:system:dict2	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000423	GET	/system/defDict/{id}	tenant:system:defDict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000424	GET	/system/defDict/{id}	tenant:system:dict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000425	GET	/system/defDict/{id}	tenant:system:dict2	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000426	GET	/system/defDict/{id}	tenant:system:dict2:dictItem	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000430	GET	/system/defDictItem/check	tenant:system:dict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000431	GET	/system/defDictItem/check	tenant:system:dict2:dictItem	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001900037	GET	/system/defDictItem/{id}	tenant:system:defDict	已核对新增	实库差异	字典页面精确查询；替代 ALL 通配
+新增	698000000001900038	GET	/system/defDictItem/{id}	tenant:system:dict	已核对新增	实库差异	字典页面精确查询；替代 ALL 通配
+新增	698000000001900039	GET	/system/defDictItem/{id}	tenant:system:dict2:dictItem	已核对新增	实库差异	字典页面精确查询；替代 ALL 通配
+新增	698000000001000434	GET	/system/defInterface/check	rule:groovy:ruleGroovyScript	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000435	GET	/system/defInterface/check	rule:groovy:ruleGroovyScript:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000436	GET	/system/defInterface/check	tenant:ops:interfaces	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000441	GET	/system/defMsgTemplate/check	tenant:ops:template	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000442	GET	/system/defMsgTemplate/detail	tenant:ops:template	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000444	GET	/system/defParameter/check	tenant:system:param	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000448	GET	/system/defResource/check	tenant:application:application:resource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000449	GET	/system/defResource/check	tenant:application:resource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000450	GET	/system/defResource/checkName	tenant:application:application:resource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000451	GET	/system/defResource/checkName	tenant:application:resource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000452	GET	/system/defResource/checkPath	tenant:application:application:resource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000453	GET	/system/defResource/checkPath	tenant:application:resource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000460	GET	/system/defTenantApplicationRel/detail	tenant:application:authorize	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000461	GET	/system/defUser/checkEmail	tenant:tenant:user	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000462	GET	/system/defUser/checkIdCard	tenant:tenant:user	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000463	GET	/system/defUser/checkMobile	basic:user:employee	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000464	GET	/system/defUser/checkMobile	tenant:tenant:user	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000465	GET	/system/defUser/checkUsername	tenant:tenant:user	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000473	GET	/video/broadcast/status	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000475	GET	/video/deviceAlarm	video:device:alarm:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000481	GET	/video/deviceAlarm/statistics	video:dashboard:stats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000482	GET	/video/deviceAlarm/statistics	video:device:alarm	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000483	GET	/video/deviceAlarm/unhandledCount	video:dashboard:stats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000484	GET	/video/deviceAlarm/unhandledCount	video:device:alarm	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900010	GET	/video/deviceAlarm/{id}	video:device:alarm:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000494	GET	/video/deviceGroup/detail	video:device:group	已核对新增	原页面候选	同模块 CRUD，前端 video/device/group/index.vue 和同名控制器（含继承接口）
+新增	698000000001000495	GET	/video/deviceGroup/tree	video:device:group	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000496	GET	/video/deviceGroup/tree	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000498	GET	/video/deviceGroupRelation/listByGroup	video:device:group	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000499	GET	/video/deviceGroupRelation/listByGroup	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900001	GET	/video/mobilePosition/latest	video:device:info:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000504	GET	/video/notifySubscription	video:device:alarm:subscription	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000516	GET	/video/platform/detail	video:platform:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000522	GET	/video/platformCatalog/listByPlatform	video:platform:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000535	GET	/video/protocolAccess/list	video:sip:protocols	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000537	GET	/video/recordFile/downloadUrl/{id}	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000538	GET	/video/recordFile/listByDate	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000539	GET	/video/recordFile/playUrl/{id}	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900009	GET	/video/recordPlan/detail	video:record:plan	已核对新增	实库差异	同模块 CRUD，前端 video/record/plan/index.vue 和同名控制器（含继承接口）
+新增	698000000001000549	GET	/video/sipConfig/detail	video:sip:config	已核对新增	原页面候选	同模块 CRUD，前端 video/sip/config/index.vue 和同名控制器（含继承接口）
+新增	698000000001000552	GET	/video/sipConfig/serverInfo	video:sip:nodes	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000554	GET	/video/streamMonitor/list	video:dashboard:stats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000555	GET	/video/streamMonitor/overview	video:dashboard:stats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000572	GET	/video/videoDevice/capability	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000573	GET	/video/videoDevice/capability	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000574	GET	/video/videoDevice/detail	video:device:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000582	GET	/video/videoGatewayMapping/detail	video:gateway:mapping:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000586	GET	/video/videoMediaServer/detail	video:media:server:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000602	GET	/video/videoMediaServer/realTimeMetrics/{id}	video:media:server:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000604	GET	/video/videoMediaServer/testConnection	video:media:server	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000605	GET	/video/videoMediaServer/testConnection	video:media:server:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000610	GET	/video/videoStreamProxy/detail	video:media:proxy:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000611	GET	/video/videoStreamProxy/getPlayUrl/{id}	card:sim:cardSimInfo	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000612	GET	/video/videoStreamProxy/getPlayUrl/{id}	video:device:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000613	GET	/video/videoStreamProxy/getPlayUrl/{id}	video:device:info	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000614	GET	/video/videoStreamProxy/getPlayUrl/{id}	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000615	GET	/video/videoStreamProxy/getPlayUrl/{id}	video:media:proxy	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000616	GET	/video/videoStreamProxy/getPlayUrl/{id}	video:media:proxy:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000617	GET	/video/videoStreamProxy/getPlayUrl/{id}	video:media:push	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000626	GET	/video/videoStreamPush/detail	video:media:push:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000627	GET	/video/videoStreamPush/getPlayUrl/{id}	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000628	GET	/video/videoStreamPush/getPlayUrl/{id}	video:media:push:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900027	GET	/view/project/getProjectDetails/{projectIdentification}	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900033	GET	/view/projectTemplate/getProjectTemplateDetails/{templateIdentification}	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000000	POST	/base/baseDict	basic:base:dict:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019202	POST	/base/baseEmployee/bindTenantAdmin	tenant:tenant:tenant:bindUser	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019203	POST	/base/baseEmployee/bindTenantAdmin	tenant:tenant:tenant:view:unBind	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000003	POST	/base/baseEmployee/employeeRole	basic:user:employee:add	拒绝并清理	原页面候选	员工角色分配使用 basic:user:employee:bindRole
+新增	698000000001900040	POST	/base/baseEmployee/findByIds	basic:msg:msg	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900041	POST	/base/baseEmployee/findByIds	basic:msg:msg:add	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000005	POST	/base/baseEmployee/page	basic:system:role	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000006	POST	/base/baseEmployee/query	basic:msg:msg:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000007	POST	/base/baseEmployee/query	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000008	POST	/base/baseEmployee/query	rule:alarm:record:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019259	POST	/base/baseEmployee/toExamineTenantAndBindUser	tenant:tenant:tenant:toExamine	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000016	POST	/base/baseOrg/orgRole	basic:user:employee:add	拒绝并清理	原页面候选	机构角色分配使用 basic:user:org:bind
+新增	698000000001000017	POST	/base/baseOrg/orgRole	basic:user:org:add	拒绝并清理	原页面候选	机构角色分配使用 basic:user:org:bind
+新增	698000000001000018	POST	/base/baseOrg/orgRole	basic:user:position:add	拒绝并清理	原页面候选	机构角色分配使用 basic:user:org:bind
+新增	698000000001000019	POST	/base/baseOrg/tree	basic:system:role	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000020	POST	/base/baseOrg/tree	basic:user:position	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000021	POST	/base/baseOrg/tree	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000022	POST	/base/baseOrg/tree	rule:alarm:record:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000024	POST	/base/baseRole/pageMyRole	basic:user:employee	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000025	POST	/base/baseRole/pageMyRole	basic:user:org	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000026	POST	/base/baseRole/pageMyRole	basic:user:position	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000027	POST	/base/baseRole/roleEmployee	basic:system:role:add	拒绝并清理	原页面候选	角色成员分配使用 basic:system:role:bindUser
+新增	698000000001000028	POST	/base/baseRole/roleResource	basic:system:role:add	拒绝并清理	原页面候选	角色资源分配使用 basic:system:role:bindResource
+新增	698000000001000029	POST	/base/extendMsg/sendByTemplate	tenant:ops:template:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000030	POST	/base/extendMsgTemplate	basic:msg:template:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000033	POST	/base/file/page	tenant:system:file	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900022	POST	/base/file/queryIds	link:otaUpgradeTasks:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900023	POST	/base/file/queryIds	link:otaUpgradeTasksRecords	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900021	POST	/base/file/queryIds	link:otaUpgrades	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900020	POST	/base/file/queryIds	link:product:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900019	POST	/base/file/queryIds	link:product:product	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900018	POST	/base/file/queryIds	rule:plugin:pluginInfo	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000036	POST	/card/cardChannelInfo/page	card:sim:cardSimInfo	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000037	POST	/card/cardChannelInfo/page	card:sim:cardSimInfo:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000039	POST	/card/cardChannelInfoConfig	card:channel:cardChannelInfo:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000041	POST	/card/cardChannelInfoConfig/page	card:channel:cardChannelInfo:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000046	POST	/card/cardSimInfo/saveCardSimInfo	card:sim:cardSimInfo:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019251	POST	/card/cardSimOpen/balance-info	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019244	POST	/card/cardSimOpen/card-bind-status	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019237	POST	/card/cardSimOpen/change-sim-status	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019234	POST	/card/cardSimOpen/district-position-location-message	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019252	POST	/card/cardSimOpen/ec-bill	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019228	POST	/card/cardSimOpen/group-data-margin	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019227	POST	/card/cardSimOpen/group-data-usage	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019253	POST	/card/cardSimOpen/last-district-position	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019235	POST	/card/cardSimOpen/last-position-location	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019232	POST	/card/cardSimOpen/limit-group-member-data-usage	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019236	POST	/card/cardSimOpen/location-regeo	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019254	POST	/card/cardSimOpen/location/translate/batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019250	POST	/card/cardSimOpen/on-off-status	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019233	POST	/card/cardSimOpen/position-location-message	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019229	POST	/card/cardSimOpen/sim-apn-function	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019217	POST	/card/cardSimOpen/sim-basic-info	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019241	POST	/card/cardSimOpen/sim-batch-result	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019218	POST	/card/cardSimOpen/sim-change-history	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019226	POST	/card/cardSimOpen/sim-communication-function-status	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019245	POST	/card/cardSimOpen/sim-communication-function/batch	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019240	POST	/card/cardSimOpen/sim-data-margin	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019223	POST	/card/cardSimOpen/sim-data-usage	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019242	POST	/card/cardSimOpen/sim-data-usage-daily/batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019222	POST	/card/cardSimOpen/sim-data-usage-inpool	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019243	POST	/card/cardSimOpen/sim-data-usage-monthly/batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019231	POST	/card/cardSimOpen/sim-gprs-status-reset	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019230	POST	/card/cardSimOpen/sim-group-by-member	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019219	POST	/card/cardSimOpen/sim-imei	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019221	POST	/card/cardSimOpen/sim-mo-sms-batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019249	POST	/card/cardSimOpen/sim-mt-sms/batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019239	POST	/card/cardSimOpen/sim-parameter-node-batch	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019220	POST	/card/cardSimOpen/sim-platform-batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019225	POST	/card/cardSimOpen/sim-session	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019246	POST	/card/cardSimOpen/sim-sms-margin	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019248	POST	/card/cardSimOpen/sim-sms-usage-daily/batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019247	POST	/card/cardSimOpen/sim-sms-usage-monthly/batch	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019224	POST	/card/cardSimOpen/sim-status	card:sim:cardSimInfo:carrierQuery	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019238	POST	/card/cardSimOpen/sim-status-batch	card:sim:cardSimInfo:carrierOperate	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000050	POST	/generator/defGenTable/findTableList	tenant:developer:tools:generator	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000051	POST	/generator/defGenTable/generatorCode	tenant:developer:tools:generator	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000052	POST	/generator/defGenTable/generatorCode	tenant:developer:tools:generator:edit:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000053	POST	/generator/defGenTable/selectTableList	tenant:developer:tools:generator	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000056	POST	/generator/defGenTestSimple	tenant:developer:demo:simple	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000058	POST	/generator/defGenTestSimple/page	tenant:developer:demo:simple	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000060	POST	/generator/defGenTestTree	tenant:developer:demo:tree	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000062	POST	/generator/defGenTestTree/tree	tenant:developer:demo:tree	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000069	POST	/link/caCertLicense/importPemCertificate	link:cacert:caCertLicense:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000070	POST	/link/caCertLicense/issueClientCert	link:cacert:caCertLicense:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000071	POST	/link/caCertLicense/page	link:cacert:sslTester	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000072	POST	/link/caCertLicense/page	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000073	POST	/link/caCertLicense/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000074	POST	/link/caCertLicense/page	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000075	POST	/link/caCertLicense/page	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000077	POST	/link/dashboardStats/assetStatsDetails	link:dashboard:assetStats	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000092	POST	/link/device/getDeviceDetailsPage	link:dashboard:assetmap	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000094	POST	/link/device/page	link:accessControl:deviceAclRule	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000095	POST	/link/device/page	link:accessControl:deviceAclRule:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000096	POST	/link/device/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000097	POST	/link/device/page	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000098	POST	/link/device/page	link:operationMaintenance:debug:webSocket	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000099	POST	/link/device/page	link:otaUpgradeTasks	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000100	POST	/link/device/page	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000101	POST	/link/device/page	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000102	POST	/link/device/page	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000103	POST	/link/device/page	link:otaUpgrades:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000104	POST	/link/device/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000105	POST	/link/device/page	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000106	POST	/link/device/page	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000107	POST	/link/device/page	rule:groovy:ruleGroovyScript	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000108	POST	/link/device/page	rule:groovy:ruleGroovyScript:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000109	POST	/link/device/page	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000110	POST	/link/device/page	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000111	POST	/link/device/query	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000112	POST	/link/device/query	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000113	POST	/link/device/sslTest	link:cacert:sslTester	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900016	POST	/link/deviceAction	link:device:device:detail:action	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000119	POST	/link/deviceAction/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000121	POST	/link/deviceCommand/issueCommands	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000122	POST	/link/deviceCommand/issueCommands	link:product:detail:debug	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000123	POST	/link/deviceCommand/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000124	POST	/link/deviceCommand/sendMqttCustomMessage	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000127	POST	/link/deviceGroup/tree	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000128	POST	/link/deviceGroup/tree	link:group:deviceGroup	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000129	POST	/link/deviceGroup/tree	link:otaUpgradeTasks	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000130	POST	/link/deviceGroup/tree	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000131	POST	/link/deviceGroup/tree	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000133	POST	/link/deviceGroupRel	link:device:device:detail:deviceGroup	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000134	POST	/link/deviceGroupRel	link:group:deviceGroup:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000136	POST	/link/deviceGroupRel/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000137	POST	/link/deviceGroupRel/page	link:group:deviceGroup	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000138	POST	/link/deviceGroupRel/page	link:group:deviceGroup:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000139	POST	/link/deviceGroupRel/query	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000140	POST	/link/deviceGroupRel/query	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000141	POST	/link/deviceLocation/page	link:dashboard:assetmap	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000142	POST	/link/deviceLocation/saveDeviceLocation	link:device:device:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000162	POST	/link/otaUpgradeTasks/saveUpgradeTask	basic:link:otaUpgradeTasks:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000163	POST	/link/otaUpgradeTasks/sendDeviceOtaUpgradeCommand	basic:link:otaUpgradeTasks:add	拒绝并清理	原页面候选	执行 OTA 需要明确的下发权限及目标设备授权，查看记录或新增任务不足以执行
+新增	698000000001000164	POST	/link/otaUpgradeTasks/sendDeviceOtaUpgradeCommand	link:otaUpgradeTasks:detail:records	拒绝并清理	原页面候选	执行 OTA 需要明确的下发权限及目标设备授权，查看记录或新增任务不足以执行
+新增	698000000001000169	POST	/link/otaUpgrades/query	link:otaUpgradeTasks	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000170	POST	/link/otaUpgrades/saveUpgradePackage	basic:link:otaUpgrades:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000175	POST	/link/product/generateProductJson	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000180	POST	/link/product/importProductJsonFile	link:product:product:import	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000181	POST	/link/product/page	link:accessControl:deviceAclRule	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000182	POST	/link/product/page	link:accessControl:deviceAclRule:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000183	POST	/link/product/page	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000184	POST	/link/product/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000185	POST	/link/product/page	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000186	POST	/link/product/page	link:operationMaintenance:debug:webSocket	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000187	POST	/link/product/page	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000188	POST	/link/product/page	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000189	POST	/link/product/page	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000190	POST	/link/product/page	link:otaUpgrades:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000191	POST	/link/product/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000192	POST	/link/product/page	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000193	POST	/link/product/page	rule:groovy:ruleGroovyScript	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000194	POST	/link/product/page	rule:groovy:ruleGroovyScript:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000195	POST	/link/product/page	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000196	POST	/link/product/page	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000197	POST	/link/product/query	link:accessControl:deviceAclRule	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000198	POST	/link/product/query	link:accessControl:deviceAclRule:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000199	POST	/link/product/query	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000200	POST	/link/product/query	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000201	POST	/link/product/query	link:operationMaintenance:debug:mqtt	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000202	POST	/link/product/query	link:operationMaintenance:debug:webSocket	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000203	POST	/link/product/query	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000204	POST	/link/product/query	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000205	POST	/link/product/query	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000206	POST	/link/product/query	link:otaUpgrades:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000207	POST	/link/product/query	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000208	POST	/link/product/query	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000209	POST	/link/product/query	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000210	POST	/link/product/query	rule:groovy:ruleGroovyScript	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000211	POST	/link/product/query	rule:groovy:ruleGroovyScript:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000212	POST	/link/product/query	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000213	POST	/link/product/query	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000214	POST	/link/product/saveProduct	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000219	POST	/link/productCommand/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000220	POST	/link/productCommand/saveProductCommand	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000223	POST	/link/productCommandRequest/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000224	POST	/link/productCommandRequest/saveProductCommandRequest	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000227	POST	/link/productCommandResponse/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000228	POST	/link/productCommandResponse/saveProductCommandResponse	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000231	POST	/link/productProperty/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000232	POST	/link/productProperty/saveProductProperty	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000234	POST	/link/productPublishRecord/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900017	POST	/link/productService/page	link:product:detail	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000236	POST	/link/productService/query	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000237	POST	/link/productService/saveProductService	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000241	POST	/link/productTopic	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000243	POST	/link/productTopic/page	link:accessControl:deviceAclRule	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000244	POST	/link/productTopic/page	link:accessControl:deviceAclRule:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000245	POST	/link/productTopic/page	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000246	POST	/link/productTopic/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000247	POST	/link/productTopic/page	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000248	POST	/link/productTopic/page	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000249	POST	/link/productTopic/page	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000250	POST	/link/productTopic/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000251	POST	/link/productTopic/page	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000252	POST	/link/productTopic/page	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000253	POST	/link/productTopic/page	rule:groovy:ruleGroovyScript	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000254	POST	/link/productTopic/page	rule:groovy:ruleGroovyScript:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000255	POST	/link/productTopic/page	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000256	POST	/link/productTopic/page	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000270	POST	/link/productVersion/publish	link:product:product:publish	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000271	POST	/link/productVersion/purgeHistory	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000272	POST	/link/productVersion/rollback	link:product:product:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000274	POST	/link/productVersionChangeLog/page	link:device:device	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000275	POST	/link/productVersionChangeLog/page	link:device:device:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000276	POST	/link/productVersionChangeLog/page	link:otaUpgradeTasks:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000277	POST	/link/productVersionChangeLog/page	link:otaUpgradeTasksRecords	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000278	POST	/link/productVersionChangeLog/page	link:otaUpgrades	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000279	POST	/link/productVersionChangeLog/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000280	POST	/link/productVersionChangeLog/page	link:product:product	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000281	POST	/link/productVersionChangeLog/page	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019209	POST	/mqs/transform/debug	rule:groovy:ruleGroovyScript:mockDebug	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000284	POST	/rule/bridgeExecutionTrace/page	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000285	POST	/rule/bridgeExecutionTrace/page	rule:integration:log	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000286	POST	/rule/bridgeExecutionTrace/replay/{id}	rule:integration:bridge:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000287	POST	/rule/bridgeExecutionTrace/replay/{id}	rule:integration:log:replay	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000288	POST	/rule/bridgeExecutionTrace/stats	rule:integration:log	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000294	POST	/rule/dataBridge/page	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000295	POST	/rule/dataBridge/saveDataBridge	rule:integration:bridge:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000296	POST	/rule/dataBridge/testSink/{id}	rule:integration:bridge:test	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000304	POST	/rule/dataSource/page	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000305	POST	/rule/dataSource/page	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000306	POST	/rule/dataSource/page	rule:integration:datasource	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000307	POST	/rule/dataSource/page	rule:integration:subscription	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000308	POST	/rule/dataSource/page	rule:integration:subscription:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000309	POST	/rule/dataSource/saveDataSource	rule:integration:datasource:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000310	POST	/rule/dataSource/testConnection/{id}	rule:integration:datasource:test	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000311	POST	/rule/dataSource/testConnectionByForm	rule:integration:datasource:test	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019294	POST	/rule/groovyScript	rule:groovy:ruleGroovyScript:add	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019293	POST	/rule/groovyScript/copy	rule:groovy:ruleGroovyScript:copy	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019300	POST	/rule/groovyScript/findByIds	rule:groovy:ruleGroovyScript:view	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019280	POST	/rule/groovyScript/page	rule:groovy:ruleGroovyScript	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019281	POST	/rule/groovyScript/query	rule:groovy:ruleGroovyScript	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019299	POST	/rule/groovyScript/queryIds	rule:groovy:ruleGroovyScript:view	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019288	POST	/rule/groovyScript/saveGroovyScript	rule:groovy:ruleGroovyScript:add	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019289	POST	/rule/groovyScript/saveGroovyScript	rule:groovy:ruleGroovyScript:copy	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000314	POST	/rule/pluginInfo/installOrUninstall	rule:plugin:pluginInfo:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000316	POST	/rule/pluginInfo/savePlugin	rule:plugin:pluginInfo:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000322	POST	/rule/pluginInstance/page	rule:plugin:pluginInfo:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000323	POST	/rule/pluginInstance/savePluginInstance	rule:plugin:pluginInstance:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000328	POST	/rule/rule/page	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000329	POST	/rule/rule/saveRule	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000336	POST	/rule/ruleAlarm/page	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000337	POST	/rule/ruleAlarm/page	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000338	POST	/rule/ruleAlarm/page	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000339	POST	/rule/ruleAlarm/saveRuleAlarm	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000347	POST	/rule/ruleAlarmChannel/page	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000348	POST	/rule/ruleAlarmChannel/query	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000349	POST	/rule/ruleAlarmChannel/query	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000350	POST	/rule/ruleAlarmChannel/query	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000351	POST	/rule/ruleAlarmChannel/saveAlarmChannel	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000357	POST	/rule/ruleAlarmRecord/page	rule:alarm:record	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000360	POST	/rule/ruleCondition/saveRuleConditionAction	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000364	POST	/rule/ruleExecutionLog/clear	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000365	POST	/rule/ruleExecutionLog/clear	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000366	POST	/rule/ruleExecutionLog/clear	rule:engine:linkage:executionLogDetail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000370	POST	/rule/ruleExecutionLog/page	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000371	POST	/rule/ruleExecutionLog/page	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000372	POST	/rule/ruleExecutionLog/page	rule:engine:linkage:executionLogDetail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000373	POST	/rule/ruleExecutionLog/stats	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000374	POST	/rule/ruleExecutionLog/stats	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000375	POST	/rule/ruleExecutionLog/stats	rule:engine:linkage:executionLogDetail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000377	POST	/rule/ruleInstance/saveRuleInstance	rule:engine:chained:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000380	POST	/rule/ruleNotification/preview	link:product:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000381	POST	/rule/ruleNotification/preview	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000388	POST	/rule/subscriptionSource/page	rule:integration:bridge	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000389	POST	/rule/subscriptionSource/page	rule:integration:bridge:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000390	POST	/rule/subscriptionSource/page	rule:integration:subscription	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000391	POST	/rule/subscriptionSource/saveSubscriptionSource	rule:integration:subscription:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000393	POST	/sopadmin/sopApiInfo	tenant:sop:api:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000394	POST	/sopadmin/sopApiInfo/page	tenant:sop:group	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000395	POST	/sopadmin/sopDocApp/changeToken	tenant:sop:doc:editApp	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000397	POST	/sopadmin/sopIsvInfo/open/submit	basic:open:accessKey:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000399	POST	/sopadmin/sopIsvInfo/updateKeys	tenant:sop:isv:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000402	POST	/sopadmin/sopPermGroup/updateIsvGroup	tenant:sop:isv:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000403	POST	/sopadmin/sopPermGroupPermission	tenant:sop:group:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000404	POST	/sopadmin/sopPermGroupPermission/delete	tenant:sop:group:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000405	POST	/system/defApplication/query	tenant:application:authorize:grant	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000406	POST	/system/defDatasourceConfig/query	tenant:developer:tools:generator	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000407	POST	/system/defDatasourceConfig/query	tenant:developer:tools:generator:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000408	POST	/system/defDatasourceConfig/query	tenant:tenant:tenant	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000409	POST	/system/defDatasourceConfig/query	tenant:tenant:tenant:view	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000412	POST	/system/defDict	tenant:system:defDict:add	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000413	POST	/system/defDict	tenant:system:dict2:add	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000419	POST	/system/defDict/copy	tenant:system:defDict:copy	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001900042	POST	/system/defDict/importDictByEnum	tenant:system:defDict	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000420	POST	/system/defDict/page	basic:base:dict	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000421	POST	/system/defDict/page	tenant:system:defDict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000422	POST	/system/defDict/page	tenant:system:dict2	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000428	POST	/system/defDictItem	tenant:system:dict2:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000432	POST	/system/defDictItem/page	tenant:system:defDict	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000433	POST	/system/defDictItem/page	tenant:system:dict2:dictItem	已核对新增	原页面候选	字典页面精确查询；替代 ALL 通配
+新增	698000000001000437	POST	/system/defInterface/query	basic:msg:template	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000438	POST	/system/defInterface/query	tenant:ops:template	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000439	POST	/system/defInterfaceProperty	tenant:ops:interfaces:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000440	POST	/system/defInterfaceProperty/batchSave	tenant:ops:interfaces:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000443	POST	/system/defMsgTemplate/page	basic:msg:template	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000446	POST	/system/defResource	tenant:application:application:add	拒绝并清理	原页面候选	平台资源写操作与应用增删改授权分离
+新增	698000000001000454	POST	/system/defResource/clearCache	tenant:application:application:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000455	POST	/system/defResource/clearCache	tenant:application:resource:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000456	POST	/system/defTenant/query	tenant:application:authorize:grant	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000457	POST	/system/defTenant/query	tenant:sop:isv	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000458	POST	/system/defTenant/updateState	tenant:tenant:tenant:edit	拒绝并清理	原页面候选	启停目标企业需要服务端受信运营身份校验，完成前不授予普通企业编辑权限
+新增	698000000001000459	POST	/system/defTenantApplicationRel/cancel	tenant:tenant:tenant:add	拒绝并清理	原页面候选	撤销授权使用 tenant:application:authorize:cancel
+新增	698000000001000466	POST	/system/defUser/findNotUserByTenantId	tenant:tenant:tenant	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000467	POST	/system/defUser/import	tenant:tenant:user:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019264	POST	/system/defUser/onlineUsers/getTokenSignList	tenant:system:online	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019266	POST	/system/defUser/onlineUsers/kickout	tenant:system:online:kickout	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019265	POST	/system/defUser/onlineUsers/logout	tenant:system:online:logout	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019263	POST	/system/defUser/onlineUsers/page	tenant:system:online	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000001000468	POST	/system/defUser/queryUser	basic:user:employee	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000472	POST	/video/broadcast/start	video:device:live:broadcast	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000476	POST	/video/deviceAlarm/batchIgnore	video:device:alarm	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000477	POST	/video/deviceAlarm/confirm	video:device:alarm:confirm	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000478	POST	/video/deviceAlarm/ignore	video:device:alarm:ignore	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000479	POST	/video/deviceAlarm/page	video:device:alarm	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000480	POST	/video/deviceAlarm/resolve	video:device:alarm:resolve	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000485	POST	/video/deviceControl/forceKeyFrame	video:device:live:deviceControl	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000486	POST	/video/deviceControl/guard/reset	video:device:live:deviceControl	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000487	POST	/video/deviceControl/guard/set	video:device:live:deviceControl	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000488	POST	/video/deviceControl/record/start	video:device:live:deviceControl	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000489	POST	/video/deviceControl/record/stop	video:device:live:deviceControl	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000490	POST	/video/deviceControl/teleBoot	video:device:live:deviceControl	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000492	POST	/video/deviceGroup	video:device:group:add	已核对新增	原页面候选	同模块 CRUD，前端 video/device/group/index.vue 和同名控制器（含继承接口）
+新增	698000000001000497	POST	/video/deviceGroupRelation/bind	video:device:group:bind	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000501	POST	/video/download/start	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900002	POST	/video/mobilePosition/subscribe	video:device:position:subscribe	已核对新增	实库差异	VideoDeviceMobilePositionController 与定位页订阅按钮专权
+新增	698000000001900003	POST	/video/mobilePosition/unsubscribe	video:device:position:unsubscribe	已核对新增	实库差异	VideoDeviceMobilePositionController 与定位页取消订阅按钮专权
+新增	698000000001000505	POST	/video/notifySubscription	video:device:alarm:subscription:add	已核对新增	原页面候选	同模块 CRUD，前端 video/device/alarm/subscription/index.vue 和同名控制器（含继承接口）
+新增	698000000001000507	POST	/video/notifySubscription/page	video:device:alarm:subscription	已核对新增	原页面候选	同模块 CRUD，前端 video/device/alarm/subscription/index.vue 和同名控制器（含继承接口）
+新增	698000000001000508	POST	/video/onvif/discover	video:device:info:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000509	POST	/video/onvif/import	video:device:info:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000510	POST	/video/onvif/profiles	video:device:info:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000512	POST	/video/platform	video:platform:catalog:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000513	POST	/video/platform	video:platform:info:add	已核对新增	原页面候选	同模块 CRUD，前端 video/platform/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000517	POST	/video/platform/page	video:platform:info	已核对新增	原页面候选	同模块 CRUD，前端 video/platform/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000518	POST	/video/platform/{id}/enable	video:platform:info:enable	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000520	POST	/video/platformCatalog	video:platform:catalog:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000523	POST	/video/platformChannel/bind	video:platform:channel:bind	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000524	POST	/video/platformChannel/page	video:platform:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000526	POST	/video/play/start	video:device:live:play	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000528	POST	/video/playback/deviceRecordList	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000529	POST	/video/playback/pause	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000530	POST	/video/playback/resume	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000531	POST	/video/playback/seek	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000532	POST	/video/playback/speed	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000533	POST	/video/playback/start	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000536	POST	/video/ptz/control	video:device:live:ptz	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900004	POST	/video/ptz/direction	video:device:live:ptz	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900007	POST	/video/ptz/preset/call	video:device:live:ptz	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900008	POST	/video/ptz/preset/delete	video:device:live:ptz	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900006	POST	/video/ptz/preset/set	video:device:live:ptz	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900005	POST	/video/ptz/stop	video:device:live:ptz	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000541	POST	/video/recordPlan	video:record:plan:add	已核对新增	原页面候选	同模块 CRUD，前端 video/record/plan/index.vue 和同名控制器（含继承接口）
+新增	698000000001000543	POST	/video/recordPlan/page	video:record:plan	已核对新增	原页面候选	同模块 CRUD，前端 video/record/plan/index.vue 和同名控制器（含继承接口）
+新增	698000000001000544	POST	/video/recordPlan/{id}/activate	video:record:plan:activate	已核对新增	原页面候选	VideoRecordPlanController.activate 与录像计划启停按钮专权
+新增	698000000001000545	POST	/video/recordPlan/{id}/deactivate	video:record:plan:add	修正后登记	原页面候选	VideoRecordPlanController.deactivate 与录像计划停用按钮使用 video:record:plan:activate
+新增	698000000001000547	POST	/video/sipConfig	video:sip:config:add	已核对新增	原页面候选	同模块 CRUD，前端 video/sip/config/index.vue 和同名控制器（含继承接口）
+新增	698000000001000550	POST	/video/sipConfig/page	video:sip:config	已核对新增	原页面候选	同模块 CRUD，前端 video/sip/config/index.vue 和同名控制器（含继承接口）
+新增	698000000001000551	POST	/video/sipConfig/refreshCache	video:sip:config:refreshCache	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000553	POST	/video/sipConfig/{id}/setDefault	video:sip:config:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000558	POST	/video/videoChannel	video:device:channel:add	已核对新增	原页面候选	同模块 CRUD，前端 video/device/channel/index.vue 和同名控制器（含继承接口）
+新增	698000000001000559	POST	/video/videoChannel	video:device:info:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000562	POST	/video/videoChannel/page	video:dashboard:map	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000563	POST	/video/videoChannel/page	video:device:channel	已核对新增	原页面候选	同模块 CRUD，前端 video/device/channel/index.vue 和同名控制器（含继承接口）
+新增	698000000001000564	POST	/video/videoChannel/page	video:device:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000565	POST	/video/videoChannel/page	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000566	POST	/video/videoChannel/page	video:platform:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000567	POST	/video/videoChannel/query	video:record:plan	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000568	POST	/video/videoChannel/query	video:record:playback	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000570	POST	/video/videoDevice	video:device:info:add	已核对新增	原页面候选	同模块 CRUD，前端 video/device/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000575	POST	/video/videoDevice/page	video:device:group	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000576	POST	/video/videoDevice/page	video:device:info	已核对新增	原页面候选	同模块 CRUD，前端 video/device/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000577	POST	/video/videoDevice/query	video:record:plan	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000578	POST	/video/videoDevice/syncCatalog	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000580	POST	/video/videoGatewayMapping	video:gateway:mapping:add	已核对新增	原页面候选	同模块 CRUD，前端 video/gateway/mapping/index.vue 和同名控制器（含继承接口）
+新增	698000000001000583	POST	/video/videoGatewayMapping/page	video:gateway:mapping	已核对新增	原页面候选	同模块 CRUD，前端 video/gateway/mapping/index.vue 和同名控制器（含继承接口）
+新增	698000000001000587	POST	/video/videoMediaServer/page	video:device:info	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000588	POST	/video/videoMediaServer/page	video:device:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000589	POST	/video/videoMediaServer/page	video:media:proxy	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000590	POST	/video/videoMediaServer/page	video:media:proxy:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000591	POST	/video/videoMediaServer/page	video:media:push	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000592	POST	/video/videoMediaServer/page	video:media:push:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000593	POST	/video/videoMediaServer/page	video:media:server	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000594	POST	/video/videoMediaServer/page	video:record:plan	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000595	POST	/video/videoMediaServer/query	video:device:info	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000596	POST	/video/videoMediaServer/query	video:device:info:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000597	POST	/video/videoMediaServer/query	video:media:proxy	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000598	POST	/video/videoMediaServer/query	video:media:proxy:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000599	POST	/video/videoMediaServer/query	video:media:push	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000600	POST	/video/videoMediaServer/query	video:media:push:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000601	POST	/video/videoMediaServer/query	video:record:plan	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000603	POST	/video/videoMediaServer/saveMediaServer	video:media:server:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000607	POST	/video/videoMediaServer/{id}/setDefault	video:media:server:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000618	POST	/video/videoStreamProxy/page	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000619	POST	/video/videoStreamProxy/page	video:media:proxy	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000620	POST	/video/videoStreamProxy/saveStreamProxy	video:media:proxy:add	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000623	POST	/video/videoStreamPush	video:media:push:add	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
+新增	698000000001000629	POST	/video/videoStreamPush/page	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000630	POST	/video/videoStreamPush/page	video:media:push	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
+新增	698000000001900024	POST	/view/project/page	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900025	POST	/view/project/saveProject	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900030	POST	/view/projectTemplate/page	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900031	POST	/view/projectTemplate/saveTemplate	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000040	PUT	/card/cardChannelInfoConfig	card:channel:cardChannelInfo:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000047	PUT	/card/cardSimInfo/updateCardSimInfo	card:sim:cardSimInfo:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000048	PUT	/generator/defGenTable	tenant:developer:tools:generator:edit:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000057	PUT	/generator/defGenTestSimple	tenant:developer:demo:simple	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000061	PUT	/generator/defGenTestTree	tenant:developer:demo:tree	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000063	PUT	/link/caCertLicense	link:cacert:caCertLicense	拒绝并清理	原页面候选	证书变更不可授给菜单或详情，使用证书编辑专权
+新增	698000000001000064	PUT	/link/caCertLicense	link:cacert:caCertLicense:detail	拒绝并清理	原页面候选	证书变更不可授给菜单或详情，使用证书编辑专权
+新增	698000000001000076	PUT	/link/caCertLicense/revoke	link:cacert:caCertLicense:revoke	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900015	PUT	/link/caCertLicense/revoke/{id}	link:cacert:caCertLicense:revoke	已核对新增	实库差异	CaCertLicenseController.revoke 与 CA 吊销按钮专权
+新增	698000000001000114	PUT	/link/device/updateDevice	link:device:device:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000115	PUT	/link/device/updateDeviceStatus/{id}	link:device:device:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000135	PUT	/link/deviceGroupRel	link:group:deviceGroup:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000143	PUT	/link/deviceLocation/updateDeviceLocation	link:device:device:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000165	PUT	/link/otaUpgradeTasks/updateUpgradeTask	basic:link:otaUpgradeTasks:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000171	PUT	/link/otaUpgrades/updateUpgradePackage	basic:link:otaUpgrades:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000215	PUT	/link/product/updateProduct	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000221	PUT	/link/productCommand/updateProductCommand	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000225	PUT	/link/productCommandRequest/updateProductCommandRequest	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000229	PUT	/link/productCommandResponse/updateProductCommandResponse	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000233	PUT	/link/productProperty/updateProductProperty	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000238	PUT	/link/productService/updateProductService	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000242	PUT	/link/productTopic	link:product:product:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000289	PUT	/rule/dataBridge/changeStatus/{id}	rule:integration:bridge:disable	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000290	PUT	/rule/dataBridge/changeStatus/{id}	rule:integration:bridge:enable	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000297	PUT	/rule/dataBridge/updateDataBridge	rule:integration:bridge:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000298	PUT	/rule/dataSource/changeStatus/{id}	rule:integration:datasource:toggle	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000312	PUT	/rule/dataSource/updateDataSource	rule:integration:datasource:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000000019295	PUT	/rule/groovyScript	rule:groovy:ruleGroovyScript:edit	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+新增	698000000000019290	PUT	/rule/groovyScript/updateGroovyScript	rule:groovy:ruleGroovyScript:edit	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
+删除	622932126660965697	PUT	/rule/groovyScript/updateGroovyScript	rule:groovy:ruleGroovyScript:mockDebug	精确移除	实库差异	更新脚本须用编辑专权，前置补丁亦会移除此项
+新增	698000000001000318	PUT	/rule/pluginInfo/updatePlugin	rule:plugin:pluginInfo:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000324	PUT	/rule/pluginInstance/updatePluginInstance	rule:plugin:pluginInstance:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000330	PUT	/rule/rule/updateRule	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000331	PUT	/rule/rule/updateRuleStatus/{id}	rule:engine:linkage	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000340	PUT	/rule/ruleAlarm/updateRuleAlarm	rule:alarm:list	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000352	PUT	/rule/ruleAlarmChannel/updateAlarmChannel	rule:alarm:channel	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000356	PUT	/rule/ruleAlarmRecord/handleOrSolveAlarmRecord	rule:alarm:record:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000361	PUT	/rule/ruleCondition/updateRuleConditionAction	rule:engine:linkage:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000378	PUT	/rule/ruleInstance/updateRuleInstance	rule:engine:chained:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000379	PUT	/rule/ruleInstance/updateRuleInstanceStatus/{id}	rule:engine:chained:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000384	PUT	/rule/subscriptionSource/changeStatus/{id}	rule:integration:subscription:toggle	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000392	PUT	/rule/subscriptionSource/updateSubscriptionSource	rule:integration:subscription:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000398	PUT	/sopadmin/sopIsvInfo/open/update	basic:open:accessKey:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000414	PUT	/system/defDict	tenant:system:defDict:edit	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000415	PUT	/system/defDict	tenant:system:dict2:edit	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000429	PUT	/system/defDictItem	tenant:system:dict2:dictItem:edit	已核对新增	原页面候选	字典对象同模块专用写操作；替代 ALL 通配
+新增	698000000001000447	PUT	/system/defResource	tenant:application:application:edit	拒绝并清理	原页面候选	平台资源写操作与应用增删改授权分离
+新增	698000000001000469	PUT	/system/defUser/resetPassword	basic:user:employee:edit	拒绝并清理	原页面候选	专用重置权限在社区基线已登记，服务端另需校验目标账号归属
+新增	698000000001000470	PUT	/system/defUser/resetPassword	tenant:tenant:user:edit	拒绝并清理	原页面候选	专用重置权限在社区基线已登记，服务端另需校验目标账号归属
+新增	698000000001000471	PUT	/system/defUser/updateState	tenant:tenant:user:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000493	PUT	/video/deviceGroup	video:device:group:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/device/group/index.vue 和同名控制器（含继承接口）
+新增	698000000001000506	PUT	/video/notifySubscription	video:device:alarm:subscription:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/device/alarm/subscription/index.vue 和同名控制器（含继承接口）
+新增	698000000001000514	PUT	/video/platform	video:platform:catalog:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000515	PUT	/video/platform	video:platform:info:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/platform/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000521	PUT	/video/platformCatalog	video:platform:catalog:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000542	PUT	/video/recordPlan	video:record:plan:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/record/plan/index.vue 和同名控制器（含继承接口）
+新增	698000000001000548	PUT	/video/sipConfig	video:sip:config:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/sip/config/index.vue 和同名控制器（含继承接口）
+新增	698000000001000560	PUT	/video/videoChannel	video:device:channel:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/device/channel/index.vue 和同名控制器（含继承接口）
+新增	698000000001000561	PUT	/video/videoChannel	video:device:info:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000571	PUT	/video/videoDevice	video:device:info:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/device/info/index.vue 和同名控制器（含继承接口）
+新增	698000000001000581	PUT	/video/videoGatewayMapping	video:gateway:mapping:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/gateway/mapping/index.vue 和同名控制器（含继承接口）
+新增	698000000001000606	PUT	/video/videoMediaServer/updateMediaServer	video:media:server:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000621	PUT	/video/videoStreamProxy/updateStreamProxy	video:media:proxy:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001000624	PUT	/video/videoStreamPush	video:media:push:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
+新增	698000000001900026	PUT	/view/project/updateProject	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900028	PUT	/view/project/updateProjectStatus/{id}	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900032	PUT	/view/projectTemplate/updateTemplate	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900034	PUT	/view/projectTemplate/updateTemplateStatus/{id}	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记

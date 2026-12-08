@@ -1,5 +1,3 @@
-# 默认库增量脚本
+# default migrations
 
-本目录用于保存 `thinglinks_ds_c_defaults` 的顺序增量脚本。当前版本 `1.4.0` 不提供可执行的增量脚本。
-
-后续版本如提供增量升级能力，脚本使用 `V{版本号}__{英文小写下划线描述}.sql` 命名，并按版本号和文件名顺序执行。已经发布的脚本保留原文件名，不随组件版本更新而改名。
+From 1.4.0 to 1.5.0, apply [schema](V1.5.0__apply_schema.sql) once and then [data](V1.5.0__seed_data.sql). The data step can be rerun. See the [upgrade instructions](../../README.md).
