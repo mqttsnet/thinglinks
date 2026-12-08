@@ -1,0 +1,10 @@
+thinglinks Util
+Copyright 2019-present MqttsNet (https://mqttsnet.com)
+
+Upstream copyright and attribution notices apply to the respective files.
+The UID generator includes code from Baidu UIDGenerator. Database utilities
+include portions of Alibaba Druid and MyBatis-Plus. SOP documentation helpers
+include portions of smart-doc. The captcha implementation includes EasyCaptcha
+by Wang Fan; this distribution uses JRE fonts. The XXL-JOB core module is
+licensed separately under the GPLv3: see thinglinks-xxl-job-core/LICENSE
+and thinglinks-xxl-job-core/NOTICE.

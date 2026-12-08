@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <parent>
+        <groupId>com.mqttsnet.basic</groupId>
+        <artifactId>thinglinks-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>thinglinks-parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>thinglinks-util</artifactId>
+    <version>${revision}</version>
+
+    <packaging>pom</packaging>
+    <modelVersion>4.0.0</modelVersion>
+
+    <name>${project.artifactId}</name>
+    <url>https://mqttsnet.com</url>
+    <description>ThingLinks系列产品底层核心依赖公共模块</description>
+
+    <properties>
+        <thinglinks.license.path>..</thinglinks.license.path>
+    </properties>
+
+    <modules>
+        <module>thinglinks-parent</module>
+        <module>thinglinks-annotation</module>
+        <module>thinglinks-bom</module>
+        <module>thinglinks-core</module>
+        <module>thinglinks-mvc</module>
+        <module>thinglinks-boot</module>
+        <module>thinglinks-databases</module>
+        <module>thinglinks-log-starter</module>
+        <module>thinglinks-swagger2-starter</module>
+        <module>thinglinks-validator-starter</module>
+        <module>thinglinks-xss-starter</module>
+        <module>thinglinks-cloud-starter</module>
+        <module>thinglinks-cache-starter</module>
+        <module>thinglinks-rabbitmq-starter</module>
+        <module>thinglinks-rocketmq-starter</module>
+        <module>thinglinks-kafka-starter</module>
+        <module>thinglinks-databridge-starter</module>
+        <module>thinglinks-echo-starter</module>
+        <module>thinglinks-uid</module>
+        <module>thinglinks-scan-starter</module>
+        <module>thinglinks-all</module>
+        <module>thinglinks-protocol-starter</module>
+        <module>thinglinks-elasticsearch-starter</module>
+        <module>thinglinks-groovy-engine-starter</module>
+        <module>thinglinks-tds-starter</module>
+        <module>thinglinks-condition-starter</module>
+        <module>thinglinks-dinger-starter</module>
+        <module>thinglinks-plugins-starter</module>
+        <module>thinglinks-chatgpt-starter</module>
+        <module>thinglinks-easyexcel-starter</module>
+        <module>thinglinks-dynamic-tp-starter</module>
+        <!-- 下面2个模块是因为官方尚不支持jdk17，所以将源码拉下来改成兼容jdk17 -->
+        <module>thinglinks-captcha-starter</module>
+        <module>thinglinks-xxl-job-core</module>
+        <module>thinglinks-sop-support</module>
+        <module>thinglinks-statemachine-starter</module>
+    </modules>
+    <licenses>
+        <license>
+            <name>Apache 2</name>
+            <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+            <comments>A business-friendly OSS license</comments>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>mqttsnet</id>
+            <name>mqttsnet</name>
+            <email>mqttsnet@163.com</email>
+            <roles>
+                <role>Java Development Engineer</role>
+            </roles>
+            <timezone>2023-03-12 17:50:10</timezone>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git@github.com:mqttsnet/thinglinks.git</connection>
+        <developerConnection>scm:git@github.com:mqttsnet/thinglinks.git</developerConnection>
+        <url>git@github.com:mqttsnet/thinglinks.git</url>
+    </scm>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.mqttsnet.basic</groupId>
+                <artifactId>thinglinks-bom</artifactId>
+                <version>${revision}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+    <dependencies>
+        <!--Lombok-->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+            <version>${hutool.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>${project.artifactId}</finalName>
+        <resources>
+            <resource>
+                <directory>${project.basedir}/${thinglinks.license.path}</directory>
+                <targetPath>META-INF</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <includes>
+                    <include>**/*</include>
+                </includes>
+                <filtering>true</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/java</directory>
+                <includes>
+                    <include>**/*.xml</include>
+                </includes>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+
+        <plugins>
+            <!-- 产品配置只读门禁，绑定根聚合工程的 validate 阶段。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <inherited>false</inherited>
+                <executions>
+                    <execution>
+                        <id>thinglinks-product-check</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <exec executable="${project.basedir}/scripts/product-config.sh" failonerror="true">
+                                    <arg value="check"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- 编译插件 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+            <!-- src/main/resources 资源插件 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>${maven-javadoc-plugin.version}</version>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                    <charset>UTF-8</charset>
+                    <docencoding>UTF-8</docencoding>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>attach-javadocs</id>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <additionalJOption>-Xdoclint:none</additionalJOption>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>${maven-source-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- 一键更新子模块版本号 -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>versions-maven-plugin</artifactId>
+                <configuration>
+                    <generateBackupPoms>false</generateBackupPoms>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+
+</project>
