@@ -7,18 +7,12 @@ const packageInfo = JSON.parse(
 );
 
 test('所有直接 Vite 构建命令在启动 Vite 前仅执行一次完整产品门禁', () => {
-  const buildScripts = [
-    'build',
-    'build:test',
-    'build:boot',
-    'build:prod',
-    'build:prod:none',
-    'build:prod:column',
-    'build:prod:datasource',
-  ];
+  const buildScripts = Object.entries(packageInfo.scripts).filter(([, command]) =>
+    command.includes('vite build'),
+  );
+  assert.ok(buildScripts.length > 0);
 
-  for (const scriptName of buildScripts) {
-    const command = packageInfo.scripts[scriptName];
+  for (const [scriptName, command] of buildScripts) {
     assert.equal(
       command.match(/pnpm product:check/g)?.length,
       1,

@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "es2019",
+    // 主 tsconfig 是 "preserve"（JSX 交给 Vite 的 babel 插件）。jest 下没有那道
+    // 工序，必须让 ts-jest 自己编译 JSX，否则 .tsx 会以 "Unexpected token '<'" 挂掉。
+    // Vue 3.3 起提供 vue/jsx-runtime，走自动运行时即可，不用手写 h 工厂。
+    "jsx": "react-jsx",
+    "jsxImportSource": "vue",
+    "types": ["jest", "node"],
+    "allowJs": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "tests/unit/**/*.ts",
+    "types/**/*.d.ts",
+    "types/**/*.ts"
+  ]
+}

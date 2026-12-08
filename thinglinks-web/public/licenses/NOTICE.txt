@@ -1,0 +1,31 @@
+thinglinks Web
+Copyright 2019-present MqttsNet (https://mqttsnet.com)
+
+The project's original code is licensed under the Apache License, Version 2.0.
+The following bundled works retain their own copyright notices and licenses.
+
+Jessibuca player and decoder (public/jessibuca)
+  Upstream: https://github.com/langhuihui/jessibuca
+  Version: v3.2.0, commit 5bb7ea2fa8056562fdac6222932c780ee236117e
+  License: GNU GPL version 3 (Jessibuca-LICENSE.txt)
+  Source and upstream build materials for the bundled distribution:
+  https://github.com/langhuihui/jessibuca/tree/5bb7ea2fa8056562fdac6222932c780ee236117e
+  Download the corresponding source and build scripts:
+  https://github.com/langhuihui/jessibuca/archive/5bb7ea2fa8056562fdac6222932c780ee236117e.tar.gz
+  FFmpeg source (the ffmpeg submodule pinned by that commit):
+  https://github.com/FFmpeg/FFmpeg/archive/9687cae2b468e09e35df4cea92cc2e6a0e6c93b3.tar.gz
+  Extract FFmpeg into the ffmpeg directory of the Jessibuca source tree.
+  The upstream ffmpeg.py and wasm/make.py build the decoder.
+  The files under public/resource/jessibuca-pro are local compatibility adapters.
+
+TinyMCE 5.10.9
+  Upstream: https://github.com/tinymce/tinymce/tree/5.10.9
+  License: LGPL 2.1 (TinyMCE-LICENSE.txt)
+  Editor resources are also distributed under public/resource/tinymce.
+
+Vben project components
+  Upstream: https://github.com/vbenjs/vue-vben-admin/tree/v2.11.5
+  License: MIT (Vben-LICENSE.txt)
+
+Frontend dependencies included by the production build are listed with their
+package versions and upstream notices in BUNDLED-DEPENDENCIES.txt.

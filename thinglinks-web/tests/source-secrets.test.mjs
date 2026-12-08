@@ -25,7 +25,6 @@ const rootConfigurationFiles = new Set([
   '.thinglinks-product.env',
   '.yarnrc',
   '.yarnrc.yml',
-  'Jenkinsfile',
   'index.html',
   'package.json',
   'pnpm-lock.yaml',
