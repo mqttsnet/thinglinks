@@ -1,15 +1,17 @@
 thinglinks:
-  #feign 通用三方API服务
-  feign:
-    #分布式调度平台
+  http-service:
+    # 分布式调度平台鉴权；cloud 模式通过 Nacos serviceId 直连，不配置 base-url
     job:
-      accessToken: ${XXL_JOB_ACCESS_TOKEN:}
-      # thinglinks-job-admin服务API
-      job-server: http://127.0.0.1:18767
-    #bifromq MQTT Broker服务API
-    bifromq:
-      #api-service的HTTP端口
-      bifromq-api-server: http://127.0.0.1:18091
+      access-token: ${XXL_JOB_ACCESS_TOKEN:}
+
+  mcp:
+    # 对外暴露的网关地址，客户端配置里的 MCP 端点以此为前缀。
+    # 部署时 MCP_ENDPOINT 要带上该前缀，写成 https://<域名>/api，否则下发给客户端的
+    endpoint: ${MCP_ENDPOINT:http://127.0.0.1:18760}
+    # 允许携带 Origin 访问 MCP 端点的浏览器来源，协议规范要求校验以防 DNS 重绑定攻击。
+    # 命令行与桌面客户端(Codex / Claude Code / curl)不发 Origin 头，不受本清单影响；
+    # 留空即不接受任何浏览器直连，只有将来做网页版 MCP 客户端时才需要在此登记来源。
+    allowed-origins: ${MCP_ALLOWED_ORIGINS:}
 
   #openai API
   openai:
@@ -20,9 +22,8 @@ thinglinks:
   security:
     algorithms:
       aes:
-        # AES 密钥，用于数据库敏感字段加密，长度为 16、24 或 32 字节
+        # 16字节Hex
         key: ${THINGLINKS_SECURITY_AES_KEY}
-        # AES 初始化向量，用于 CBC 模式加解密，长度为 16 字节
         iv: ${THINGLINKS_SECURITY_AES_IV}
         mode: "CBC"
       sm4:
@@ -35,15 +36,20 @@ thinglinks:
     enabled: true
     basePackage: com.mqttsnet
   webmvc:
-    undertow: true
     header: true
   ignore:
     # 是否启用网关的 uri权限鉴权 (设置为false，则后台不校验访问权限)
     authEnabled: true
     # 前端校验按钮 是否区分大小写
     caseSensitive: false
-    # 系统没有配置某个URI时，是否允许访问
-    notConfigUriAllow: true
+    # 网关拒绝所有没有登记权限的接口(资源维护里的"接口"登记)，管理员也不例外。
+    # 过渡期可把尚未登记、确需开放的接口列入 unregisteredApis(HTTP 方法 -> 网关路径模式)，名单内的接口只要求登录：
+    #   unregisteredApis:
+    #     GET: ["/video/deviceInfo/page", "/video/deviceInfo/{id}"]
+    #     ALL: ["/sopadmin/**"]
+    # 已登记的接口始终按登记的权限校验；脚本、企业管理员授予等敏感操作不受本名单影响。补齐登记后清空。
+    # 旧配置项 notConfigUriAllow 已移除，保留它不会再放行任何接口。
+    # 不需要时不写 unregisteredApis(默认为空)。不能写成 unregisteredApis: {}，空映射会被读成空字符串，服务启动失败。
     # -------------------------------------------------------------------------
     # 网关访问策略：按"是否需要 Token / 是否需要 TenantId / 是否校验 uri 权限 / 是否允许经网关访问"区分。
     # anyone / anyUser / anyTenant 是"放行"清单(命中即降低门槛)；inner 是"拒绝"清单(命中即只许内部直连)。
@@ -56,19 +62,36 @@ thinglinks:
       ALL:
         - /*/anyone/**
         - /anyone/**
+      # 个人中心「MCP 凭证」：登录用户只能管理自己的凭证(服务端按当前用户校验归属)，不挂菜单，故不做 uri 权限校验
+      GET:
+        - /system/defMcpCredential/list
+        - /system/defMcpCredential/detail
+        - /system/defMcpCredential/scopes
+      POST:
+        - /system/defMcpCredential
+      PUT:
+        - /system/defMcpCredential
+        - /system/defMcpCredential/status
+      DELETE:
+        - /system/defMcpCredential
     # 需携带 Tenant，但不需要 Token(免登录)，不校验 uri 权限。可操作租户库；拿不到 userId/employeeId
     # 场景：对外免登录但需租户上下文的接口(登出、字典/参数查询、文件下载、带 HMAC 签名的 webhook 入站)
     anyUser:
       ALL:
         - /*/anyUser/**
         - /anyUser/**
+        # MCP 接入端点：没有 Sa-Token 会话，身份由 McpCredentialFilter 凭 MCP 凭证还原后写入请求头。
+        # 该过滤器(order -1050)早于鉴权执行，凭证无效直接返回 401，请求到不了这里，
+        # 因此本条不是"放开访问"，而是把登录校验交给凭证过滤器。
+        - /ai/mcp/**
+        - /mcp/**
     # 不需要 Tenant、不需要 Token，不校验 uri 权限。场景：连租户都还没有的接口(验证码、登录、注册、门户网站)
     anyTenant:
       ALL:
         - /*/anyTenant/**
         - /anyTenant/**
         - /magic/web/**
-    # 内部 RPC：仅允许服务间 Feign(Nacos 直连)调用，禁止经网关从外部访问。与 anyUser 相反——anyUser 命中即"放行(免登录)"，inner 命中即"拒绝"。Feign 不过网关，不受影响。
+    # 内部 RPC：仅允许服务间 HTTP Interface(Nacos 直连)调用，禁止经网关从外部访问。与 anyUser 相反——anyUser 命中即"放行(免登录)"，inner 命中即"拒绝"。HTTP Interface 不过网关，不受影响。
     # 透传语义与 anyUser 一致：不需要 Token，但 TenantId 等上下文 header 照常透传(可操作租户库)。
     inner:
       ALL:
@@ -135,7 +158,7 @@ thinglinks:
         modelRef: String
         parameterType: header
         required: true
-        defaultValue: ""
+        defaultValue: "dGhpbmdMaW5rc19wcm86dGhpbmdMaW5rc19wcm9fc2VjcmV0"
       - name: TenantId
         description: 租户ID
         modelRef: String
@@ -174,10 +197,10 @@ thinglinks:
     dictItemSeparator: ','
     # 递归最大深度
     maxDepth: 3
-    # 本地缓存配置信息 生产慎用
+    # 本地缓存：字典、机构、用户名这类极少变动的数据，不开则每笔回显都要逐个远程串行查一次
     guavaCache:
-      enabled: false
-      maximumSize: 1000
+      enabled: true
+      maximumSize: 5000
       refreshWriteTime: 2
       refreshThreadPoolSize: 10
   log:  # 详情看：OptLogProperties
@@ -238,13 +261,24 @@ springdoc:
 server:
   # 优雅停机
   shutdown: GRACEFUL
-  servlet:
-    encoding:
-      enabled: true
-      charset: UTF-8
-      force: true
-
 spring:
+  http:
+    clients:
+      connect-timeout: 30s
+      read-timeout: 15s
+      imperative:
+        factory: http-components
+    serviceclient:
+      # BifroMQ 是外部固定地址 API，不走 Nacos 服务发现。
+      bifromq-api:
+        base-url: ${BIFROMQ_API_SERVER:http://127.0.0.1:18091}
+  cloud:
+    circuitbreaker:
+      http-services:
+        # 下游不可用时走 fallback 兜底，而不是把异常直接抛给调用方。
+        # 开启后会包装所有 group，缺 fallback 的接口调用时抛 NoFallbackAvailableException，
+        # 所以新增 HTTP Interface 必须同时补 fallback。
+        enabled: true
   mvc:
     pathmatch:
       # 升级springboot2.6.6后临时处理，防止swagger报错
@@ -253,35 +287,14 @@ spring:
     # 优雅停机宽限期时间
     timeout-per-shutdown-phase: 30s
   servlet:
+    encoding:
+      enabled: true
+      charset: UTF-8
+      force: true
     # 上传文件最大值
     multipart:
-      max-file-size: 512MB
-      max-request-size: 512MB
-  cloud:
-    openfeign:
-      okhttp:
-        enabled: true
-      httpclient:
-        enabled: false
-        time-to-live: 15
-        time-to-live-unit: seconds
-        connection-timeout: 30000
-        connection-timer-repeat: 3000
-        max-connections: 500
-        max-connections-per-route: 50
-        hc5:
-          connection-request-timeout: 15
-          connection-request-timeout-unit: seconds
-          socket-timeout: 15
-          socket-timeout-unit: seconds
-          pool-concurrency-policy: lax
-          pool-reuse-policy: lifo
-      compression:
-        request:
-          enabled: true
-        response:
-          enabled: true
-
+      max-file-size: ${THINGLINKS_FILE_MAX_UPLOAD_SIZE:64MB}
+      max-request-size: ${THINGLINKS_FILE_MAX_UPLOAD_SIZE:64MB}
 management:
   endpoints:
     web:
@@ -334,12 +347,19 @@ logging:
     com.alibaba.nacos.client: error
     com.alibaba.nacos.common.remote.client: error
     com.ulisesbocchio: error
+    org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder: error
+    # ClickHouse 驱动每建一条物理连接都会 INFO 打印一次驱动版本,不压级别会持续刷屏
+    com.clickhouse: warn
     # 开发、调试需要的日志
     com.mqttsnet: info
     org.springframework: info
   pattern:
     dateformat: yyyy-MM-dd HH:mm:ss.SSS
     console: "[${spring.application.name}:%X{TenantId}:%X{UserId}] %d{yyyy-MM-dd HH:mm:ss.SSS}[%5p] ${PID} [%X{trace}] [%t:%r] [%logger{50}.%M:%L] %m%n"
+  # log-starter 的 logback 用 logging.common-pattern 作为文件与控制台的统一格式(见 defaults.xml)。
+  # 这里显式给成与上面 console 完全一致的值 ── 接入 log-starter 后日志格式保持不变,
+  # SLS 侧的解析规则无需调整。starter 自带的默认值会多一段 ":${server.port}",不要用它。
+  common-pattern: "[${spring.application.name}:%X{TenantId}:%X{UserId}] %d{yyyy-MM-dd HH:mm:ss.SSS}[%5p] ${PID} [%X{trace}] [%t:%r] [%logger{50}.%M:%L] %m%n"
   logback:
     rollingpolicy:
       max-file-size: 64MB

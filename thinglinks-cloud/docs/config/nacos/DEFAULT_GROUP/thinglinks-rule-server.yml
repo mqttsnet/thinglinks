@@ -14,7 +14,7 @@ server:
 plugin:
   server:
     # 默认端口号，如果未设置，会默认使用18787（此端口用于插件集群间心跳通讯）
-    port: 18787 
+    port: 18787
   application:
     name: ${spring.application.name} # 继承Spring Boot应用程序的名称
 
@@ -35,8 +35,24 @@ exp_object_field_config_json: '[
 
 
 
-# groovy 规则脚本
+
 thinglinks:
+  # 控制台访问地址前缀,用于告警通知里拼接"查看联动规则"跳转链接(不带结尾 /)。
+  # 留空则通知里只给相对路径(如 /#/engine/linkage),用户需自行补域名。
+  # 支持热更新:换域名改完 Nacos 即时生效,无需重启 rule。
+  console-url: ${THINGLINKS_CONSOLE_URL:}
+  rule:
+    # 数据桥接消费开关。关闭时 Kafka 容器只注册不启动,不订阅设备事件 Topic。
+    # 与 MQS 侧 thinglinks.mqs.bridge.enabled 配套:MQS 停止出站后,这里同步停止消费,避免空转 poll。
+    bridge:
+      enabled: ${THINGLINKS_RULE_BRIDGE_ENABLED:true}
+    # 场景联动消费开关。与数据桥接是不同业务,独立控制,不要混用一个开关。
+    trigger:
+      enabled: ${THINGLINKS_RULE_TRIGGER_ENABLED:true}
+      # 触发索引的进程内缓存 TTL(秒),0=关闭本地缓存只走 Redis。
+      # 支持热更新:排查脏索引时可临时置 0,改完即时生效,无需重启。
+      index-local-cache-seconds: 30
+  # groovy 规则脚本
   groovy:
     engine:
       # 脚本检查更新周期（单位：秒），（默认300L）

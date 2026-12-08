@@ -1,3 +1,11 @@
+thinglinks:
+  database:
+    # 本服务查询扩展库,需要为每个租户注册扩展库连接池;
+    # 全局默认(database.yml)只有基础库,这里追加回来
+    initDatabasePrefix:
+      - thinglinks_base
+      - thinglinks_extend
+
 springdoc:
   group-configs:
     - group: 'tds'

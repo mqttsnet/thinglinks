@@ -21,63 +21,65 @@ spring:
     # 3) compression=lz4:事件 JSON 压缩比 60-80%,CPU 开销极小,网络流量降 3-5x
     # 4) batch-size + buffer-memory 上调:支撑高 TPS 突发,避免 send() 因 buffer 满阻塞
     producer:
-      retries: 5                                # 失败重试次数,事件投递场景足够
+      retries: 3                                # 失败重试次数,事件投递场景足够
       acks: 1                                   # 首领节点确认;事件投递 at-least-once 即可,不必 acks=all
       batch-size: 65536                         # 64KB,从 16KB 上调,提升批量打包效率
       buffer-memory: 134217728                  # 128MB,从 32MB 上调,高 TPS 下避免 send() 阻塞
-      linger-ms: 20                             # 从 50 降到 20,在批量度与延迟之间取平衡
       compression-type: lz4                     # lz4 压缩,事件 JSON 体积大幅降低,CPU 几乎无负担
-      delivery-timeout-ms: 30000                # 从 120s 降到 30s,快速失败避免请求堆积
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
+        # Spring Boot Producer 无对应强类型字段,必须使用 Kafka 原生属性名
+        linger.ms: 20                            # 从 50ms 降到 20ms,在批量度与延迟之间取平衡
+        delivery.timeout.ms: 30000               # 从 120s 降到 30s,快速失败避免请求堆积
         # 单连接最大未确认请求数,不开事务后可放大到 16,提升并发管道度
         max.in.flight.requests.per.connection: 16
         # 显式关闭幂等:幂等会强制 max.in.flight<=5,事件投递无需幂等
         enable.idempotence: false
-        # buffer 满/集群不可用时 send() 最长阻塞 3s 快速失败(默认 60s 会拖死上行主链路),旁路失败不得阻断主路
-        max.block.ms: 3000
-        # producer 与 broker 的请求超时,小于 delivery-timeout-ms
+        # buffer 满/集群不可用时 send() 最长阻塞 1s 快速失败(默认 60s 会拖死上行主链路),旁路失败不得阻断主路
+        max.block.ms: 1000
+        # producer 与 broker 的请求超时,小于 delivery.timeout.ms
         request.timeout.ms: 15000
 
     # ==================== 消费者配置 ====================
     # 性能调优说明:
-    # 1) fetch-min-bytes + fetch-max-wait-ms 配合:单次 fetch 至少 64KB 或最多等 100ms,减少 fetch RPC 次数
-    # 2) max-poll-interval-ms 真正收紧到 2min:Kafka 默认 5min(原 yml 600s 是手动放大),
-    #    我们 batch 处理 1000 条平均 5s + 最坏 DLT 重试 60s = 65s,2min 给 ~85% 安全余量,
-    #    卡死消费者检测速度比 5min 快 60%
+    # 1) fetch-min-size + fetch-max-wait 配合:单次 fetch 至少 64KB 或最多等 100ms,减少 fetch RPC 次数
+    # 2) max-poll-interval 保持 1min:需覆盖批处理、最坏 60s 重试退避和同步 DLT 投递耗时,
+    #    避免处理中的消费者因超时离组并触发重复消费/rebalance
     consumer:
-      group-id: thinglinks
       auto-offset-reset: earliest
       enable-auto-commit: false                 # 手动提交,保证可靠性
       auto-commit-interval: 2s
-      max-poll-records: 1000                    # 单次最多拉 1000 条
-      max-poll-interval-ms: 120000              # 2min(原 600s/10min 过宽,Kafka 默认 5min 仍偏保守);batch 5s + 最坏 DLT 重试 60s,2min 给 ~85% 余量;触发 rebalance 时仅 1/16 分区短暂(秒级)无消费
-      session-timeout-ms: 15000                 # 15s,稳定性
-      heartbeat-interval-ms: 3000               # 3s
-      fetch-min-bytes: 65536                    # 新增:单次 fetch 至少 64KB,减少空轮询
-      fetch-max-wait-ms: 100                    # 新增:fetch-min-bytes 不满时最多等 100ms,平衡延迟与批量
+      # 通用默认值；某个服务需要不同批量时，应在该服务配置中单独覆盖。
+      max-poll-records: 500                   # 单次最多拉 500 条
+      max-poll-interval: 60s                  # 1min;覆盖批处理、重试退避与 DLT 投递的最坏耗时
+      heartbeat-interval: 3s                    # 3s
+      fetch-min-size: 64KB                      # 单次 fetch 至少 64KB,减少空轮询
+      fetch-max-wait: 100ms                     # fetch-min-size 不满时最多等 100ms,平衡延迟与批量
       properties:
-        # 配置消费者的 Json 反序列化的可信赖包,反序列化实体类需要
-        spring:
-          json:
-            trusted:
-              packages: "*"
+        # Spring Boot Consumer 无对应强类型字段,必须使用 Kafka 原生属性名
+        session.timeout.ms: 15000               # 15s,稳定性
+
+        # ============ 分区分配策略 ============
+        # 默认的 RangeAssignor 是【按 topic 逐个分配】:每个 topic 把分区按序号排、消费者按 memberId
+        # 字典序排,再整除分配。消费者多于分区时(2 pod × concurrency 16 = 32 个消费者 vs 16 分区),
+        # 排在后面的一半在【每一个 topic 上】都分不到分区 —— 日志里成片的
+        # "partitions assigned: []" 就是它,等于一半消费能力白白闲置。
+        partition.assignment.strategy: >
+          org.apache.kafka.clients.consumer.CooperativeStickyAssignor,
+          org.apache.kafka.clients.consumer.RangeAssignor
+        max.partition.fetch.bytes: 4194304      # 4MB/分区(原 256KB;Kafka 默认 1MB)
+        fetch.max.bytes: 67108864               # 64MB/次(原 5MB;Kafka 默认 50MB)
+        request.timeout.ms: 60000               # 单次请求超时,需覆盖慢链路下的 fetch 传输时间
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
     # ==================== 监听器配置 ====================
-    # ★ concurrency 是消费侧并发天花板,等同于 OkHttp 的 maxRequestsPerHost
-    # 16 应 >= 主要 topic 的分区数(BifroMQ event topic 通常预设 16-32 分区)
-    # 超过分区数的额外 container 会闲置,不会出错;低于分区数则消费 lag 会持续增长
+    # concurrency 会作用于每一个未单独覆盖并发数的 @KafkaListener，不是单个服务的总线程数；
+    # 实际并行度受 Topic 分区数限制，不能仅按最大分区数盲目放大，低流量 Listener 应单独覆盖为 5。
     listener:
       type: batch                               # 批量处理,与 AbstractProtocolKafkaInboundConsumer.handleBatch 配合
       concurrency: 16                           # 从 4 提到 16,消费并发 4x
       ack-mode: manual_immediate                # 手动 ack,与 BatchListenerFailedException 的 DLT 重试机制配合
       missing-topics-fatal: false               # topic 不存在时不致命,避免启动失败
       poll-timeout: 5s                          # Spring Kafka 官方默认值;
-
-    # ==================== 模板配置 ====================
-    template:
-      # 默认主题（可选）
-      default-topic: thinglinks-default-topic

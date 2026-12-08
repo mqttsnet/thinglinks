@@ -23,8 +23,7 @@ managed_fingerprint() {
     "$FIXTURE_ROOT/.thinglinks-product.env" \
     "$FIXTURE_ROOT/pom.xml" \
     "$FIXTURE_ROOT/thinglinks-dependencies-parent/pom.xml" \
-    "$FIXTURE_ROOT/thinglinks-sdk/pom.xml" \
-    "$FIXTURE_ROOT/thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/ConsumerGroupConstant.java"
+    "$FIXTURE_ROOT/thinglinks-sdk/pom.xml"
 }
 
 file_mode() {
@@ -62,15 +61,7 @@ for relative_path in \
   pom.xml \
   scripts/product-config.sh \
   thinglinks-dependencies-parent/pom.xml \
-  thinglinks-sdk/pom.xml \
-  thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/ConsumerGroupConstant.java \
-  thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/BizMqRouteConstant.java \
-  thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/MqttKafkaInboundConsumer.java \
-  thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/TcpKafkaInboundConsumer.java \
-  thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/WsKafkaInboundConsumer.java \
-  thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/MqttSessionStartAuditConsumer.java \
-  thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/MqttSessionStopAuditConsumer.java \
-  thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/NotAuthorizedClientAuditConsumer.java; do
+  thinglinks-sdk/pom.xml; do
   copy_file "$relative_path"
 done
 base_license_source="$SOURCE_ROOT/LICENSE"
@@ -328,7 +319,7 @@ done
 lower_marker_suffix='p''ro'
 compact_identity_values=(
   "THINGLINKS_PRODUCT_CODE:thinglinks${lower_marker_suffix}"
-  'THINGLINKS_MQ_NAMESPACE:cloudcommunity'
+  'THINGLINKS_COMPONENT_CODE:cloudcommunity'
 )
 for compact_identity_entry in "${compact_identity_values[@]}"; do
   compact_identity_key="${compact_identity_entry%%:*}"
@@ -492,28 +483,5 @@ after_render="$(managed_fingerprint)"
 if product_lock_ref_exists; then
   fail_test "成功 render 后不得残留写锁引用"
 fi
-
-replace_manifest_value THINGLINKS_MQ_NAMESPACE thinglinks-next
-"$FIXTURE_ROOT/scripts/product-config.sh" render >/dev/null
-grep -Fq 'String THINGLINKS_MQ_NAMESPACE = "thinglinks-next";' \
-  "$FIXTURE_ROOT/thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/ConsumerGroupConstant.java" \
-  || fail_test "消息队列小写命名空间未由清单生成"
-grep -Fq 'String THINGLINKS_MQ_NAMESPACE_UPPER = "THINGLINKS_NEXT";' \
-  "$FIXTURE_ROOT/thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/ConsumerGroupConstant.java" \
-  || fail_test "消息队列大写命名空间未从清单派生"
-
-for consumer_file in \
-  "$FIXTURE_ROOT/thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/MqttKafkaInboundConsumer.java" \
-  "$FIXTURE_ROOT/thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/TcpKafkaInboundConsumer.java" \
-  "$FIXTURE_ROOT/thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/WsKafkaInboundConsumer.java" \
-  "$FIXTURE_ROOT/thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/MqttSessionStartAuditConsumer.java" \
-  "$FIXTURE_ROOT/thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/MqttSessionStopAuditConsumer.java" \
-  "$FIXTURE_ROOT/thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/NotAuthorizedClientAuditConsumer.java"; do
-  grep -Fq 'ConsumerGroupConstant.THINGLINKS_CONSUMER_GROUP_PREFIX +' "$consumer_file" \
-    || fail_test "Kafka 消费组未引用统一前缀：$consumer_file"
-  if grep -q 'CID_THINGLINKS_' "$consumer_file"; then
-    fail_test "修改消息队列命名空间后仍残留旧 Kafka 消费组：$consumer_file"
-  fi
-done
 
 printf '产品配置脚本回归测试通过。\n'

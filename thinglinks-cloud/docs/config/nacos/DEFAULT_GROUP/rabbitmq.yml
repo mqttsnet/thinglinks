@@ -1,5 +1,16 @@
 thinglinks:
   rabbitmq:
+    # 平台级 RabbitMQ 总开关。缺省 true；改动需重启生效。
+    #   true  —— 标了 @EnableRabbitmqStarter 的服务正常启用（装配 ConnectionFactory / RabbitTemplate / 监听容器）。
+    #   false —— 未搭建 RabbitMQ 时使用：标注解的服务进程零连接、零报错、零健康探活，正常启动。
+    #
+    # 说明：
+    #   1) 本开关只对已标 @EnableRabbitmqStarter 的服务生效；当前 cloud 无服务标注解，故暂无实际作用对象，
+    #      属能力预置 —— 将来某服务要用 Spring AMQP 时，在其启动类加注解即纳入本开关治理。
+    #   2) 规则桥接里“数据源类型 = RabbitMQ”是用户级直连（地址来自数据源配置），不受本开关控制，
+    #      即使 false，这类数据源的配置 / 测试连接 / 使用照常。
+    #   3) enabled=true 但 host 与 addresses 均未配置 → 启动即报错（fail-fast），避免误连 localhost:5672。
+    enabled: ${RABBITMQ_ENABLED:true}
     ip: 127.0.0.1     # RabbitMQ服务器IP（生产环境建议使用内网地址）
     port: 5672             # AMQP协议端口（切记开放防火墙）
     vhost: '/dev'           # 虚拟主机名称（需与服务端创建的一致）
@@ -8,6 +19,8 @@ thinglinks:
 
 spring:
   rabbitmq:
+    # 平台级总开关（starter 实读此键;取值见上方 thinglinks.rabbitmq.enabled 注释）
+    enabled: ${thinglinks.rabbitmq.enabled}
     host: ${thinglinks.rabbitmq.ip}
     port: ${thinglinks.rabbitmq.port}
     virtual-host: ${thinglinks.rabbitmq.vhost} # 消息隔离/多租户支持
@@ -29,4 +42,4 @@ spring:
       retry:
         enabled: true     # 发送失败自动重试（应对网络抖动）
         initial-interval: 1000ms  # 首次重试间隔（配合退避策略）
-        max-attempts: 3   # 包含首次的总尝试次数（建议<=5）
+        max-retries: 3    # 重试次数上限（Boot 4 起 max-attempts 已废弃为 error 级，改名为 max-retries）

@@ -1,15 +1,15 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks Cloud
+# thinglinks Cloud
 
 **멀티테넌트 SaaS 클라우드 IoT 플랫폼 — 고성능 · 고처리량 · 고확장성**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | 한국어
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 <br>
 
@@ -22,13 +22,13 @@
 
 ## 소개
 
-ThingLinks Cloud는 [ThingLinks](https://mqttsnet.com) 멀티테넌트 SaaS 클라우드 IoT 플랫폼의 백엔드입니다. Spring Cloud 마이크로서비스로 구축되어 **고성능, 고처리량, 고확장성**의 디바이스 연결을 제공합니다.
+thinglinks Cloud는 [thinglinks](https://mqttsnet.com) 멀티테넌트 SaaS 클라우드 IoT 플랫폼의 백엔드입니다. Spring Cloud 마이크로서비스로 구축되어 **고성능, 고처리량, 고확장성**의 디바이스 연결을 제공합니다.
 
 제품 에디션과 컴포넌트 버전 메타데이터는 루트의 [`.thinglinks-product.env`](.thinglinks-product.env)에 있습니다.
 
 ## 🤖 Agent Skills(AI 지원 개발)
 
-이 저장소에는 공식 **Agent Skill** 이 제공되어, AI 에이전트(Claude Code · Codex · Cursor)가 실제 코드를 기반으로 필요한 만큼만 로드하여 이해할 수 있습니다. **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 컬렉션의 일부입니다(저장소 1개 = skill 1개).
+이 저장소에는 공식 **Agent Skill** 이 제공되어, AI 에이전트(Claude Code · Codex · Cursor)가 실제 코드를 기반으로 필요한 만큼만 로드하여 이해할 수 있습니다. **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 컬렉션의 일부입니다(저장소 1개 = skill 1개).
 
 `-g`를 사용하면 전역으로 설치되며, 빼면 현재 프로젝트에만 설치됩니다.
 
@@ -47,7 +47,7 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
 
 ## 라이선스
 
-저장소 루트의 [LICENSE](../LICENSE)를 확인하세요.
+Cloud 자체 코드에는 [Apache License 2.0](../LICENSE)이 적용됩니다. 기본 실행기와 IoT 실행기에는 [GPLv3이 적용되는 XXL-JOB 코어](../thinglinks-util/thinglinks-xxl-job-core/LICENSE)가 포함됩니다. 두 실행기를 배포할 때는 [구성 요소별 라이선스 및 소스 배포 안내](../licenses/README.md)를 확인하세요.
 
 ---
 

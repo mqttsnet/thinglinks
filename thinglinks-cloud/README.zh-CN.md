@@ -1,15 +1,15 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks Cloud
+# thinglinks Cloud
 
 **多租户 SaaS 云物联网平台 — 高性能 · 高吞吐量 · 高扩展性**
 
 [English](README.md) | 简体中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
 <br>
@@ -23,7 +23,7 @@
 
 ## 平台简介
 
-ThingLinks Cloud 是 [ThingLinks](https://mqttsnet.com) 多租户 SaaS 云物联网平台的后端工程。基于 Spring Cloud 微服务架构，具备**高性能、高吞吐量、高扩展性**的设备接入能力，单机支持**百万级并发连接**。
+thinglinks Cloud 是 [thinglinks](https://mqttsnet.com) 多租户 SaaS 云物联网平台的后端工程。基于 Spring Cloud 微服务架构，具备**高性能、高吞吐量、高扩展性**的设备接入能力，单机支持**百万级并发连接**。
 
 产品发行版本与组件版本信息见根目录 [`.thinglinks-product.env`](.thinglinks-product.env)。
 
@@ -45,9 +45,12 @@ ThingLinks Cloud 是 [ThingLinks](https://mqttsnet.com) 多租户 SaaS 云物联
 
 ## 快速开始
 
+v1.5.0 采用统一的多租户模式。先创建默认库与租户 1 业务库，并配置管理员账号及前端 OAuth 客户端。参数与操作步骤见 [MySQL 新装与升级说明](docs/db/mysql/README.md)。
+
 编译所有模块：
 
 ```bash
+mvn -f ../thinglinks-util/pom.xml install -DskipTests
 mvn clean compile
 ```
 
@@ -80,7 +83,7 @@ IFS= read -r CLOUD_NEW_VERSION
 
 ## 🤖 Agent Skills(AI 辅助开发)
 
-本仓库配套官方 **Agent Skill**,让 AI Agent(Claude Code · Codex · Cursor)基于真实代码、按需加载地理解本仓库。隶属 **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 合集(一仓一 skill)。
+本仓库配套官方 **Agent Skill**,让 AI Agent(Claude Code · Codex · Cursor)基于真实代码、按需加载地理解本仓库。隶属 **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** 合集(一仓一 skill)。
 
 使用 `-g` 可全局安装；去掉 `-g` 则仅安装到当前项目：
 
@@ -100,7 +103,7 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
 
 ## 开源协议
 
-授权范围见仓库级 [LICENSE](../LICENSE)。
+Cloud 自有代码采用 [Apache License 2.0](../LICENSE)。基础执行器和 IoT 执行器包含采用 [GPLv3](../thinglinks-util/thinglinks-xxl-job-core/LICENSE) 的 XXL-JOB 核心，分发这两个执行器时请参阅[组件许可与源码交付说明](../licenses/README.md)。
 
 ---
 

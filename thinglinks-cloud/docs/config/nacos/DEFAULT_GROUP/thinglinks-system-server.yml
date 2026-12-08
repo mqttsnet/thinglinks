@@ -2,10 +2,11 @@ thinglinks:
   database:
     # 是否启用分布式事务. 为了大家上手简单默认关闭，但关闭后存在分布式事务不一致可能！！！生产一定设置为true，并启动seata
     # isSeata: true
-    # 若你的业务服务需要连接不同的租户库，请在这里配置多个租户库前缀，并在业务服务配置对应的租户库前缀。
-    # initDatabasePrefix: 
-    # - thinglinks_local_ds_c_base
-    # - thinglinks__ds_c_extend
+    # 本服务负责租户开通,要建租户的扩展库,需要扩展库前缀;
+    # 全局默认(database.yml)只有基础库,这里追加回来
+    initDatabasePrefix:
+      - thinglinks_base
+      - thinglinks_extend
 
 springdoc:
   group-configs:

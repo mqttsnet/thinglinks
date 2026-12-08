@@ -7,3 +7,10 @@ springdoc:
 
 server:
   port: 18784
+
+# ==================== 业务开关 ====================
+thinglinks:
+  mqs:
+    bridge:
+      # 桥接总开关。桥接是旁路,任何问题都不得影响设备数据上报主链路与 offset 提交。
+      enabled: ${MQS_BRIDGE_ENABLED:true}

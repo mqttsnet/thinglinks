@@ -1,15 +1,15 @@
 <div align="center">
 
-<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="ThingLinks" width="200"></a>
+<a href="https://mqttsnet.com"><img src="./docs/images/logo.png" alt="thinglinks" width="200"></a>
 
-# ThingLinks Cloud
+# thinglinks Cloud
 
 **Multi-tenant SaaS Cloud IoT Platform — High Performance · High Throughput · Highly Scalable**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-[![JDK](https://img.shields.io/badge/JDK-17+-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+[![JDK](https://img.shields.io/badge/JDK-25-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-green?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
 <br>
@@ -23,7 +23,7 @@
 
 ## About
 
-ThingLinks Cloud is the backend of the [ThingLinks](https://mqttsnet.com) multi-tenant SaaS cloud IoT platform. Built on Spring Cloud microservices, it delivers **high-performance, high-throughput, and highly-scalable** device connectivity with **millions of concurrent connections** per node.
+thinglinks Cloud is the backend of the [thinglinks](https://mqttsnet.com) multi-tenant SaaS cloud IoT platform. Built on Spring Cloud microservices, it delivers **high-performance, high-throughput, and highly-scalable** device connectivity with **millions of concurrent connections** per node.
 
 Product edition and component version metadata are available in [`.thinglinks-product.env`](.thinglinks-product.env).
 
@@ -45,8 +45,8 @@ Product edition and component version metadata are available in [`.thinglinks-pr
 
 ## Tech Stack
 
-![Java 17+](https://img.shields.io/badge/Java-17+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Java 25+](https://img.shields.io/badge/Java-25+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-6DB33F?style=flat-square&logo=springboot&logoColor=white)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-6DB33F?style=flat-square&logo=spring&logoColor=white)
 ![Netty](https://img.shields.io/badge/Netty-4.x-0E83CD?style=flat-square)
 ![TDengine](https://img.shields.io/badge/TDengine-3.0+-0080FF?style=flat-square)
@@ -58,9 +58,12 @@ Product edition and component version metadata are available in [`.thinglinks-pr
 
 ## Quick Start
 
-Build all modules:
+Version 1.5.0 ships in multi-tenant mode. Initialize the default and tenant databases, set the bootstrap credentials, and configure the two frontend clients as described in the [MySQL installation guide](docs/db/mysql/README.md).
+
+Install the sibling Util modules first using JDK 25 and Maven, then build Cloud.
 
 ```bash
+mvn -f ../thinglinks-util/pom.xml install -DskipTests
 mvn clean compile
 ```
 
@@ -93,7 +96,7 @@ IFS= read -r CLOUD_NEW_VERSION
 
 ## 🤖 Agent Skills (AI-assisted development)
 
-An official **Agent Skill** documents this repo for AI agents (Claude Code · Codex · Cursor) — answers grounded in real code, loaded on demand. It's part of the **[ThingLinks Skills](https://github.com/mqttsnet/thinglinks-skills)** collection (one skill per repo).
+An official **Agent Skill** documents this repo for AI agents (Claude Code · Codex · Cursor) — answers grounded in real code, loaded on demand. It's part of the **[thinglinks Skills](https://github.com/mqttsnet/thinglinks-skills)** collection (one skill per repo).
 
 Install it globally with `-g`; remove `-g` to install it only for the current project:
 
@@ -113,7 +116,7 @@ Auto-triggers when you work on rule scripts, the protocol envelope, uplink/downl
 
 ## License
 
-See the repository-level [LICENSE](../LICENSE).
+Project-owned Cloud code uses the [Apache License 2.0](../LICENSE). The base and IoT executors include the [GPLv3 XXL-JOB core](../thinglinks-util/thinglinks-xxl-job-core/LICENSE). See the [component license index](../licenses/README.md) when distributing those executors.
 
 ---
 

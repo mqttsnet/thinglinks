@@ -8,3 +8,21 @@ springdoc:
 
 server:
   port: 18790
+  # ⚠ 不要配成 0：WsNodeIdProvider 用「服务名@IP:端口」作节点标识，随机端口下会退化成随机值，
+  # 重启后集群注册表里的旧标识无人回收，下行只能靠 TTL 过期收敛。
+
+thinglinks:
+  ws:
+    # 设备上行文本帧上限（字节）。容器默认只有 8192，物模型属性多的上报会被 Tomcat 以 1009 直接断开。
+    # ⚠ 缓冲区按连接预分配，单连接常驻约 (max-text × 2 + max-binary) 字节；
+    #   当前取值约 72KB/连接，1 万连接约 700MB。上调前请按此公式核算内存。
+    max-text-message-size: 32768
+    # 设备协议是纯文本子协议，二进制帧不接收，保持小值即可
+    max-binary-message-size: 8192
+    heartbeat:
+      # 心跳超时（毫秒）：设备 30s 一次 PING，容忍 3 次丢失
+      # 支持热更新：每轮扫描重新读取，改完下一轮即生效
+      timeout-ms: 90000
+      # 超时扫描周期（毫秒）：同时负责把在线会话的 Redis session 重写续期
+      # ⚠ 仅启动期生效：调度周期在 scheduleAtFixedRate 排定后不可更改，改这个值必须重启 broker
+      check-interval-ms: 30000

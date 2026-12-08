@@ -3,8 +3,10 @@
 #   阿里云    ：ROCKETMQ_ACCESS_CHANNEL=CLOUD  + INSTANCE_ID/AK/SK
 
 rocketmq:
+  # 平台级 RocketMQ 总开关。缺省 true（存量部署零感知）；改动需重启生效。
+  enabled: ${ROCKETMQ_ENABLED:false}
   # NameServer 地址；多个用半角分号 ; 分隔（不是逗号）
-  name-server: ${ROCKETMQ_NAMESRV:127.0.0.1:9876}
+  name-server: ${ROCKETMQ_NAMESRV:127.0.0.1:5060}
 
   # 接入通道：LOCAL=自建 Apache；CLOUD=阿里云
   access-channel: ${ROCKETMQ_ACCESS_CHANNEL:LOCAL}

@@ -7,23 +7,11 @@ MANIFEST="$PROJECT_ROOT/.thinglinks-product.env"
 ROOT_POM="$PROJECT_ROOT/pom.xml"
 DEPENDENCIES_POM="$PROJECT_ROOT/thinglinks-dependencies-parent/pom.xml"
 SDK_POM="$PROJECT_ROOT/thinglinks-sdk/pom.xml"
-MQ_CONSTANT_FILE="$PROJECT_ROOT/thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/ConsumerGroupConstant.java"
-MQ_ROUTE_FILE="$PROJECT_ROOT/thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/BizMqRouteConstant.java"
 PRODUCT_LOCK_REF='refs/thinglinks/product-config-lock'
 PRODUCT_LOCK_OWNER=''
 PRODUCT_LOCK_TOKEN=''
 PRODUCT_LOCK_OID=''
 PRODUCT_LOCK_HELD=false
-
-# Kafka 消费组业务后缀清单，与 ConsumerGroupConstant 中的前缀组合使用。
-KAFKA_CONSUMER_GROUP_BINDINGS=(
-  'thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/MqttKafkaInboundConsumer.java|BUS_MQTT'
-  'thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/TcpKafkaInboundConsumer.java|BUS_TCP'
-  'thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/WsKafkaInboundConsumer.java|BUS_WEBSOCKET'
-  'thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/MqttSessionStartAuditConsumer.java|AUDIT_SESSION_START'
-  'thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/MqttSessionStopAuditConsumer.java|AUDIT_SESSION_STOP'
-  'thinglinks-mqs/thinglinks-mqs-biz-bus/src/main/java/com/mqttsnet/thinglinks/mqs/bus/inbound/kafka/audit/NotAuthorizedClientAuditConsumer.java|AUDIT_NOT_AUTHORIZED'
-)
 
 MANIFEST_KEYS=(
   THINGLINKS_PRODUCT_CODE
@@ -39,7 +27,6 @@ MANIFEST_KEYS=(
   THINGLINKS_EDITION_NAME_EN
   THINGLINKS_LICENSE_MODEL
   THINGLINKS_LICENSE_FILE
-  THINGLINKS_MQ_NAMESPACE
   THINGLINKS_PRODUCT_MANIFEST_VERSION
   THINGLINKS_SYNC_PROTECTED_PATHS
 )
@@ -49,7 +36,6 @@ STATE_FILES=(
   "$ROOT_POM"
   "$DEPENDENCIES_POM"
   "$SDK_POM"
-  "$MQ_CONSTANT_FILE"
 )
 
 fail() {
@@ -347,8 +333,7 @@ check_protected_paths() {
   has_exact_protected_path '.thinglinks-product.env' \
     || fail "同步保护路径必须包含产品清单：.thinglinks-product.env"
   if [ -e "$PROJECT_ROOT/LICENSE" ]; then
-    has_exact_protected_path 'LICENSE' \
-      || fail "同步保护路径必须包含基础授权文件：LICENSE"
+    has_exact_protected_path 'LICENSE' || fail "同步保护路径必须包含基础授权文件：LICENSE"
   fi
   has_exact_protected_path "$THINGLINKS_LICENSE_FILE" \
     || fail "同步保护路径必须包含附加授权文件：$THINGLINKS_LICENSE_FILE"
@@ -378,11 +363,8 @@ check_required_values() {
     community:open-source|commercial:commercial|commercial:dual-license|enterprise:commercial|enterprise:dual-license) ;;
     *) fail "发行版本与授权模型不匹配：${THINGLINKS_EDITION_CODE}/${THINGLINKS_LICENSE_MODEL}" ;;
   esac
-  [ "$THINGLINKS_LICENSE_FILE" = '../LICENSE' ] \
-    || [[ "$THINGLINKS_LICENSE_FILE" =~ ^[A-Za-z0-9._/-]+$ ]] \
-    || fail "授权文件路径格式不正确"
-  [ -f "$PROJECT_ROOT/$THINGLINKS_LICENSE_FILE" ] || fail "授权文件不存在：$THINGLINKS_LICENSE_FILE"
-  validate_stable_slug "消息队列命名空间" "$THINGLINKS_MQ_NAMESPACE"
+  [[ "$THINGLINKS_LICENSE_FILE" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "附加授权文件路径格式不正确"
+  [ -f "$PROJECT_ROOT/$THINGLINKS_LICENSE_FILE" ] || fail "附加授权文件不存在：$THINGLINKS_LICENSE_FILE"
   [ "$THINGLINKS_PRODUCT_MANIFEST_VERSION" = "1" ] || fail "当前脚本仅支持清单格式版本 1"
   check_protected_paths
 }
@@ -427,9 +409,8 @@ restore_state() {
 }
 
 render_files() {
-  local work_dir mq_namespace_upper index
+  local work_dir index
   work_dir="$(mktemp -d "${TMPDIR:-/tmp}/thinglinks-product-render.XXXXXX")" || fail "无法创建产品配置渲染临时目录"
-  mq_namespace_upper="$(printf '%s' "$THINGLINKS_MQ_NAMESPACE" | tr '[:lower:]-' '[:upper:]_')"
 
   for ((index = 1; index < ${#STATE_FILES[@]}; index++)); do
     if ! cp -p "${STATE_FILES[$index]}" "$work_dir/state-$index"; then
@@ -465,15 +446,6 @@ render_files() {
     fail "SDK POM 的版本字段无法唯一定位"
   fi
 
-  if ! THINGLINKS_MQ_VALUE="$THINGLINKS_MQ_NAMESPACE" THINGLINKS_MQ_UPPER_VALUE="$mq_namespace_upper" perl -0pi -e '
-    $lower = s{(String THINGLINKS_MQ_NAMESPACE = ")[^"]+(")}{$1.$ENV{THINGLINKS_MQ_VALUE}.$2}ge;
-    $upper = s{(String THINGLINKS_MQ_NAMESPACE_UPPER = ")[^"]+(")}{$1.$ENV{THINGLINKS_MQ_UPPER_VALUE}.$2}ge;
-    END { exit(($lower == 1 && $upper == 1) ? 0 : 1); }
-  ' "$work_dir/state-4"; then
-    rm -rf "$work_dir"
-    fail "消息队列命名空间常量无法唯一定位"
-  fi
-
   for ((index = 1; index < ${#STATE_FILES[@]}; index++)); do
     if ! install_atomically "$work_dir/state-$index" "${STATE_FILES[$index]}"; then
       rm -rf "$work_dir"
@@ -485,13 +457,7 @@ render_files() {
     return 1
   fi
   rm -rf "$work_dir"
-  printf '已根据 %s 刷新 Maven 坐标、版本与消息队列命名空间。\n' "$MANIFEST"
-}
-
-assert_contains() {
-  local file="$1"
-  local expected="$2"
-  grep -Fq "$expected" "$file" || fail "$file 未同步：$expected"
+  printf '已根据 %s 刷新 Maven 坐标与版本。\n' "$MANIFEST"
 }
 
 assert_root_pom_identity() {
@@ -525,26 +491,7 @@ assert_dependencies_parent_version() {
   ' "$DEPENDENCIES_POM" || fail "$DEPENDENCIES_POM 的 thinglinks-parent 版本未精确同步为 $THINGLINKS_UTIL_VERSION"
 }
 
-check_kafka_consumer_groups() {
-  local binding relative_path suffix file expected
-  for binding in "${KAFKA_CONSUMER_GROUP_BINDINGS[@]}"; do
-    relative_path="${binding%%|*}"
-    suffix="${binding#*|}"
-    file="$PROJECT_ROOT/$relative_path"
-    [ -f "$file" ] || fail "缺少 Kafka 消费者文件：$relative_path"
-    assert_contains "$file" 'import com.mqttsnet.thinglinks.common.mq.ConsumerGroupConstant;'
-    expected="private static final String CONSUMER_GROUP = ConsumerGroupConstant.THINGLINKS_CONSUMER_GROUP_PREFIX + \"${suffix}\";"
-    assert_contains "$file" "$expected"
-    if grep -qE 'private static final String CONSUMER_GROUP = "CID_[A-Z0-9_]+";' "$file"; then
-      fail "$relative_path 仍在硬编码 Kafka 消费组前缀"
-    fi
-  done
-}
-
 check() {
-  local mq_namespace_upper
-  mq_namespace_upper="$(printf '%s' "$THINGLINKS_MQ_NAMESPACE" | tr '[:lower:]-' '[:upper:]_')"
-
   check_manifest_comments
   check_required_values
   assert_root_pom_identity
@@ -552,12 +499,6 @@ check() {
   assert_xml_tag_value "$DEPENDENCIES_POM" revision "$THINGLINKS_COMPONENT_VERSION"
   assert_xml_tag_value "$DEPENDENCIES_POM" thinglinks-util.version "$THINGLINKS_UTIL_VERSION"
   assert_xml_tag_value "$SDK_POM" revision "$THINGLINKS_COMPONENT_VERSION"
-  assert_contains "$MQ_CONSTANT_FILE" "String THINGLINKS_MQ_NAMESPACE = \"${THINGLINKS_MQ_NAMESPACE}\";"
-  assert_contains "$MQ_CONSTANT_FILE" "String THINGLINKS_MQ_NAMESPACE_UPPER = \"${mq_namespace_upper}\";"
-  assert_contains "$MQ_CONSTANT_FILE" 'String THINGLINKS_CONSUMER_GROUP_PREFIX = "CID_" + THINGLINKS_MQ_NAMESPACE_UPPER + "_";'
-  assert_contains "$MQ_ROUTE_FILE" 'String TOPIC_PREFIX = ConsumerGroupConstant.THINGLINKS_MQ_NAMESPACE + "-";'
-  assert_contains "$MQ_ROUTE_FILE" 'String CONSUMER_GROUP_PREFIX = ConsumerGroupConstant.THINGLINKS_CONSUMER_GROUP_PREFIX;'
-  check_kafka_consumer_groups
   printf '产品配置和生成引用检查通过。\n'
 }
 

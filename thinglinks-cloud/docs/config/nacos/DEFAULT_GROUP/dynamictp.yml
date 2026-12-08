@@ -3,7 +3,7 @@ dynamictp:
   enabled: true                               # 是否启用 dynamictp，默认true
   enabledCollect: true                        # 是否开启监控指标采集，默认true
   collectorTypes: micrometer          # 监控数据采集器类型（logging | micrometer | internal_logging | JMX），默认micrometer
-  # logPath: ${user.home}/logs/dynamictp/  # 监控日志数据路径，采集类型非 logging 时使用
+  #logPath: ./logs/dynamic-tp  # 监控日志数据路径，默认 ${user.home}/logs，采集类型非logging不用配置
   monitorInterval: 30                          # 监控时间间隔（报警检测、指标采集），默认5s
 
   # 告警渠道
@@ -12,7 +12,7 @@ dynamictp:
       platformId: 1                            # 平台id，自定义
       urlKey: ${DTP_DINGTALK_URL_KEY:}        # webhook 中的 access_token
       secret: ${DTP_DINGTALK_SECRET:}         # 安全设置在验签模式下才的秘钥，非验签模式没有此值
-      receivers: 13733918655                   # 钉钉账号手机号
+      receivers: ""                   # 钉钉账号手机号
 
   # 全局配置
   globalExecutorProps:                        # 线程池配置 > 全局配置 > 字段默认值
@@ -60,8 +60,8 @@ dynamictp:
     - threadPoolName: systemDefaultExecutor          # 线程池名称，必填
       threadPoolAliasName: 系统默认线程池              # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
-      maximumPoolSize: 32                            # 最大线程数，默认cpu核数
+      corePoolSize: 32                               # 核心线程数，默认1
+      maximumPoolSize: 64                            # 最大线程数，默认cpu核数
       queueCapacity: 5000                            # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略，查看RejectedTypeEnum枚举类，默认AbortPolicy
@@ -81,13 +81,13 @@ dynamictp:
     - threadPoolName: linkDefaultExecutor            # 线程池名称，必填
       threadPoolAliasName: link默认线程池              # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
-      maximumPoolSize: 32                            # 最大线程数，默认cpu核数
-      queueCapacity: 10000                           # 队列容量，默认1024
+      corePoolSize: 32                               # 核心线程数，默认1
+      maximumPoolSize: 64                            # 最大线程数，默认cpu核数
+      queueCapacity: 2000                           # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略，查看RejectedTypeEnum枚举类，默认AbortPolicy
       keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
-      threadNamePrefix: test                         # 线程名前缀，默认dtp
+      threadNamePrefix: link-default                 # 线程名前缀，默认dtp
       allowCoreThreadTimeOut: false                  # 是否允许核心线程池超时，默认false
       waitForTasksToCompleteOnShutdown: true         # 参考spring线程池设计，优雅关闭线程池，默认true
       awaitTerminationSeconds: 5                     # 优雅关闭线程池时，阻塞等待线程池中任务执行时间，默认3，单位（s）
@@ -97,18 +97,18 @@ dynamictp:
       tryInterrupt: false                            # 执行超时后是否中断线程，默认false
       taskWrapperNames: ["ttl", "mdc"]               # 任务包装器名称，继承TaskWrapper接口
       notifyEnabled: false                           # 是否开启报警，默认true
-      platformIds: [1]                             # 报警平台id，不配置默认拿上层platforms配置的所有平台
+      platformIds: [1]                              # 报警平台id，不配置默认拿上层platforms配置的所有平台
 
     - threadPoolName: linkOtaUpgradeTaskExecutor                # 线程池名称，必填
-      threadPoolAliasName: linkOTA升级任务线程池           # 线程池别名，可选
+      threadPoolAliasName: linkOTA升级任务线程池       # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
-      maximumPoolSize: 32                            # 最大线程数，默认cpu核数
-      queueCapacity: 10000                           # 队列容量，默认1024
+      corePoolSize: 32                               # 核心线程数，默认1
+      maximumPoolSize: 64                            # 最大线程数，默认cpu核数
+      queueCapacity: 2000                           # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略，查看RejectedTypeEnum枚举类，默认AbortPolicy
       keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
-      threadNamePrefix: test                         # 线程名前缀，默认dtp
+      threadNamePrefix: link-otaUpgrade              # 线程名前缀，默认dtp
       allowCoreThreadTimeOut: false                  # 是否允许核心线程池超时，默认false
       waitForTasksToCompleteOnShutdown: true         # 参考spring线程池设计，优雅关闭线程池，默认true
       awaitTerminationSeconds: 5                     # 优雅关闭线程池时，阻塞等待线程池中任务执行时间，默认3，单位（s）
@@ -118,18 +118,18 @@ dynamictp:
       tryInterrupt: false                            # 执行超时后是否中断线程，默认false
       taskWrapperNames: ["ttl", "mdc"]               # 任务包装器名称，继承TaskWrapper接口
       notifyEnabled: false                           # 是否开启报警，默认true
-      platformIds: [1]                             # 报警平台id，不配置默认拿上层platforms配置的所有平台
+      platformIds: [1]                               # 报警平台id，不配置默认拿上层platforms配置的所有平台
 
-    - threadPoolName: mqsMqttExecutor                 # 线程池名称，必填
+    - threadPoolName: mqsMqttExecutor                # 线程池名称，必填
       threadPoolAliasName: mqs-mqtt线程池             # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
-      maximumPoolSize: 32                            # 最大线程数，默认cpu核数
-      queueCapacity: 10000                           # 队列容量，默认1024
+      corePoolSize: 32                               # 核心线程数，默认1
+      maximumPoolSize: 64                            # 最大线程数，默认cpu核数
+      queueCapacity: 2000                           # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略，查看RejectedTypeEnum枚举类，默认AbortPolicy
       keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
-      threadNamePrefix: test                         # 线程名前缀，默认dtp
+      threadNamePrefix: mqs-mqtt                     # 线程名前缀，默认dtp
       allowCoreThreadTimeOut: false                  # 是否允许核心线程池超时，默认false
       waitForTasksToCompleteOnShutdown: true         # 参考spring线程池设计，优雅关闭线程池，默认true
       awaitTerminationSeconds: 5                     # 优雅关闭线程池时，阻塞等待线程池中任务执行时间，默认3，单位（s）
@@ -139,18 +139,18 @@ dynamictp:
       tryInterrupt: false                            # 执行超时后是否中断线程，默认false
       taskWrapperNames: ["ttl", "mdc"]               # 任务包装器名称，继承TaskWrapper接口
       notifyEnabled: false                           # 是否开启报警，默认true
-      platformIds: [1]                             # 报警平台id，不配置默认拿上层platforms配置的所有平台
+      platformIds: [1]                               # 报警平台id，不配置默认拿上层platforms配置的所有平台
 
     - threadPoolName: mqsWebSocketExecutor           # 线程池名称，必填
       threadPoolAliasName: mqs-websocket线程池        # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
-      maximumPoolSize: 32                            # 最大线程数，默认cpu核数
-      queueCapacity: 10000                           # 队列容量，默认1024
+      corePoolSize: 32                               # 核心线程数，默认1
+      maximumPoolSize: 64                            # 最大线程数，默认cpu核数
+      queueCapacity: 2000                           # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略，查看RejectedTypeEnum枚举类，默认AbortPolicy
       keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
-      threadNamePrefix: test                         # 线程名前缀，默认dtp
+      threadNamePrefix: mqs-ws                       # 线程名前缀，默认dtp
       allowCoreThreadTimeOut: false                  # 是否允许核心线程池超时，默认false
       waitForTasksToCompleteOnShutdown: true         # 参考spring线程池设计，优雅关闭线程池，默认true
       awaitTerminationSeconds: 5                     # 优雅关闭线程池时，阻塞等待线程池中任务执行时间，默认3，单位（s）
@@ -160,13 +160,13 @@ dynamictp:
       tryInterrupt: false                            # 执行超时后是否中断线程，默认false
       taskWrapperNames: ["ttl", "mdc"]               # 任务包装器名称，继承TaskWrapper接口
       notifyEnabled: false                           # 是否开启报警，默认true
-      platformIds: [1]                             # 报警平台id，不配置默认拿上层platforms配置的所有平台
+      platformIds: [1]                               # 报警平台id，不配置默认拿上层platforms配置的所有平台
 
     - threadPoolName: mqsBusDefaultExecutor          # 线程池名称，必填(mqs-bus 协议总线 POST 阶段默认池)
       threadPoolAliasName: mqs总线默认池               # 线程池别名,所有 POST stage 共用;后续按需加 mqsBus<StageName>Executor 隔离
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 4                                # 核心线程数(POST 阶段任务多但单条短)
-      maximumPoolSize: 16                            # 最大线程数
+      corePoolSize: 32                                # 核心线程数(POST 阶段任务多但单条短)
+      maximumPoolSize: 64                            # 最大线程数
       queueCapacity: 50000                           # 队列容量大,吸收 dispatch 突发流量
       queueType: VariableLinkedBlockingQueue         # 任务队列
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略：队列满走调用方线程,背压保护
@@ -183,16 +183,33 @@ dynamictp:
       notifyEnabled: false                           # 是否开启报警，默认true
       platformIds: [1]                               # 报警平台id
 
-    - threadPoolName: videoDefaultExecutor           # 线程池名称，必填
-      threadPoolAliasName: video默认线程池            # 线程池别名，可选
+    - threadPoolName: mqsBridgeOutboundExecutor      # 线程池名称，必填(桥接出站专属池)
+      threadPoolAliasName: mqs桥接出站池               # RAW 与 THING_MODEL 两条出站链路共用;与主链路池严格隔离
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
-      maximumPoolSize: 32                            # 最大线程数，默认cpu核数
-      queueCapacity: 10000                           # 队列容量，默认1024
+      corePoolSize: 12                               # 纯 CPU 活(JSON 序列化 + lz4 压缩)，不需要按 IO 池那样开 32
+      maximumPoolSize: 24                            # 最大线程数
+      queueCapacity: 2000                            # 队列容量小:信封含 rawMessage(约 2KB)，2000 条约 4MB，避免积压吃满 2G 堆
+      queueType: VariableLinkedBlockingQueue         # 任务队列
+      rejectedHandlerType: DiscardOldestPolicy       # 拒绝策略：桥接是 at-most-once 旁路，队列满丢最旧的，绝不可用 CallerRunsPolicy 回压主链路
+      keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
+      threadNamePrefix: mqs-bridge-out               # 线程名前缀
+      allowCoreThreadTimeOut: false                  # 是否允许核心线程池超时，默认false
+      waitForTasksToCompleteOnShutdown: false        # 停机不等待桥接积压，优先让主链路快速退出
+      awaitTerminationSeconds: 3                     # 优雅关闭线程池时，阻塞等待线程池中任务执行时间，默认3，单位（s）
+      preStartAllCoreThreads: false                  # 是否预热所有核心线程，默认false
+      runTimeout: 2000                               # 任务执行超时阈值，单位（ms），默认0（不统计）
+      queueTimeout: 5000                             # 任务在队列等待超时阈值，单位（ms），默认0（不统计）
+
+    - threadPoolName: videoDefaultExecutor           # 线程池名称，必填
+      threadPoolAliasName: video默认线程池             # 线程池别名，可选
+      executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
+      corePoolSize: 32                               # 核心线程数，默认1
+      maximumPoolSize: 64                            # 最大线程数，默认cpu核数
+      queueCapacity: 2000                           # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略，查看RejectedTypeEnum枚举类，默认AbortPolicy
       keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
-      threadNamePrefix: test                         # 线程名前缀，默认dtp
+      threadNamePrefix: video-default                # 线程名前缀，默认dtp
       allowCoreThreadTimeOut: false                  # 是否允许核心线程池超时，默认false
       waitForTasksToCompleteOnShutdown: true         # 参考spring线程池设计，优雅关闭线程池，默认true
       awaitTerminationSeconds: 5                     # 优雅关闭线程池时，阻塞等待线程池中任务执行时间，默认3，单位（s）
@@ -202,14 +219,14 @@ dynamictp:
       tryInterrupt: false                            # 执行超时后是否中断线程，默认false
       taskWrapperNames: ["ttl", "mdc"]               # 任务包装器名称，继承TaskWrapper接口
       notifyEnabled: false                           # 是否开启报警，默认true
-      platformIds: [1]                             # 报警平台id，不配置默认拿上层platforms配置的所有平台
+      platformIds: [1]                               # 报警平台id，不配置默认拿上层platforms配置的所有平台
 
     - threadPoolName: ruleDefaultExecutor            # 线程池名称，必填
-      threadPoolAliasName: rule默认线程池             # 线程池别名，可选
+      threadPoolAliasName: rule默认线程池              # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 16                               # 核心线程数，默认1
+      corePoolSize: 32                               # 核心线程数，默认1
       maximumPoolSize: 64                            # 最大线程数（桥接并发场景大于普通业务，给 64）
-      queueCapacity: 10000                           # 队列容量，默认1024
+      queueCapacity: 2000                           # 队列容量，默认1024
       queueType: VariableLinkedBlockingQueue         # 任务队列，查看源码QueueTypeEnum枚举类，默认VariableLinkedBlockingQueue
       rejectedHandlerType: CallerRunsPolicy          # 拒绝策略：队列满走调用方线程，背压保护
       keepAliveTime: 60                              # 空闲线程等待超时时间，默认60
@@ -228,8 +245,8 @@ dynamictp:
     - threadPoolName: ruleBridgeLogExecutor          # 线程池名称，必填
       threadPoolAliasName: rule桥接日志入库池          # 线程池别名，可选
       executorType: common                           # 线程池类型 common、eager、ordered、scheduled、priority，默认 common
-      corePoolSize: 4                                # 核心线程数（log 写库为 I/O 任务，4 线程足够）
-      maximumPoolSize: 8                             # 最大线程数
+      corePoolSize: 32                                # 核心线程数（log 写库为 I/O 任务，4 线程足够）
+      maximumPoolSize: 64                             # 最大线程数
       queueCapacity: 50000                           # 队列容量大，吸收 dispatch 突发流量
       queueType: VariableLinkedBlockingQueue         # 任务队列
       rejectedHandlerType: DiscardOldestPolicy       # 拒绝策略：队列满丢最老 log（log 不能阻塞主链路；丢日志可接受）

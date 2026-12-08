@@ -4,11 +4,16 @@ server:
     context-path: /thinglinks-job-admin
 
 spring:
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
   mvc:
     servlet:
       load-on-startup: 0
     static-path-pattern: /static/**
   web:
+    error:
+      whitelabel:
+        enabled: false
     resources:
       static-locations: classpath:/static/
   freemarker:
@@ -69,7 +74,7 @@ actuator:
     roles: ACTUATOR_ADMIN
 
 mybatis:
-  mapper-locations: classpath:/mybatis-mapper/*Mapper.xml
+  mapper-locations: classpath:/mapper/**/*Mapper.xml
 
 xxl:
   job:
@@ -81,3 +86,16 @@ xxl:
       slow:
         max: 100
     logretentiondays: 30
+    timeout: 3
+    schedule:
+      batchsize: 100
+
+xxl-sso:
+  token:
+    key: xxl_job_login_token
+    timeout: 604800000
+  client:
+    excluded:
+      paths:
+    login:
+      path: /auth/login

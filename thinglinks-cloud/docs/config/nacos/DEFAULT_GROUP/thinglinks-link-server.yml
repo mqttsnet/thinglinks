@@ -110,6 +110,18 @@ thinglinks:
           remark: "网关设备返回给物联网平台的命令响应"
           topicType: 0
           functionType: 3  # 物模型通信
+        - topic: "/${device_sdk_version}/devices/${device_identification}/model/query"
+          publisher: 1  # 边缘设备/网关设备
+          subscriber: 0  # 物联网平台
+          remark: "网关设备按产品标识与版本序号查询产品物模型"
+          topicType: 0
+          functionType: 3  # 物模型通信
+        - topic: "/${device_sdk_version}/devices/${device_identification}/model/queryResponse"
+          publisher: 0  # 物联网平台
+          subscriber: 1  # 边缘设备/网关设备
+          remark: "物联网平台返回产品物模型"
+          topicType: 0
+          functionType: 3  # 物模型通信
         - topic: "/${device_sdk_version}/devices/${device_identification}/topo/timeSyncRequest"
           publisher: 1  # 边缘设备/网关设备
           subscriber: 0  # 物联网平台
@@ -225,6 +237,18 @@ thinglinks:
           publisher: 2  # 终端设备/普通设备
           subscriber: 0  # 物联网平台
           remark: "普通设备返回给物联网平台的命令响应"
+          topicType: 0
+          functionType: 3  # 物模型通信
+        - topic: "/${device_sdk_version}/devices/${device_identification}/model/query"
+          publisher: 2  # 终端设备/普通设备
+          subscriber: 0  # 物联网平台
+          remark: "普通设备按产品标识与版本序号查询产品物模型"
+          topicType: 0
+          functionType: 3  # 物模型通信
+        - topic: "/${device_sdk_version}/devices/${device_identification}/model/queryResponse"
+          publisher: 0  # 物联网平台
+          subscriber: 2  # 终端设备/普通设备
+          remark: "物联网平台返回产品物模型"
           topicType: 0
           functionType: 3  # 物模型通信
         - topic: "/${device_sdk_version}/devices/${device_identification}/topo/timeSyncRequest"

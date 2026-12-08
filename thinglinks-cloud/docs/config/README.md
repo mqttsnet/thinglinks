@@ -16,7 +16,6 @@ config/
         ├── database.yml                  # MySQL / TDengine / Druid connection config
         ├── redis.yml                     # Redis connection config
         ├── rabbitmq.yml                  # RabbitMQ connection config
-        ├── rocketmq.yml                  # RocketMQ connection config
         ├── kafka.yml                     # Kafka connection config
         ├── dynamictp.yml                 # Dynamic thread pool config
         └── thinglinks-*-server.yml       # Per-service config (28 files)
@@ -24,13 +23,12 @@ config/
 
 ## Security Notice / 安全须知
 
-Passwords, API keys, private endpoints, and storage locations are read from environment variables. Empty values disable the corresponding optional integration; local file storage and localhost endpoints are the safe development defaults. `THINGLINKS_SECURITY_AES_KEY` and `THINGLINKS_SECURITY_AES_IV` are required because they protect encrypted database fields.
+Supply template credentials such as `${MYSQL_PASSWORD:}` through the environment or secret store of each consuming service. Configure middleware hosts to be reachable from the application containers before importing the templates.
 
-密码、API 密钥、私有服务地址和存储位置均通过环境变量注入。空值表示对应的可选集成未配置；本地文件存储和 localhost 地址用于开发环境的安全默认配置。凭据适合保存在部署平台的密钥管理服务中，不写入本目录的模板文件。
+模板使用应用进程的环境变量，例如 `MYSQL_PASSWORD`。按服务在部署环境注入所需凭据，并在 Nacos 配置中填写该服务可达的中间件地址。使用 Docker Compose 时，可在本地 override 文件中为相应服务配置 `environment` 或 `env_file`。
 
-`THINGLINKS_SECURITY_AES_KEY` 是数据库敏感字段的 AES 密钥，长度为 16、24 或 32 字节；`THINGLINKS_SECURITY_AES_IV` 是 CBC 模式初始化向量，长度为 16 字节。两项均为运行必需配置，Docker 部署可从 `docker/.env.example` 复制环境变量模板后填写。
-
-文件存储类型由 `THINGLINKS_FILE_STORAGE_TYPE` 指定。各云存储使用对应的 `ALI_OSS_*`、`MINIO_*`、`HUAWEI_OSS_*` 或 `QINIU_*` 环境变量；本地存储使用 `THINGLINKS_FILE_LOCAL_STORAGE_PATH` 和 `THINGLINKS_FILE_LOCAL_URL_PREFIX`。
+内部 Kafka Topic、Consumer Group、DLT 和 Kafka-only 发布顺序见
+[KAFKA_INTERNAL_TOPICS.md](../../thinglinks-public/thinglinks-common/KAFKA_INTERNAL_TOPICS.md)。
 
 ## Change Log / 变更记录
 
@@ -47,13 +45,12 @@ When modifying Nacos configuration templates, please follow these guidelines:
 
 | Date | File | Change | Affected Services | Author |
 |------|------|--------|-------------------|--------|
-| 2026-07-19 | common.yml | Require AES key and IV for encrypted database fields | All | ThingLinks |
-| 2026-07-19 | common.yml | Remove the default browser authorization value | API documentation | ThingLinks |
-| 2026-07-19 | thinglinks-base-server.yml | Externalize file storage endpoints and use local storage by default | Base | ThingLinks |
 | 2026-03-23 | common.yml | Replace hardcoded credentials with placeholders | All | mqttsnet |
 | 2026-03-23 | database.yml | Replace MySQL password with placeholder | All | mqttsnet |
 | 2026-03-23 | redis.yml | Replace Redis password with placeholder | All | mqttsnet |
 | 2026-03-23 | rabbitmq.yml | Replace RabbitMQ password with placeholder | All | mqttsnet |
+| 2026-07-29 | kafka.yml | Remove default consumer group; listeners use common business group constants | Kafka consumers | mqttsnet |
+| 2026-07-29 | rocketmq.yml | Remove obsolete internal RocketMQ configuration after Kafka migration | All | mqttsnet |
 
 ### How to Import into Nacos / 导入方法
 
@@ -62,4 +59,4 @@ When modifying Nacos configuration templates, please follow these guidelines:
 3. Go to **Configuration Management** > **Configurations**
 4. Use **Import** feature to bulk import, or create configurations manually
 5. Set Group to `DEFAULT_GROUP`
-6. Data ID = filename without `.yml` extension (e.g., `common`, `database`)
+6. Keep the complete filename as the Data ID (e.g., `common.yml`, `database.yml`).
