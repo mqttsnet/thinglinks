@@ -13,7 +13,7 @@
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -286,11 +286,19 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 
 ## 利用とライセンス
 
-thinglinks は GitHub で開発するオープンソースの IoT プラットフォームです。Apache License 2.0 の対象コードは、個人・法人による本番運用、改変、独自ブランドでの提供、有償 SaaS、ソースやバイナリの商用配布に利用できます。ライセンス ID の登録は不要です。
+thinglinks オープンソース版は [Apache License 2.0](LICENSE) で提供されます。個人・法人は無償で商用利用でき、デバイス数やノード数の制限はなく、ライセンスキーも不要です。プライベート環境での運用、二次開発、自社ブランドでの提供、有償の運用保守、SaaS、プロジェクト納品のいずれも可能です。
 
-配布時は適用ライセンスと帰属表示を同梱し、変更したファイルに明記してください。由来を正確に説明できます。公式認定や提携を示すには許可が必要です。
+Apache License 2.0 に基づいて配布する場合は、次の点を守ってください。
 
-[商用利用について](LICENSE-COMMERCIAL) · [コンポーネント別ライセンスとソース配布](licenses/README.md) · [ブランド利用](TRADEMARKS.md)
+- LICENSE と NOTICE を同梱すること。
+- ソースコード中の著作権表示、作者表示、帰属表示を保持すること。
+- 変更したファイルに変更した旨を記載すること。
+
+Apache License 2.0 は商標の使用を許諾しません。製品画面には自社の名称とロゴを使用でき、「thinglinks をベースに開発」と事実に即して記載できます。公式名義での公開や、公式認定・提携の表示には事前の許可が必要です。詳しくは[ブランド利用](TRADEMARKS.md)をご覧ください。Job コンポーネントと Util 内の XXL-JOB コアは GPL v3 です。詳しくは[コンポーネント別ライセンスとソース配布](licenses/README.md)をご覧ください。
+
+商用版の機能、1 対 1 の技術サポート、脆弱性の優先修正が必要な場合は、公式サイト [mqttsnet.com](https://mqttsnet.com) で thinglinks 商用版をご確認ください。
+
+[Apache License 2.0](LICENSE) · [コンポーネント別ライセンスとソース配布](licenses/README.md) · [ブランド利用](TRADEMARKS.md)
 
 ## ロードマップ
 

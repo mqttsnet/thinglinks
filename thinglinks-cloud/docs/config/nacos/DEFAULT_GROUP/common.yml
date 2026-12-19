@@ -138,8 +138,8 @@ thinglinks:
 
   # swagger 文档通用配置， 主要配置了全局参数、版本号信息、联系人信息  详情看: SwaggerProperties
   swagger:  # 详情看: SwaggerProperties
-    license: Powered By mqttsnet
-    licenseUrl: https://github.com/mqttsnet
+    license: Apache License, Version 2.0
+    licenseUrl: https://www.apache.org/licenses/LICENSE-2.0
     termsOfServiceUrl: https://github.com/mqttsnet
     contact:  # 联系人信息
       url: https://github.com/mqttsnet
@@ -246,7 +246,7 @@ knife4j:
     #    是否显示Footer
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Apache License 2.0 | Copyright  2026 [thinglinks](https://github.com/mqttsnet)
+    footerCustomContent: Copyright © 2019-present MqttsNet | [thinglinks](https://mqttsnet.com)
 springdoc:
   # 默认是false，需要设置为true
   default-flat-param-object: true

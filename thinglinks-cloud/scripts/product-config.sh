@@ -7,6 +7,7 @@ MANIFEST="$PROJECT_ROOT/.thinglinks-product.env"
 ROOT_POM="$PROJECT_ROOT/pom.xml"
 DEPENDENCIES_POM="$PROJECT_ROOT/thinglinks-dependencies-parent/pom.xml"
 SDK_POM="$PROJECT_ROOT/thinglinks-sdk/pom.xml"
+SWAGGER_CONFIG="$PROJECT_ROOT/docs/config/nacos/DEFAULT_GROUP/common.yml"
 PRODUCT_LOCK_REF='refs/thinglinks/product-config-lock'
 PRODUCT_LOCK_OWNER=''
 PRODUCT_LOCK_TOKEN=''
@@ -37,6 +38,12 @@ STATE_FILES=(
   "$DEPENDENCIES_POM"
   "$SDK_POM"
 )
+# Swagger 文档的许可信息随授权模型生成；不含 Nacos 配置模板的副本（如测试夹具）跳过。
+SWAGGER_STATE_INDEX=''
+if [ -f "$SWAGGER_CONFIG" ]; then
+  SWAGGER_STATE_INDEX="${#STATE_FILES[@]}"
+  STATE_FILES+=("$SWAGGER_CONFIG")
+fi
 
 fail() {
   printf '错误：%s\n' "$1" >&2
@@ -354,16 +361,19 @@ check_required_values() {
   validate_version "Util" "$THINGLINKS_UTIL_VERSION"
   validate_stable_slug "Maven artifactId" "$THINGLINKS_MAVEN_ARTIFACT_ID"
   [ "$THINGLINKS_COMPONENT_CODE" = "$THINGLINKS_MAVEN_ARTIFACT_ID" ] || fail "组件编码必须与 Maven artifactId 保持一致"
-  [[ "$THINGLINKS_EDITION_CODE" =~ ^(community|commercial|enterprise)$ ]] || fail "发行版本编码不在允许范围内"
+  [[ "$THINGLINKS_EDITION_CODE" =~ ^(community|commercial)$ ]] || fail "发行版本编码不在允许范围内"
   validate_display_value THINGLINKS_EDITION_NAME_ZH "$THINGLINKS_EDITION_NAME_ZH"
   validate_display_value THINGLINKS_EDITION_NAME_EN "$THINGLINKS_EDITION_NAME_EN"
-  [[ "$THINGLINKS_LICENSE_MODEL" =~ ^(open-source|commercial|dual-license)$ ]] \
-    || fail "授权模型编码仅允许 open-source、commercial、dual-license：$THINGLINKS_LICENSE_MODEL"
+  [[ "$THINGLINKS_LICENSE_MODEL" =~ ^(open-source|commercial)$ ]] \
+    || fail "授权模型编码仅允许 open-source、commercial：$THINGLINKS_LICENSE_MODEL"
   case "${THINGLINKS_EDITION_CODE}:${THINGLINKS_LICENSE_MODEL}" in
-    community:open-source|commercial:commercial|commercial:dual-license|enterprise:commercial|enterprise:dual-license) ;;
+    community:open-source|commercial:commercial) ;;
     *) fail "发行版本与授权模型不匹配：${THINGLINKS_EDITION_CODE}/${THINGLINKS_LICENSE_MODEL}" ;;
   esac
-  [[ "$THINGLINKS_LICENSE_FILE" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "附加授权文件路径格式不正确"
+  case "$THINGLINKS_LICENSE_FILE" in
+    LICENSE|../LICENSE) ;;
+    *) fail "授权文件必须为 LICENSE：$THINGLINKS_LICENSE_FILE" ;;
+  esac
   [ -f "$PROJECT_ROOT/$THINGLINKS_LICENSE_FILE" ] || fail "附加授权文件不存在：$THINGLINKS_LICENSE_FILE"
   [ "$THINGLINKS_PRODUCT_MANIFEST_VERSION" = "1" ] || fail "当前脚本仅支持清单格式版本 1"
   check_protected_paths
@@ -438,13 +448,26 @@ render_files() {
     fail "依赖父 POM 的版本字段无法唯一定位"
   fi
 
-  if ! THINGLINKS_COMPONENT_VALUE="$THINGLINKS_COMPONENT_VERSION" perl -0pi -e '
+  if ! THINGLINKS_COMPONENT_VALUE="$THINGLINKS_COMPONENT_VERSION" THINGLINKS_LICENSE_ROOT_VALUE="$(expected_license_root)" perl -0pi -e '
     $revision = s{(<revision>)[^<]+(</revision>)}{$1.$ENV{THINGLINKS_COMPONENT_VALUE}.$2}ge;
-    END { exit($revision == 1 ? 0 : 1); }
+    $root = s{(<thinglinks\.license\.root>)[^<]+(</thinglinks\.license\.root>)}{$1.$ENV{THINGLINKS_LICENSE_ROOT_VALUE}.$2}ge;
+    END { exit(($revision == 1 && $root == 1) ? 0 : 1); }
   ' "$work_dir/state-3"; then
     rm -rf "$work_dir"
-    fail "SDK POM 的版本字段无法唯一定位"
+    fail "SDK POM 的版本或许可文件目录无法唯一定位"
   fi
+
+  if [ -n "$SWAGGER_STATE_INDEX" ] && ! render_swagger_license "$work_dir/state-$SWAGGER_STATE_INDEX"; then
+    rm -rf "$work_dir"
+    fail "Swagger 配置的许可信息无法唯一定位：$SWAGGER_CONFIG"
+  fi
+
+  for ((index = 1; index < ${#STATE_FILES[@]}; index++)); do
+    if ! render_pom_license "$work_dir/state-$index"; then
+      rm -rf "$work_dir"
+      fail "POM 许可信息无法按授权模型刷新：${STATE_FILES[$index]}"
+    fi
+  done
 
   for ((index = 1; index < ${#STATE_FILES[@]}; index++)); do
     if ! install_atomically "$work_dir/state-$index" "${STATE_FILES[$index]}"; then
@@ -491,14 +514,259 @@ assert_dependencies_parent_version() {
   ' "$DEPENDENCIES_POM" || fail "$DEPENDENCIES_POM 的 thinglinks-parent 版本未精确同步为 $THINGLINKS_UTIL_VERSION"
 }
 
+# 授权一致性：LICENSE、授权说明文件和 POM 许可信息必须属于本发行版本，防止跨版本同步时混入另一版本的授权内容。
+# 开源授权模型的 LICENSE 必须是未经修改的 Apache License 2.0 原文：去除 BOM、统一换行后比对 SHA-256。
+APACHE_LICENSE_SHA256='cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
+COMMERCIAL_LICENSE_TITLE='thinglinks 商''业版许可协议'
+# Perl 正则：品牌与名称之间允许无空格或换行，大小写不敏感。
+COMMERCIAL_LICENSE_NAME_PATTERN='thinglinks\s*(?:商''业版许可协议|Commercial\s+License|商用版ライセンス|상용\s*라이선스)'
+# 已停用的许可名称和授权文件，任何发行版本的授权说明文件都不得再出现。
+RETIRED_LICENSE_NAME_PATTERN='thinglinks\s*(?:开''源许可协议|Open\s+Source\s+License|オープンソースライセンス|오픈\s*소스\s*라이선스)|LICENSE-COMMERCIAL'
+MANAGED_POM_LICENSE_PATTERN='thinglinks\s*(?:Open\s+Source|Commercial)\s+License'
+EDITION_LICENSE_DOCS=(README.md README.zh-CN.md README.ja.md README.ko.md licenses/README.md NOTICE)
+# 商业授权模型的 README 与 licenses/README.md 必须引用商业版许可，防止被另一发行版本的同名文件覆盖。
+COMMERCIAL_LICENSE_STATEMENT_DOCS=(README.md README.zh-CN.md README.ja.md README.ko.md licenses/README.md)
+
+load_license_expectations() {
+  case "$THINGLINKS_LICENSE_MODEL" in
+    open-source)
+      FOREIGN_LICENSE_NAME_PATTERN="$COMMERCIAL_LICENSE_NAME_PATTERN|$RETIRED_LICENSE_NAME_PATTERN"
+      POM_LICENSE_NAME='Apache License, Version 2.0'
+      POM_LICENSE_URL='https://www.apache.org/licenses/LICENSE-2.0'
+      POM_LICENSE_DISTRIBUTION='repo'
+      POM_LICENSE_COMMENTS=''
+      ;;
+    commercial)
+      FOREIGN_LICENSE_NAME_PATTERN="$RETIRED_LICENSE_NAME_PATTERN"
+      POM_LICENSE_NAME='thinglinks Commercial License'
+      POM_LICENSE_URL='https://mqttsnet.com'
+      POM_LICENSE_DISTRIBUTION='manual'
+      POM_LICENSE_COMMENTS='Proprietary software. See LICENSE.'
+      ;;
+    *) fail "授权模型编码仅允许 open-source、commercial：$THINGLINKS_LICENSE_MODEL" ;;
+  esac
+}
+
+license_file_first_line() {
+  local line
+  line="$(head -n 1 "$1" | tr -d '\r')"
+  printf '%s' "${line#$'\xEF\xBB\xBF'}"
+}
+
+license_text_sha256() {
+  perl -MDigest::SHA=sha256_hex -0777 -ne 's/\A\xEF\xBB\xBF//; s/\r\n/\n/g; print sha256_hex($_)' "$1"
+}
+
+list_project_poms() {
+  find "$PROJECT_ROOT" \( -name target -o -name node_modules -o -name .git -o -name .claude \) -prune \
+    -o -type f -name pom.xml -print | LC_ALL=C sort
+}
+
+# 输出匹配位置（文件:行号: 内容）；XML 文件忽略注释，匹配可以跨行。
+find_license_text() {
+  local pattern="$1"
+  shift
+  [ "$#" -gt 0 ] || return 0
+  THINGLINKS_SCAN_PATTERN="$pattern" perl -0777 -ne '
+    my $pattern = $ENV{THINGLINKS_SCAN_PATTERN};
+    my $text = $_;
+    $text =~ s{<!--(.*?)-->}{"\n" x ($1 =~ tr/\n//)}gse if $ARGV =~ /\.xml\z/;
+    while ($text =~ /$pattern/gi) {
+      my $line = 1 + (substr($text, 0, $-[0]) =~ tr/\n//);
+      (my $match = $&) =~ s/\s+/ /g;
+      print "$ARGV:$line: $match\n";
+    }
+  ' "$@"
+}
+
+collect_license_scan_files() {
+  local doc
+  LICENSE_SCAN_FILES=()
+  for doc in "${EDITION_LICENSE_DOCS[@]}"; do
+    [ -f "$PROJECT_ROOT/$doc" ] || continue
+    has_exact_protected_path "$doc" || fail "同步保护路径必须包含本发行版本的授权说明文件：$doc"
+    LICENSE_SCAN_FILES+=("$PROJECT_ROOT/$doc")
+  done
+}
+
+assert_no_foreign_license_docs() {
+  local matches
+  collect_license_scan_files
+  [ "${#LICENSE_SCAN_FILES[@]}" -gt 0 ] || return 0
+  matches="$(find_license_text "$FOREIGN_LICENSE_NAME_PATTERN" "${LICENSE_SCAN_FILES[@]}")"
+  [ -z "$matches" ] || fail "授权说明文件中有不属于本发行版本的授权信息，请恢复为本仓库自身的内容："$'\n'"$matches"
+  assert_commercial_license_statement
+}
+
+assert_commercial_license_statement() {
+  local doc missing=()
+  [ "$THINGLINKS_LICENSE_MODEL" = 'commercial' ] || return 0
+  for doc in "${COMMERCIAL_LICENSE_STATEMENT_DOCS[@]}"; do
+    [ -f "$PROJECT_ROOT/$doc" ] || continue
+    [ -n "$(find_license_text "$COMMERCIAL_LICENSE_NAME_PATTERN" "$PROJECT_ROOT/$doc")" ] || missing+=("$doc")
+  done
+  [ "${#missing[@]}" -eq 0 ] \
+    || fail "以下授权说明文件未引用本发行版本的许可（$COMMERCIAL_LICENSE_TITLE），可能已被另一发行版本的同名文件覆盖，请恢复为本仓库自身的内容：${missing[*]}"
+}
+
+LICENSE_MANAGED_POMS=("$ROOT_POM" "$DEPENDENCIES_POM" "$SDK_POM")
+LICENSE_PRIMARY_POM="$DEPENDENCIES_POM"
+# 发布构件的 POM 必须声明许可；其余受管 POM（如只聚合模块的根 POM）不声明。
+LICENSE_REQUIRED_POMS=("$DEPENDENCIES_POM" "$SDK_POM")
+
+is_license_required_pom() {
+  local pom
+  for pom in "${LICENSE_REQUIRED_POMS[@]}"; do
+    [ "$pom" = "$1" ] && return 0
+  done
+  return 1
+}
+
+is_license_managed_pom() {
+  local pom
+  for pom in "${LICENSE_MANAGED_POMS[@]}"; do
+    [ "$pom" = "$1" ] && return 0
+  done
+  return 1
+}
+
+# 按授权模型重写受管 POM 的 <licenses> 段；只处理注释以外的内容。
+render_pom_license() {
+  local file="$1"
+  load_license_expectations
+  THINGLINKS_POM_LICENSE_NAME="$POM_LICENSE_NAME" \
+    THINGLINKS_POM_LICENSE_URL="$POM_LICENSE_URL" \
+    THINGLINKS_POM_LICENSE_DISTRIBUTION="$POM_LICENSE_DISTRIBUTION" \
+    THINGLINKS_POM_LICENSE_COMMENTS="$POM_LICENSE_COMMENTS" perl -0pi -e '
+    sub licenses_block {
+      my ($indent) = @_;
+      my $unit = $indent =~ /\t/ ? "\t" : "    ";
+      my ($inner, $leaf) = ($indent . $unit, $indent . $unit . $unit);
+      return "${indent}<licenses>\n${inner}<license>\n"
+        . "${leaf}<name>$ENV{THINGLINKS_POM_LICENSE_NAME}</name>\n"
+        . "${leaf}<url>$ENV{THINGLINKS_POM_LICENSE_URL}</url>\n"
+        . "${leaf}<distribution>$ENV{THINGLINKS_POM_LICENSE_DISTRIBUTION}</distribution>\n"
+        . (length $ENV{THINGLINKS_POM_LICENSE_COMMENTS}
+          ? "${leaf}<comments>$ENV{THINGLINKS_POM_LICENSE_COMMENTS}</comments>\n" : q{})
+        . "${inner}</license>\n${indent}</licenses>";
+    }
+    my @parts = split /(<!--.*?-->)/s, $_;
+    for (my $index = 0; $index < @parts; $index += 2) {
+      $parts[$index] =~ s{([ \t]*)<licenses>.*?</licenses>}{licenses_block($1)}gse;
+    }
+    $_ = join q{}, @parts;
+  ' "$file"
+}
+
+# 受管 POM 的 <licenses> 段必须恰好是一个与授权模型一致的许可块；发布构件的 POM 必须声明许可。
+assert_managed_pom_license() {
+  local pom="$1" required="$2"
+  THINGLINKS_POM_LICENSE_NAME="$POM_LICENSE_NAME" \
+    THINGLINKS_POM_LICENSE_URL="$POM_LICENSE_URL" \
+    THINGLINKS_POM_LICENSE_DISTRIBUTION="$POM_LICENSE_DISTRIBUTION" \
+    THINGLINKS_POM_LICENSE_COMMENTS="$POM_LICENSE_COMMENTS" \
+    THINGLINKS_POM_LICENSE_REQUIRED="$required" perl -0777 -ne '
+    s/<!--.*?-->//sg;
+    my @sections = m{<licenses>(.*?)</licenses>}gs;
+    exit 0 if !@sections && !$ENV{THINGLINKS_POM_LICENSE_REQUIRED};
+    exit 1 unless @sections == 1;
+    my @licenses = $sections[0] =~ m{<license>(.*?)</license>}gs;
+    exit 1 unless @licenses == 1;
+    my %expected = (
+      name => $ENV{THINGLINKS_POM_LICENSE_NAME},
+      url => $ENV{THINGLINKS_POM_LICENSE_URL},
+      distribution => $ENV{THINGLINKS_POM_LICENSE_DISTRIBUTION},
+      comments => $ENV{THINGLINKS_POM_LICENSE_COMMENTS},
+    );
+    for my $tag (keys %expected) {
+      my @values = $licenses[0] =~ m{<$tag>\s*(.*?)\s*</$tag>}gs;
+      if (!length $expected{$tag}) { exit 1 if @values; next; }
+      exit 1 unless @values == 1 && $values[0] eq $expected{$tag};
+    }
+    exit 0;
+  ' "$pom" || fail "$pom 的许可信息未与授权模型一致（应为 $POM_LICENSE_NAME），请执行 render"
+}
+
+# SDK 打包时附带的 LICENSE、NOTICE 所在目录：开源版单仓库布局位于 Cloud 的上一级目录。
+expected_license_root() {
+  case "$THINGLINKS_LICENSE_FILE" in
+    ../LICENSE) printf '%s' '${maven.multiModuleProjectDirectory}/..' ;;
+    *) printf '%s' '${maven.multiModuleProjectDirectory}' ;;
+  esac
+}
+
+# Swagger 文档（common.yml 的 swagger 段）中的 license、licenseUrl 与 POM 许可信息一致。
+SWAGGER_LICENSE_SCAN='
+  BEGIN { ($in, $indent, $name, $url, $bad) = (0, -1, 0, 0, 0); }
+  if (/^(\s*)swagger:/) { ($in, $indent) = (1, length $1); }
+  elsif ($in && /^(\s*)\S/ && length($1) <= $indent) { $in = 0; }
+'
+
+render_swagger_license() {
+  load_license_expectations
+  THINGLINKS_SWAGGER_LICENSE="$POM_LICENSE_NAME" THINGLINKS_SWAGGER_LICENSE_URL="$POM_LICENSE_URL" \
+    perl -pi -e "$SWAGGER_LICENSE_SCAN"'
+    if ($in) {
+      $name += s/^(\s+license:)[ \t].*/$1 $ENV{THINGLINKS_SWAGGER_LICENSE}/;
+      $url += s/^(\s+licenseUrl:)[ \t].*/$1 $ENV{THINGLINKS_SWAGGER_LICENSE_URL}/;
+    }
+    END { exit(($name == 1 && $url == 1) ? 0 : 1); }
+  ' "$1"
+}
+
+assert_swagger_license() {
+  [ -n "$SWAGGER_STATE_INDEX" ] || return 0
+  load_license_expectations
+  THINGLINKS_SWAGGER_LICENSE="$POM_LICENSE_NAME" THINGLINKS_SWAGGER_LICENSE_URL="$POM_LICENSE_URL" \
+    perl -ne "$SWAGGER_LICENSE_SCAN"'
+    if ($in && /^\s+license:[ \t]*(.*?)\s*$/) { $name++; $bad = 1 if $1 ne $ENV{THINGLINKS_SWAGGER_LICENSE}; }
+    if ($in && /^\s+licenseUrl:[ \t]*(.*?)\s*$/) { $url++; $bad = 1 if $1 ne $ENV{THINGLINKS_SWAGGER_LICENSE_URL}; }
+    END { exit(($name == 1 && $url == 1 && !$bad) ? 0 : 1); }
+  ' "$SWAGGER_CONFIG" || fail "Swagger 配置的许可信息未与授权模型一致（应为 $POM_LICENSE_NAME），请执行 render：$SWAGGER_CONFIG"
+}
+
+check_license_consistency() {
+  local license_path="$PROJECT_ROOT/$THINGLINKS_LICENSE_FILE" pom matches other_poms=()
+  load_license_expectations
+  case "$THINGLINKS_LICENSE_MODEL" in
+    open-source)
+      [ "$(license_text_sha256 "$license_path")" = "$APACHE_LICENSE_SHA256" ] \
+        || fail "授权文件与授权模型不一致：开源授权模型的 $THINGLINKS_LICENSE_FILE 必须是未经修改的 Apache License 2.0 原文"
+      ;;
+    commercial)
+      [ "$(license_file_first_line "$license_path")" = "$COMMERCIAL_LICENSE_TITLE" ] \
+        || fail "授权文件与授权模型不一致：$THINGLINKS_LICENSE_FILE 的首行应为 $COMMERCIAL_LICENSE_TITLE"
+      ;;
+  esac
+  assert_no_foreign_license_docs
+  for pom in "${LICENSE_MANAGED_POMS[@]}"; do
+    [ -f "$pom" ] || continue
+    if is_license_required_pom "$pom"; then
+      assert_managed_pom_license "$pom" 1
+    else
+      assert_managed_pom_license "$pom" ''
+    fi
+  done
+  while IFS= read -r pom; do
+    is_license_managed_pom "$pom" || other_poms+=("$pom")
+  done < <(list_project_poms)
+  if [ "${#other_poms[@]}" -gt 0 ]; then
+    matches="$(find_license_text "$MANAGED_POM_LICENSE_PATTERN" "${other_poms[@]}")"
+    [ -z "$matches" ] || fail "以下 POM 不应声明 thinglinks 许可（由 $LICENSE_PRIMARY_POM 统一声明），请删除对应的许可块："$'\n'"$matches"
+  fi
+}
+
 check() {
   check_manifest_comments
   check_required_values
+  check_license_consistency
   assert_root_pom_identity
   assert_dependencies_parent_version
   assert_xml_tag_value "$DEPENDENCIES_POM" revision "$THINGLINKS_COMPONENT_VERSION"
   assert_xml_tag_value "$DEPENDENCIES_POM" thinglinks-util.version "$THINGLINKS_UTIL_VERSION"
   assert_xml_tag_value "$SDK_POM" revision "$THINGLINKS_COMPONENT_VERSION"
+  assert_xml_tag_value "$SDK_POM" thinglinks.license.root "$(expected_license_root)"
+  assert_swagger_license
   printf '产品配置和生成引用检查通过。\n'
 }
 

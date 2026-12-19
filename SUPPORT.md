@@ -9,9 +9,9 @@
 | Website | [mqttsnet.com](https://mqttsnet.com) | Product information |
 | Email | [mqttsnet@163.com](mailto:mqttsnet@163.com) | Commercial services and brand permissions / 商务合作与官方品牌授权 |
 
-For white-label distribution or paid support, see [commercial use](LICENSE-COMMERCIAL). For permission to claim an official relationship, contact the project with your proposed wording or artwork. See the [brand guidelines](TRADEMARKS.md).
+White-label distribution and paid support are permitted under the [Apache License 2.0](LICENSE). For commercial-edition features and dedicated support, see thinglinks Commercial Edition at [mqttsnet.com](https://mqttsnet.com). For permission to claim an official relationship, contact the project with your proposed wording or artwork. See the [brand guidelines](TRADEMARKS.md).
 
-白标交付和收费技术支持的条件见[商业使用说明](LICENSE-COMMERCIAL)。如需以官方名义宣传，请通过上述邮箱提供拟使用的文案或图样。使用示例见[品牌规则](TRADEMARKS.md)。
+白标交付和收费技术支持可按 [Apache License 2.0](LICENSE) 进行；如需商业版功能和专属技术支持，可通过官方网站 [mqttsnet.com](https://mqttsnet.com) 了解 thinglinks 商业版。如需以官方名义宣传，请通过上述邮箱提供拟使用的文案或图样。使用示例见[品牌规则](TRADEMARKS.md)。
 
 ## Important Notice / 重要声明
 

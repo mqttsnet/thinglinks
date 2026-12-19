@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 
 const MANIFEST_FILE = '.thinglinks-product.env';
@@ -12,21 +13,20 @@ const IDENTITY_EDITION_PHRASE_PATTERN =
   /(^|[^A-Za-z0-9])(?:professional|open\s+source)\s+edition(?=[^A-Za-z0-9]|$)/i;
 const COMPACT_EDITION_SUFFIX_PATTERN = /(?:pro|community|commercial|enterprise)$/i;
 const CAMEL_EDITION_PATTERN = /(?:Pro|Community|Commercial|Enterprise)(?=[A-Z0-9]|$)/;
-const LICENSE_MODELS = new Set(['open-source', 'commercial', 'dual-license']);
+const LICENSE_MODELS = new Set(['open-source', 'commercial']);
 const OPEN_SOURCE_PACKAGE_LICENSE = 'Apache-2.0';
 const LICENSE_FILE_PACKAGE_LICENSE = 'SEE LICENSE IN LICENSE';
 const EDITION_LICENSE_MODELS = new Map([
   ['community', new Set(['open-source'])],
-  ['commercial', new Set(['commercial', 'dual-license'])],
-  ['enterprise', new Set(['commercial', 'dual-license'])],
+  ['commercial', new Set(['commercial'])],
 ]);
 const EDITION_DISPLAY_NAMES = new Map([
   [
     'community',
     {
-      THINGLINKS_EDITION_NAME_ZH: '社区版',
-      THINGLINKS_EDITION_NAME_EN: 'Community',
-      THINGLINKS_EDITION_NAME_JA: 'コミュニティ版',
+      THINGLINKS_EDITION_NAME_ZH: '开源版',
+      THINGLINKS_EDITION_NAME_EN: 'Open Source',
+      THINGLINKS_EDITION_NAME_JA: 'オープンソース版',
     },
   ],
   [
@@ -37,17 +37,34 @@ const EDITION_DISPLAY_NAMES = new Map([
       THINGLINKS_EDITION_NAME_JA: '商用版',
     },
   ],
-  [
-    'enterprise',
-    {
-      THINGLINKS_EDITION_NAME_ZH: '旗舰版',
-      THINGLINKS_EDITION_NAME_EN: 'Enterprise',
-      THINGLINKS_EDITION_NAME_JA: 'エンタープライズ版',
-    },
-  ],
 ]);
-const OPEN_SOURCE_COMMERCIAL_REFERENCE_PATTERN =
-  /LICENSE-COMMERCIAL|additional\s+commercial\s+terms|商业附加条款|商用ライセンス|추가\s*상업\s*약관/i;
+// 授权一致性：LICENSE 与授权说明文件必须属于本发行版本，防止跨版本同步时混入另一版本的授权内容。
+// 开源授权模型的 LICENSE 必须是未经修改的 Apache License 2.0 原文：去除 BOM、统一换行后比对 SHA-256。
+const APACHE_LICENSE_SHA256 = 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30';
+const COMMERCIAL_LICENSE_TITLE = 'thinglinks 商业版许可协议';
+const COMMERCIAL_LICENSE_NAME_PATTERN =
+  /thinglinks\s*(?:商业版许可协议|Commercial\s+License|商用版ライセンス|상용\s*라이선스)/i;
+// 已停用的许可名称和授权文件，任何发行版本的授权说明文件都不得再出现。
+const RETIRED_LICENSE_NAME_PATTERN =
+  /thinglinks\s*(?:开源许可协议|Open\s+Source\s+License|オープンソースライセンス|오픈\s*소스\s*라이선스)|LICENSE-COMMERCIAL/i;
+const EDITION_LICENSE_DOCS = [
+  'README.md',
+  'README.zh-CN.md',
+  'README.ja.md',
+  'README.ko.md',
+  'licenses/README.md',
+  'NOTICE',
+];
+// 商业授权模型的 README 与 licenses/README.md 必须引用商业版许可，防止被另一发行版本的同名文件覆盖。
+const COMMERCIAL_LICENSE_STATEMENT_DOCS = [
+  'README.md',
+  'README.zh-CN.md',
+  'README.ja.md',
+  'README.ko.md',
+  'licenses/README.md',
+];
+// 不要求列入同步保护、但同样不得出现另一发行版本授权名称的文件。
+const LICENSE_SCAN_ONLY_FILES = ['public/licenses/NOTICE.txt'];
 
 const REQUIRED_KEYS = [
   'THINGLINKS_PRODUCT_CODE',
@@ -99,7 +116,7 @@ function validateProductVersion(version) {
 
 function derivePackageLicense(licenseModel, licenseFile = BASE_LICENSE_FILE) {
   if (licenseModel === 'open-source') return OPEN_SOURCE_PACKAGE_LICENSE;
-  if (licenseModel === 'commercial' || licenseModel === 'dual-license') {
+  if (licenseModel === 'commercial') {
     return `SEE LICENSE IN ${normalizeProductRelativePath(licenseFile)}`;
   }
   throw productError(`无法为授权模型 ${licenseModel} 派生 package license`);
@@ -194,11 +211,11 @@ function parseProductManifestContent(content, source = MANIFEST_FILE) {
   for (const key of REQUIRED_KEYS) {
     if (!values[key]) throw productError(`产品配置项 ${key} 不能为空`);
   }
-  if (!/^(community|commercial|enterprise)$/.test(values.THINGLINKS_EDITION_CODE)) {
-    throw productError('发行版本编码仅允许 community、commercial、enterprise');
+  if (!/^(community|commercial)$/.test(values.THINGLINKS_EDITION_CODE)) {
+    throw productError('发行版本编码仅允许 community、commercial');
   }
   if (!LICENSE_MODELS.has(values.THINGLINKS_LICENSE_MODEL)) {
-    throw productError('授权模型仅允许 open-source、commercial、dual-license');
+    throw productError('授权模型仅允许 open-source、commercial');
   }
   if (
     !EDITION_LICENSE_MODELS.get(values.THINGLINKS_EDITION_CODE).has(values.THINGLINKS_LICENSE_MODEL)
@@ -254,8 +271,8 @@ function parseProductManifestContent(content, source = MANIFEST_FILE) {
   if (!licensePath || path.isAbsolute(licensePath) || licensePath.split('/').includes('..')) {
     throw productError('THINGLINKS_LICENSE_FILE 只能是仓库内相对文件路径');
   }
-  if (values.THINGLINKS_LICENSE_MODEL === 'open-source' && licensePath !== BASE_LICENSE_FILE) {
-    throw productError(`开源授权模型的授权文件必须为 ${BASE_LICENSE_FILE}`);
+  if (licensePath !== BASE_LICENSE_FILE) {
+    throw productError(`授权文件必须为 ${BASE_LICENSE_FILE}`);
   }
 
   const protectedPaths = parseSyncProtectedPaths(values.THINGLINKS_SYNC_PROTECTED_PATHS);
@@ -311,6 +328,69 @@ function assertRepositoryPath(projectRoot, relativePath, expectedType, label) {
   return currentPath;
 }
 
+function licenseTextSha256(licensePath) {
+  const text = fs.readFileSync(licensePath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+function assertProductLicenseConsistency(projectRoot, values, licensePath) {
+  const model = values.THINGLINKS_LICENSE_MODEL;
+  if (model === 'open-source') {
+    if (licenseTextSha256(licensePath) !== APACHE_LICENSE_SHA256) {
+      throw productError(
+        '授权文件与授权模型不一致：开源授权模型的 LICENSE 必须是未经修改的 Apache License 2.0 原文',
+      );
+    }
+  } else {
+    const firstLine = fs
+      .readFileSync(licensePath, 'utf8')
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/, 1)[0];
+    if (firstLine !== COMMERCIAL_LICENSE_TITLE) {
+      throw productError(`授权文件与授权模型不一致：LICENSE 的首行应为 ${COMMERCIAL_LICENSE_TITLE}`);
+    }
+  }
+
+  const protectedPaths = parseSyncProtectedPaths(values.THINGLINKS_SYNC_PROTECTED_PATHS);
+  const foreignPattern =
+    model === 'open-source'
+      ? new RegExp(`${COMMERCIAL_LICENSE_NAME_PATTERN.source}|${RETIRED_LICENSE_NAME_PATTERN.source}`, 'i')
+      : RETIRED_LICENSE_NAME_PATTERN;
+  const foreignFiles = [];
+  const missingStatements = [];
+  for (const doc of EDITION_LICENSE_DOCS) {
+    const docPath = path.join(projectRoot, doc);
+    if (!fs.existsSync(docPath)) continue;
+    if (!protectedPaths.includes(doc)) {
+      throw productError(`同步保护路径必须包含本发行版本的授权说明文件：${doc}`);
+    }
+    const content = fs.readFileSync(docPath, 'utf8');
+    if (foreignPattern.test(content)) foreignFiles.push(doc);
+    if (
+      model === 'commercial' &&
+      COMMERCIAL_LICENSE_STATEMENT_DOCS.includes(doc) &&
+      !COMMERCIAL_LICENSE_NAME_PATTERN.test(content)
+    ) {
+      missingStatements.push(doc);
+    }
+  }
+  for (const file of LICENSE_SCAN_ONLY_FILES) {
+    const filePath = path.join(projectRoot, file);
+    if (!fs.existsSync(filePath)) continue;
+    if (foreignPattern.test(fs.readFileSync(filePath, 'utf8'))) foreignFiles.push(file);
+  }
+  if (foreignFiles.length > 0) {
+    throw productError(
+      `发现不属于本发行版本的授权信息，请保留本仓库自身的授权内容：${foreignFiles.join('、')}`,
+    );
+  }
+  if (missingStatements.length > 0) {
+    throw productError(
+      `以下授权说明文件未引用本发行版本的许可（${COMMERCIAL_LICENSE_TITLE}），可能已被另一发行版本的同名文件覆盖，请恢复为本仓库自身的内容：${missingStatements.join('、')}`,
+    );
+  }
+}
+
 function assertProductLicenseFile(projectRoot, values) {
   const licensePath = assertRepositoryPath(
     projectRoot,
@@ -318,12 +398,7 @@ function assertProductLicenseFile(projectRoot, values) {
     'file',
     '授权文件',
   );
-  if (
-    values.THINGLINKS_LICENSE_MODEL === 'open-source' &&
-    OPEN_SOURCE_COMMERCIAL_REFERENCE_PATTERN.test(fs.readFileSync(licensePath, 'utf8'))
-  ) {
-    throw productError('开源授权文件不得引用商业附加条款');
-  }
+  assertProductLicenseConsistency(projectRoot, values, licensePath);
 }
 
 function assertProductProtectedPaths(projectRoot, values) {

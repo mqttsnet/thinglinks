@@ -23,7 +23,7 @@ declare const __THINGLINKS_PRODUCT_INFO__: {
   componentCode: string
   componentName: string
   componentVersion: string
-  editionCode: 'community' | 'commercial' | 'enterprise'
+  editionCode: 'community' | 'commercial'
   mqNamespace: string
   publicSiteUrl: string
   licenseModel: string

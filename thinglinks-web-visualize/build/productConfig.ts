@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import type { Plugin } from 'vite';
 import productManifestCore from './productManifestCore.cjs';
 
 const { loadProductManifestValues } = productManifestCore;
@@ -12,7 +13,7 @@ export interface ThingLinksProductConfig {
   componentName: string;
   componentVersion: string;
   npmPackageName: string;
-  editionCode: 'community' | 'commercial' | 'enterprise';
+  editionCode: 'community' | 'commercial';
   editionNameZh: string;
   editionNameEn: string;
   editionNameJa: string;
@@ -100,6 +101,22 @@ export function toPublicProductInfo(config: ThingLinksProductConfig) {
       'zh-CN': config.editionNameZh,
       'en-US': config.editionNameEn,
       ja: config.editionNameJa,
+    },
+  };
+}
+
+// 构建产物随附本发行版本的 LICENSE；Apache License 2.0 原文与第三方声明由 public/licenses 提供。
+export function productLicenseAsset(root = process.cwd()): Plugin {
+  return {
+    name: 'thinglinks-product-license',
+    apply: 'build',
+    generateBundle() {
+      const config = loadProductConfig(root);
+      this.emitFile({
+        type: 'asset',
+        fileName: 'licenses/LICENSE',
+        source: fs.readFileSync(path.resolve(root, config.licenseFile), 'utf8'),
+      });
     },
   };
 }

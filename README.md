@@ -13,7 +13,7 @@
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -286,11 +286,19 @@ Auto-triggers when you work on rule scripts, the protocol envelope, uplink/downl
 
 ## Use and licensing
 
-thinglinks is an open-source IoT platform maintained on GitHub. Individuals and organizations may use the Apache-licensed code in production, modify and rebrand it, provide paid SaaS, and distribute source or binaries commercially. No activation ID is required.
+thinglinks Open Source Edition is licensed under the [Apache License 2.0](LICENSE). Individuals and organizations may use it commercially free of charge, with no limit on devices or nodes and no license key. Private deployment, modification, rebranding, paid operations, SaaS and project delivery are all permitted.
 
-When distributing, include the applicable licenses, retain relevant notices and mark changed files. You may describe your product as based on thinglinks. Official certification or endorsement requires permission.
+When you distribute thinglinks under the Apache License 2.0:
 
-[Commercial use](LICENSE-COMMERCIAL) · [Component licenses and source distribution](licenses/README.md) · [Brand usage](TRADEMARKS.md)
+- include LICENSE and NOTICE;
+- retain the copyright, author and attribution notices in the source code;
+- mark the files you have changed.
+
+The Apache License 2.0 grants no trademark rights. You may use your own product name and logo and state factually that your product is based on thinglinks. Releasing under the official name or claiming official certification or partnership requires prior permission; see [Brand usage](TRADEMARKS.md). The Job component and the XXL-JOB core in Util are licensed under GPL v3; see [Component licenses and source distribution](licenses/README.md).
+
+For commercial-edition features, one-to-one technical support or priority vulnerability fixes, see thinglinks Commercial Edition at [mqttsnet.com](https://mqttsnet.com).
+
+[Apache License 2.0](LICENSE) · [Component licenses and source distribution](licenses/README.md) · [Brand usage](TRADEMARKS.md)
 
 ## Roadmap
 
