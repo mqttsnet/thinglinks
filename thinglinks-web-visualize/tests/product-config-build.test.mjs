@@ -23,17 +23,17 @@ THINGLINKS_COMPONENT_VERSION=1.0.8
 # 包名称
 THINGLINKS_NPM_PACKAGE_NAME=thinglinks-web-visualize
 # 发行编码
-THINGLINKS_EDITION_CODE=enterprise
+THINGLINKS_EDITION_CODE=commercial
 # 发行中文名称
-THINGLINKS_EDITION_NAME_ZH=旗舰版
+THINGLINKS_EDITION_NAME_ZH=商业版
 # 发行英文名称
-THINGLINKS_EDITION_NAME_EN=Enterprise
+THINGLINKS_EDITION_NAME_EN=Commercial
 # 发行日文名称
-THINGLINKS_EDITION_NAME_JA=エンタープライズ版
+THINGLINKS_EDITION_NAME_JA=商用版
 # 授权模型
 THINGLINKS_LICENSE_MODEL=commercial
 # 授权文件
-THINGLINKS_LICENSE_FILE=LICENSE-COMMERCIAL
+THINGLINKS_LICENSE_FILE=LICENSE
 # Web 客户端标识
 THINGLINKS_WEB_CLIENT_ID=thinglinks_web
 # 消息命名空间
@@ -43,15 +43,14 @@ THINGLINKS_PUBLIC_SITE_URL=https://thinglinks.mqttsnet.com
 # 清单版本
 THINGLINKS_PRODUCT_MANIFEST_VERSION=1
 # 仓库独立维护路径
-THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL
+THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE
 `;
 
 function createBuildFixture(t, manifest) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'thinglinks-build-product-config-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(path.join(root, '.thinglinks-product.env'), manifest);
-  fs.writeFileSync(path.join(root, 'LICENSE'), 'Apache License');
-  fs.writeFileSync(path.join(root, 'LICENSE-COMMERCIAL'), 'Commercial license');
+  fs.writeFileSync(path.join(root, 'LICENSE'), 'thinglinks 商业版许可协议\n');
   return root;
 }
 
@@ -95,4 +94,12 @@ test('公开产品信息同时提供中英文产品名，界面按当前语言�
   assert.match(buildSource, /productNames:[\s\S]*'zh-CN': config\.productNameZh/);
   assert.match(settingSource, /getProductName/);
   assert.match(systemInfoSource, /\{\{ productName \}\}/);
+});
+
+test('构建产物随附本发行版本的 LICENSE', () => {
+  const configSource = fs.readFileSync(new URL('../build/productConfig.ts', import.meta.url), 'utf8');
+  assert.match(configSource, /export function productLicenseAsset\(/);
+  assert.match(configSource, /fileName: 'licenses\/LICENSE'/);
+  const viteSource = fs.readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
+  assert.match(viteSource, /productLicenseAsset\(root\)/);
 });

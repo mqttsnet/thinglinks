@@ -121,13 +121,14 @@ validate_manifest() {
   [[ "$THINGLINKS_JAVA_VERSION" =~ ^[0-9]+$ ]] && [ "$THINGLINKS_JAVA_VERSION" -ge 17 ] || fail "Java 版本必须是不小于 17 的整数"
   [[ "$THINGLINKS_MAVEN_GROUP_ID" =~ ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$ ]] || fail "Maven groupId 格式不正确"
   [[ "$THINGLINKS_SERVICE_NAME" =~ ^[a-z0-9]+([.-][a-z0-9]+)*$ ]] || fail "服务名称格式不正确"
-  [[ "$THINGLINKS_EDITION_CODE" =~ ^(community|commercial|enterprise)$ ]] || fail "发行版本编码不在允许范围内"
-  [[ "$THINGLINKS_LICENSE_MODEL" =~ ^(open-source|commercial|dual-license)$ ]] || fail "授权模型编码不在允许范围内"
+  [[ "$THINGLINKS_EDITION_CODE" =~ ^(community|commercial)$ ]] || fail "发行版本编码不在允许范围内"
+  [[ "$THINGLINKS_LICENSE_MODEL" =~ ^(open-source|commercial)$ ]] || fail "授权模型编码不在允许范围内"
   case "$THINGLINKS_EDITION_CODE:$THINGLINKS_LICENSE_MODEL" in
-    community:open-source|commercial:commercial|commercial:dual-license|enterprise:commercial|enterprise:dual-license) ;;
+    community:open-source|commercial:commercial) ;;
     *) fail "发行版本与授权模型不匹配：$THINGLINKS_EDITION_CODE/$THINGLINKS_LICENSE_MODEL" ;;
   esac
   [ "$THINGLINKS_PRODUCT_MANIFEST_VERSION" = 1 ] || fail "不支持的产品清单格式版本"
+  [ "$THINGLINKS_LICENSE_FILE" = LICENSE ] || fail "授权文件必须为 LICENSE：$THINGLINKS_LICENSE_FILE"
   [ -f "$PROJECT_ROOT/$THINGLINKS_LICENSE_FILE" ] || fail "授权文件不存在：$THINGLINKS_LICENSE_FILE"
   for key in THINGLINKS_PRODUCT_CODE THINGLINKS_PRODUCT_NAME THINGLINKS_PRODUCT_NAME_ZH \
     THINGLINKS_COMPONENT_CODE THINGLINKS_COMPONENT_NAME THINGLINKS_MAVEN_ARTIFACT_ID \
@@ -245,9 +246,121 @@ check_forbidden_markers() {
   fi
 }
 
+# 授权一致性：LICENSE、授权说明文件和 POM 许可信息必须属于本发行版本，防止跨版本同步时混入另一版本的授权内容。
+# 开源授权模型的 LICENSE 必须是未经修改的 Apache License 2.0 原文：去除 BOM、统一换行后比对 SHA-256。
+APACHE_LICENSE_SHA256='cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
+COMMERCIAL_LICENSE_TITLE='thinglinks 商''业版许可协议'
+# Perl 正则：品牌与名称之间允许无空格或换行，大小写不敏感。
+COMMERCIAL_LICENSE_NAME_PATTERN='thinglinks\s*(?:商''业版许可协议|Commercial\s+License|商用版ライセンス|상용\s*라이선스)'
+# 已停用的许可名称和授权文件，任何发行版本的授权说明文件都不得再出现。
+RETIRED_LICENSE_NAME_PATTERN='thinglinks\s*(?:开''源许可协议|Open\s+Source\s+License|オープンソースライセンス|오픈\s*소스\s*라이선스)|LICENSE-COMMERCIAL'
+MANAGED_POM_LICENSE_PATTERN='thinglinks\s*(?:Open\s+Source|Commercial)\s+License'
+EDITION_LICENSE_DOCS=(README.md README.zh-CN.md README.ja.md README.ko.md licenses/README.md NOTICE)
+# 商业授权模型的 README 与 licenses/README.md 必须引用商业版许可，防止被另一发行版本的同名文件覆盖。
+COMMERCIAL_LICENSE_STATEMENT_DOCS=(README.md README.zh-CN.md README.ja.md README.ko.md licenses/README.md)
+
+load_license_expectations() {
+  case "$THINGLINKS_LICENSE_MODEL" in
+    open-source)
+      FOREIGN_LICENSE_NAME_PATTERN="$COMMERCIAL_LICENSE_NAME_PATTERN|$RETIRED_LICENSE_NAME_PATTERN"
+      POM_LICENSE_NAME='Apache License, Version 2.0'
+      POM_LICENSE_URL='https://www.apache.org/licenses/LICENSE-2.0'
+      POM_LICENSE_DISTRIBUTION='repo'
+      POM_LICENSE_COMMENTS=''
+      ;;
+    commercial)
+      FOREIGN_LICENSE_NAME_PATTERN="$RETIRED_LICENSE_NAME_PATTERN"
+      POM_LICENSE_NAME='thinglinks Commercial License'
+      POM_LICENSE_URL='https://mqttsnet.com'
+      POM_LICENSE_DISTRIBUTION='manual'
+      POM_LICENSE_COMMENTS='Proprietary software. See LICENSE.'
+      ;;
+    *) fail "授权模型编码仅允许 open-source、commercial：$THINGLINKS_LICENSE_MODEL" ;;
+  esac
+}
+
+license_file_first_line() {
+  local line
+  line="$(head -n 1 "$1" | tr -d '\r')"
+  printf '%s' "${line#$'\xEF\xBB\xBF'}"
+}
+
+license_text_sha256() {
+  perl -MDigest::SHA=sha256_hex -0777 -ne 's/\A\xEF\xBB\xBF//; s/\r\n/\n/g; print sha256_hex($_)' "$1"
+}
+
+list_project_poms() {
+  find "$PROJECT_ROOT" \( -name target -o -name node_modules -o -name .git -o -name .claude \) -prune \
+    -o -type f -name pom.xml -print | LC_ALL=C sort
+}
+
+# 输出匹配位置（文件:行号: 内容）；XML 文件忽略注释，匹配可以跨行。
+find_license_text() {
+  local pattern="$1"
+  shift
+  [ "$#" -gt 0 ] || return 0
+  THINGLINKS_SCAN_PATTERN="$pattern" perl -0777 -ne '
+    my $pattern = $ENV{THINGLINKS_SCAN_PATTERN};
+    my $text = $_;
+    $text =~ s{<!--(.*?)-->}{"\n" x ($1 =~ tr/\n//)}gse if $ARGV =~ /\.xml\z/;
+    while ($text =~ /$pattern/gi) {
+      my $line = 1 + (substr($text, 0, $-[0]) =~ tr/\n//);
+      (my $match = $&) =~ s/\s+/ /g;
+      print "$ARGV:$line: $match\n";
+    }
+  ' "$@"
+}
+
+collect_license_scan_files() {
+  local doc
+  LICENSE_SCAN_FILES=()
+  for doc in "${EDITION_LICENSE_DOCS[@]}"; do
+    [ -f "$PROJECT_ROOT/$doc" ] || continue
+    protected_path_contains "$doc" || fail "同步保护路径必须包含本发行版本的授权说明文件：$doc"
+    LICENSE_SCAN_FILES+=("$PROJECT_ROOT/$doc")
+  done
+}
+
+assert_no_foreign_license_docs() {
+  local matches
+  collect_license_scan_files
+  [ "${#LICENSE_SCAN_FILES[@]}" -gt 0 ] || return 0
+  matches="$(find_license_text "$FOREIGN_LICENSE_NAME_PATTERN" "${LICENSE_SCAN_FILES[@]}")"
+  [ -z "$matches" ] || fail "授权说明文件中有不属于本发行版本的授权信息，请恢复为本仓库自身的内容："$'\n'"$matches"
+  assert_commercial_license_statement
+}
+
+assert_commercial_license_statement() {
+  local doc missing=()
+  [ "$THINGLINKS_LICENSE_MODEL" = 'commercial' ] || return 0
+  for doc in "${COMMERCIAL_LICENSE_STATEMENT_DOCS[@]}"; do
+    [ -f "$PROJECT_ROOT/$doc" ] || continue
+    [ -n "$(find_license_text "$COMMERCIAL_LICENSE_NAME_PATTERN" "$PROJECT_ROOT/$doc")" ] || missing+=("$doc")
+  done
+  [ "${#missing[@]}" -eq 0 ] \
+    || fail "以下授权说明文件未引用本发行版本的许可（$COMMERCIAL_LICENSE_TITLE），可能已被另一发行版本的同名文件覆盖，请恢复为本仓库自身的内容：${missing[*]}"
+}
+
+check_license_consistency() {
+  local license_path="$PROJECT_ROOT/$THINGLINKS_LICENSE_FILE" pom matches poms=()
+  load_license_expectations
+  head -n 12 "$license_path" | grep -q 'GNU GENERAL PUBLIC LICENSE' \
+    && head -n 12 "$license_path" | grep -q 'Version 3, 29 June 2007' \
+    || fail "Job 组件源自 XXL-JOB，两个发行版本的授权文件均须为 GPL v3 原文：$THINGLINKS_LICENSE_FILE"
+  assert_no_foreign_license_docs
+  while IFS= read -r pom; do
+    poms+=("$pom")
+  done < <(list_project_poms)
+  if [ "${#poms[@]}" -gt 0 ]; then
+    matches="$(find_license_text "$MANAGED_POM_LICENSE_PATTERN" "${poms[@]}")"
+    [ -z "$matches" ] || fail "Job 组件的 POM 只能声明 GPL v3 许可，请删除 thinglinks 许可块："$'\n'"$matches"
+  fi
+}
+
 check() {
   check_manifest_comments "$MANIFEST"
   validate_manifest
+  check_license_consistency
   check_poms
   check_runtime_identifier
   check_forbidden_markers

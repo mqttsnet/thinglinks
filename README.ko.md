@@ -13,7 +13,7 @@
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -286,11 +286,19 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 
 ## 사용 및 라이선스
 
-thinglinks는 GitHub에서 개발하는 오픈 소스 IoT 플랫폼입니다. 개인과 기업은 Apache License 2.0이 적용되는 코드를 운영 환경에 사용하고 수정하거나 자체 브랜드로 제공할 수 있으며, 유료 SaaS와 소스 또는 바이너리의 상업적 배포도 가능합니다. 인증 ID는 필요하지 않습니다.
+thinglinks 오픈 소스 에디션은 [Apache License 2.0](LICENSE)으로 제공됩니다. 개인과 기업은 무료로 상업적으로 사용할 수 있으며, 디바이스 수와 노드 수 제한이 없고 라이선스 키도 필요하지 않습니다. 프라이빗 배포, 2차 개발, 자체 브랜드 적용, 유료 운영, SaaS, 프로젝트 납품이 모두 가능합니다.
 
-배포할 때는 해당 라이선스와 저작권 고지를 포함하고 수정한 파일을 표시하세요. thinglinks를 기반으로 개발했다는 사실은 알릴 수 있습니다. 공식 인증이나 협력을 표시하려면 허가가 필요합니다.
+Apache License 2.0에 따라 배포할 때는 다음을 지켜야 합니다.
 
-[상업적 이용 안내](LICENSE-COMMERCIAL) · [구성 요소 라이선스와 소스 배포](licenses/README.md) · [브랜드 사용](TRADEMARKS.md)
+- LICENSE와 NOTICE를 함께 제공합니다.
+- 소스 코드의 저작권, 작성자 및 귀속 고지를 유지합니다.
+- 수정한 파일에는 수정 사실을 표시합니다.
+
+Apache License 2.0은 상표 사용 권리를 부여하지 않습니다. 제품 화면에는 자체 이름과 로고를 사용할 수 있으며, thinglinks를 기반으로 개발했다고 사실대로 표시할 수 있습니다. 공식 명의로 배포하거나 공식 인증·제휴를 표시하려면 사전 허가가 필요합니다. 자세한 내용은 [브랜드 사용](TRADEMARKS.md)을 참고하세요. Job 구성 요소와 Util의 XXL-JOB 코어는 GPL v3입니다. 자세한 내용은 [구성 요소 라이선스와 소스 배포](licenses/README.md)를 참고하세요.
+
+상용 에디션 기능, 1:1 기술 지원, 취약점 우선 수정이 필요하면 공식 웹사이트 [mqttsnet.com](https://mqttsnet.com)에서 thinglinks 상용 에디션을 확인하세요.
+
+[Apache License 2.0](LICENSE) · [구성 요소 라이선스와 소스 배포](licenses/README.md) · [브랜드 사용](TRADEMARKS.md)
 
 ## 로드맵
 

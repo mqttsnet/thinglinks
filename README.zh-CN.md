@@ -13,7 +13,7 @@
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025-green?style=flat-square&logo=spring)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.x-brightgreen?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
 [![TDengine](https://img.shields.io/badge/TDengine-3.0+-blue?style=flat-square)](https://tdengine.com/)
-[![License](https://img.shields.io/badge/License-By%20component-blue?style=flat-square)](licenses/README.md)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/mqttsnet/thinglinks?style=flat-square)](https://github.com/mqttsnet/thinglinks/network/members)
 
@@ -286,11 +286,19 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g      # BifroMQ broke
 
 ## 使用与授权
 
-thinglinks 是一个在 GitHub 统一维护的开源物联网平台。个人和组织均可按 Apache License 2.0 使用相应代码，进行企业生产、二次开发、白标、收费 SaaS 及源码或制品交付。无需购买软件许可或提交授权 ID。
+thinglinks 开源版采用 [Apache License 2.0](LICENSE)，个人和企业可以免费商用，不限设备数和节点数，无需购买授权或许可密钥。可以用于私有化部署、二次开发、白标、有偿运维、SaaS 运营及项目交付。
 
-分发时请附上适用许可证，保留相关版权和归属通知，并标明文件修改。可以如实说明“基于 thinglinks”，使用官方认证或合作背书须取得许可。
+按 Apache License 2.0 分发时：
 
-[商业使用说明](LICENSE-COMMERCIAL) · [组件许可与源码交付说明](licenses/README.md) · [品牌使用](TRADEMARKS.md)
+- 附上 LICENSE 与 NOTICE；
+- 保留源代码中的版权、作者及归属声明；
+- 在修改过的文件中注明修改。
+
+Apache License 2.0 不授予商标使用权。产品界面可以使用自有名称及 Logo，也可以如实说明“基于 thinglinks 开发”；以官方名义发布或宣称官方认证、合作关系，须事先取得许可，详见[品牌使用](TRADEMARKS.md)。Job 组件及 Util 内的 XXL-JOB 核心采用 GPL v3，详见[组件许可与源码交付说明](licenses/README.md)。
+
+如需商业版功能、一对一技术支持或漏洞优先修复，可通过官方网站 [mqttsnet.com](https://mqttsnet.com) 了解 thinglinks 商业版。
+
+[Apache License 2.0](LICENSE) · [组件许可与源码交付说明](licenses/README.md) · [品牌使用](TRADEMARKS.md)
 
 ## 路线图
 

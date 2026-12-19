@@ -22,7 +22,7 @@ Include the following information:
 - Potential impact
 - Suggested fix (if any)
 
-We will acknowledge your email within **48 hours** and provide an estimated timeline for a fix.
+We will acknowledge your report as soon as possible and share our assessment and remediation plan.
 
 ## Disclosure Policy
 
@@ -55,4 +55,4 @@ We will acknowledge your email within **48 hours** and provide an estimated time
 - 潜在影响
 - 建议修复方案（如有）
 
-我们将在 **48 小时内**确认收到，并提供修复时间表。
+我们会尽快确认收到，并告知评估结果和修复计划。

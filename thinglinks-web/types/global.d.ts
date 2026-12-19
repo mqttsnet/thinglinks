@@ -23,7 +23,7 @@ declare global {
     componentCode: string;
     componentName: string;
     componentVersion: string;
-    editionCode: 'community' | 'commercial' | 'enterprise';
+    editionCode: 'community' | 'commercial';
     mqNamespace: string;
     editionNames: Record<'zh-CN' | 'en-US' | 'ja', string>;
   };

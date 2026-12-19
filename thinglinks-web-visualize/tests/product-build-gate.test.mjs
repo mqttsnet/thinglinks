@@ -65,20 +65,27 @@ test('授权文件和产品说明与清单中的授权模型一致', () => {
   );
   const licenseFile = manifest.THINGLINKS_LICENSE_FILE;
   const licenseSource = fs.readFileSync(new URL(`../${licenseFile}`, import.meta.url), 'utf8');
+  const readmes = ['README.md', 'README.zh-CN.md', 'README.ja.md', 'README.ko.md'];
+
+  assert.equal(licenseFile, 'LICENSE');
+  assert.doesNotMatch(licenseSource, /LICENSE-COMMERCIAL/);
+  for (const file of readmes) {
+    const source = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(source, /\]\(LICENSE\)/, file);
+  }
 
   if (manifest.THINGLINKS_LICENSE_MODEL === 'open-source') {
+    // 开源版的 LICENSE 是未经修改的 Apache License 2.0 原文，与随包分发的副本一致。
     assert.equal(packageInfo.license, 'Apache-2.0');
-    assert.match(licenseSource, /^\s*Apache License/m);
-    assert.doesNotMatch(licenseSource, /LICENSE-COMMERCIAL|Additional commercial terms/i);
-
-    for (const file of ['README.md', 'README.zh-CN.md', 'README.ja.md', 'README.ko.md']) {
-      const source = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-      assert.doesNotMatch(source, /additional terms|附加条款|追加条項|추가 약관/i, file);
-    }
+    const apacheSource = fs.readFileSync(
+      new URL('../public/licenses/Apache-2.0.txt', import.meta.url),
+      'utf8',
+    );
+    assert.equal(licenseSource, apacheSource);
     return;
   }
 
-  assert.match(manifest.THINGLINKS_LICENSE_MODEL, /^(commercial|dual-license)$/);
-  assert.equal(packageInfo.license, `SEE LICENSE IN ${licenseFile}`);
-  assert.ok(licenseSource.trim().length > 0, `${licenseFile} 不能为空`);
+  assert.equal(manifest.THINGLINKS_LICENSE_MODEL, 'commercial');
+  assert.equal(packageInfo.license, 'SEE LICENSE IN LICENSE');
+  assert.match(licenseSource, /^thinglinks 商业版许可协议\n/);
 });

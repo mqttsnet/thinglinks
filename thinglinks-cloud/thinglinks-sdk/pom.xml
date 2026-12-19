@@ -43,6 +43,8 @@
         <lombok.version>1.18.46</lombok.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <!-- 打包时随附的 LICENSE、NOTICE 所在目录，由 scripts/product-config.sh render 按仓库布局维护。 -->
+        <thinglinks.license.root>${maven.multiModuleProjectDirectory}/..</thinglinks.license.root>
     </properties>
 
     <build>
@@ -51,7 +53,7 @@
                 <directory>src/main/resources</directory>
             </resource>
             <resource>
-                <directory>${maven.multiModuleProjectDirectory}/..</directory>
+                <directory>${thinglinks.license.root}</directory>
                 <targetPath>META-INF</targetPath>
                 <filtering>false</filtering>
                 <includes>
@@ -60,12 +62,13 @@
                 </includes>
             </resource>
             <resource>
-                <directory>${maven.multiModuleProjectDirectory}/../licenses</directory>
+                <directory>${thinglinks.license.root}/licenses</directory>
                 <targetPath>META-INF/third-party</targetPath>
                 <filtering>false</filtering>
                 <includes>
                     <include>NOTICE</include>
                     <include>slf4j-license.txt</include>
+                    <include>Apache-2.0.txt</include>
                 </includes>
             </resource>
         </resources>

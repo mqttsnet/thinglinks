@@ -27,17 +27,17 @@ THINGLINKS_COMPONENT_VERSION=1.0.8
 # 包名称
 THINGLINKS_NPM_PACKAGE_NAME=thinglinks-web
 # 发行编码
-THINGLINKS_EDITION_CODE=enterprise
+THINGLINKS_EDITION_CODE=commercial
 # 发行中文名称
-THINGLINKS_EDITION_NAME_ZH=旗舰版
+THINGLINKS_EDITION_NAME_ZH=商业版
 # 发行英文名称
-THINGLINKS_EDITION_NAME_EN=Enterprise
+THINGLINKS_EDITION_NAME_EN=Commercial
 # 发行日文名称
-THINGLINKS_EDITION_NAME_JA=エンタープライズ版
+THINGLINKS_EDITION_NAME_JA=商用版
 # 授权模型
 THINGLINKS_LICENSE_MODEL=commercial
 # 授权文件
-THINGLINKS_LICENSE_FILE=LICENSE-COMMERCIAL
+THINGLINKS_LICENSE_FILE=LICENSE
 # Web 客户端标识
 THINGLINKS_WEB_CLIENT_ID=thinglinks_web
 # 消息命名空间
@@ -45,8 +45,33 @@ THINGLINKS_MQ_NAMESPACE=thinglinks
 # 清单版本
 THINGLINKS_PRODUCT_MANIFEST_VERSION=1
 # 仓库独立维护路径
-THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL
+THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE
 `;
+
+const PROTECTED_LINE = 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE';
+// 开源版的 LICENSE 是未经修改的 Apache License 2.0 原文；随包分发的副本与之相同。
+const APACHE_LICENSE_TEXT = fs.readFileSync(
+  new URL('../public/licenses/Apache-2.0.txt', import.meta.url),
+  'utf8',
+);
+const COMMERCIAL_LICENSE_TITLE = 'thinglinks 商业版许可协议';
+const OPEN_SOURCE_MANIFEST = MANIFEST.replace(
+  'THINGLINKS_EDITION_CODE=commercial',
+  'THINGLINKS_EDITION_CODE=community',
+)
+  .replace('THINGLINKS_EDITION_NAME_ZH=商业版', 'THINGLINKS_EDITION_NAME_ZH=开源版')
+  .replace('THINGLINKS_EDITION_NAME_EN=Commercial', 'THINGLINKS_EDITION_NAME_EN="Open Source"')
+  .replace('THINGLINKS_EDITION_NAME_JA=商用版', 'THINGLINKS_EDITION_NAME_JA=オープンソース版')
+  .replace('THINGLINKS_LICENSE_MODEL=commercial', 'THINGLINKS_LICENSE_MODEL=open-source');
+
+function writeLicenseFiles(root, manifest) {
+  const openSource = manifest.includes('THINGLINKS_LICENSE_MODEL=open-source');
+  fs.writeFileSync(
+    path.join(root, 'LICENSE'),
+    openSource ? APACHE_LICENSE_TEXT : `${COMMERCIAL_LICENSE_TITLE}\n`,
+  );
+  return ['LICENSE'];
+}
 
 function createFixture(t, manifest = MANIFEST) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'thinglinks-product-config-'));
@@ -66,16 +91,11 @@ function createFixture(t, manifest = MANIFEST) {
       2,
     )}\n`,
   );
-  fs.writeFileSync(path.join(root, 'LICENSE'), 'Apache License');
-  fs.writeFileSync(path.join(root, 'LICENSE-COMMERCIAL'), 'Commercial license');
+  const licenseFiles = writeLicenseFiles(root, manifest);
   execFileSync('git', ['init', '--quiet'], { cwd: root });
-  execFileSync(
-    'git',
-    ['add', '.thinglinks-product.env', 'package.json', 'LICENSE', 'LICENSE-COMMERCIAL'],
-    {
-      cwd: root,
-    },
-  );
+  execFileSync('git', ['add', '.thinglinks-product.env', 'package.json', ...licenseFiles], {
+    cwd: root,
+  });
   return root;
 }
 
@@ -569,48 +589,51 @@ test('以 Pro 开头的普通单词不会被误判为发行标识', (t) => {
 });
 
 test('同步保护路径中的发行信息不会被当作散落标识', (t) => {
-  const root = createFixture(t);
-  fs.writeFileSync(path.join(root, 'LICENSE-COMMERCIAL'), 'Enterprise Edition license');
-  execFileSync('git', ['add', 'LICENSE-COMMERCIAL'], { cwd: root });
+  const root = createFixture(t, MANIFEST.replace(PROTECTED_LINE, `${PROTECTED_LINE},README.md`));
+  fs.writeFileSync(
+    path.join(root, 'README.md'),
+    `thinglinks 商业版 Commercial Edition\n\n[${COMMERCIAL_LICENSE_TITLE}](LICENSE)\n`,
+  );
+  execFileSync('git', ['add', 'README.md'], { cwd: root });
 
   assert.doesNotThrow(() => checkProductConfig(root));
 });
 
 test('同步保护路径拒绝空项、重复项和非规范相对路径', (t) => {
   const current =
-    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL';
+    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE';
   const invalidCases = [
     {
-      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,,LICENSE,LICENSE-COMMERCIAL',
+      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,,LICENSE',
       message: /同步保护路径不能包含空项/,
     },
     {
       value:
-        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE,LICENSE-COMMERCIAL',
+        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE',
       message: /同步保护路径重复：LICENSE/,
     },
     {
       value:
-        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,/tmp/local,LICENSE-COMMERCIAL',
+        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,/tmp/local',
       message: /同步保护路径不得使用绝对路径/,
     },
     {
       value:
-        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,../local,LICENSE-COMMERCIAL',
+        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,../local',
       message: /同步保护路径禁止越界或非规范化片段/,
     },
     {
-      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=./.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL',
+      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=./.thinglinks-product.env,LICENSE',
       message: /同步保护路径必须使用规范化相对路径/,
     },
     {
       value:
-        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,docs//local,LICENSE-COMMERCIAL',
+        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,docs//local',
       message: /同步保护路径禁止越界或非规范化片段/,
     },
     {
       value:
-        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,docs/./local,LICENSE-COMMERCIAL',
+        'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,docs/./local',
       message: /同步保护路径禁止越界或非规范化片段/,
     },
   ];
@@ -623,23 +646,19 @@ test('同步保护路径拒绝空项、重复项和非规范相对路径', (t) =
 
 test('同步保护路径拒绝 glob 且必须保护清单和授权文件', (t) => {
   const current =
-    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL';
+    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE';
   const invalidCases = [
     {
       value: 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-*',
       message: /不得包含 glob 元字符/,
     },
     {
-      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=LICENSE-COMMERCIAL',
+      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=LICENSE',
       message: /必须包含 \.thinglinks-product\.env/,
     },
     {
-      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE-COMMERCIAL',
+      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env',
       message: /必须包含 LICENSE/,
-    },
-    {
-      value: 'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE',
-      message: /必须包含 THINGLINKS_LICENSE_FILE/,
     },
   ];
 
@@ -651,7 +670,7 @@ test('同步保护路径拒绝 glob 且必须保护清单和授权文件', (t) =
 
 test('同步保护路径中的每个文件或目录均在仓库中存在', (t) => {
   const current =
-    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL';
+    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE';
   const root = createFixture(t, MANIFEST.replace(current, `${current},docs/product-boundary`));
 
   assert.throws(() => checkProductConfig(root), /同步保护路径不存在：docs\/product-boundary/);
@@ -659,7 +678,7 @@ test('同步保护路径中的每个文件或目录均在仓库中存在', (t) =
 
 test('同步保护路径支持仓库中已存在的文件和目录', (t) => {
   const current =
-    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE,LICENSE-COMMERCIAL';
+    'THINGLINKS_SYNC_PROTECTED_PATHS=.thinglinks-product.env,LICENSE';
   const root = createFixture(t, MANIFEST.replace(current, `${current},docs`));
   fs.mkdirSync(path.join(root, 'docs'));
 
@@ -706,7 +725,7 @@ test('校验清单格式版本、授权模型和运行标识', (t) => {
 
 test('发行类型与授权模型拒绝不匹配组合', (t) => {
   const invalidManifests = [
-    MANIFEST.replace('THINGLINKS_EDITION_CODE=enterprise', 'THINGLINKS_EDITION_CODE=community'),
+    MANIFEST.replace('THINGLINKS_EDITION_CODE=commercial', 'THINGLINKS_EDITION_CODE=community'),
     MANIFEST.replace('THINGLINKS_LICENSE_MODEL=commercial', 'THINGLINKS_LICENSE_MODEL=open-source'),
   ];
 
@@ -716,22 +735,32 @@ test('发行类型与授权模型拒绝不匹配组合', (t) => {
   }
 });
 
-test('发行类型与授权模型接受支持的组合', (t) => {
-  const supportedManifests = [
-    MANIFEST.replace('THINGLINKS_EDITION_CODE=enterprise', 'THINGLINKS_EDITION_CODE=community')
-      .replace('THINGLINKS_LICENSE_MODEL=commercial', 'THINGLINKS_LICENSE_MODEL=open-source')
-      .replace('THINGLINKS_LICENSE_FILE=LICENSE-COMMERCIAL', 'THINGLINKS_LICENSE_FILE=LICENSE'),
-    MANIFEST.replace(
-      'THINGLINKS_EDITION_CODE=enterprise',
-      'THINGLINKS_EDITION_CODE=commercial',
-    ).replace('THINGLINKS_LICENSE_MODEL=commercial', 'THINGLINKS_LICENSE_MODEL=dual-license'),
-    MANIFEST.replace(
-      'THINGLINKS_LICENSE_MODEL=commercial',
-      'THINGLINKS_LICENSE_MODEL=dual-license',
-    ),
+test('已停用的发行版本编码和授权模型被拒绝', (t) => {
+  const cases = [
+    {
+      manifest: MANIFEST.replace(
+        'THINGLINKS_EDITION_CODE=commercial',
+        'THINGLINKS_EDITION_CODE=enterprise',
+      ),
+      message: /发行版本编码仅允许 community、commercial/,
+    },
+    {
+      manifest: MANIFEST.replace(
+        'THINGLINKS_LICENSE_MODEL=commercial',
+        'THINGLINKS_LICENSE_MODEL=dual-license',
+      ),
+      message: /授权模型仅允许 open-source、commercial/,
+    },
   ];
 
-  for (const manifest of supportedManifests) {
+  for (const { manifest, message } of cases) {
+    const root = createFixture(t, manifest);
+    assert.throws(() => checkProductConfig(root), message);
+  }
+});
+
+test('发行类型与授权模型接受开源版和商业版', (t) => {
+  for (const manifest of [OPEN_SOURCE_MANIFEST, MANIFEST]) {
     const root = createFixture(t, manifest);
     assert.doesNotThrow(() => checkProductConfig(root));
   }
@@ -739,36 +768,17 @@ test('发行类型与授权模型接受支持的组合', (t) => {
 
 test('package license 由授权模型派生，检查拒绝篡改且 render 可恢复', (t) => {
   const cases = [
-    {
-      manifest: MANIFEST,
-      expected: LICENSE_FILE_PACKAGE_LICENSE,
-    },
-    {
-      manifest: MANIFEST.replace(
-        'THINGLINKS_LICENSE_MODEL=commercial',
-        'THINGLINKS_LICENSE_MODEL=dual-license',
-      ),
-      expected: LICENSE_FILE_PACKAGE_LICENSE,
-    },
-    {
-      manifest: MANIFEST.replace(
-        'THINGLINKS_EDITION_CODE=enterprise',
-        'THINGLINKS_EDITION_CODE=community',
-      )
-        .replace('THINGLINKS_LICENSE_MODEL=commercial', 'THINGLINKS_LICENSE_MODEL=open-source')
-        .replace('THINGLINKS_LICENSE_FILE=LICENSE-COMMERCIAL', 'THINGLINKS_LICENSE_FILE=LICENSE'),
-      expected: OPEN_SOURCE_PACKAGE_LICENSE,
-    },
+    { manifest: MANIFEST, expected: LICENSE_FILE_PACKAGE_LICENSE },
+    { manifest: OPEN_SOURCE_MANIFEST, expected: OPEN_SOURCE_PACKAGE_LICENSE },
   ];
 
   for (const { manifest, expected } of cases) {
     const root = createFixture(t, manifest);
     const packagePath = path.join(root, 'package.json');
     const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+    // 改为另一授权模型的 package license，模拟跨版本同步带入的篡改。
     packageJson.license =
-      expected === OPEN_SOURCE_PACKAGE_LICENSE
-        ? LICENSE_FILE_PACKAGE_LICENSE
-        : OPEN_SOURCE_PACKAGE_LICENSE;
+      expected === OPEN_SOURCE_PACKAGE_LICENSE ? LICENSE_FILE_PACKAGE_LICENSE : OPEN_SOURCE_PACKAGE_LICENSE;
     fs.writeFileSync(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`);
 
     assert.throws(() => checkProductConfig(root), /package\.json license 应为/);
@@ -777,11 +787,114 @@ test('package license 由授权模型派生，检查拒绝篡改且 render 可�
   }
 });
 
+test('发行展示名称与发行编码保持固定映射', (t) => {
+  const cases = [
+    MANIFEST.replace('THINGLINKS_EDITION_NAME_EN=Commercial', 'THINGLINKS_EDITION_NAME_EN=Enterprise'),
+    OPEN_SOURCE_MANIFEST.replace('THINGLINKS_EDITION_NAME_ZH=开源版', 'THINGLINKS_EDITION_NAME_ZH=社区版'),
+  ];
+
+  for (const manifest of cases) {
+    const root = createFixture(t, manifest);
+    assert.throws(() => checkProductConfig(root), /发行展示名称与发行编码不匹配/);
+  }
+});
+
 test('授权文件必须存在且为仓库内普通文件', (t) => {
   const root = createFixture(t);
-  fs.rmSync(path.join(root, 'LICENSE-COMMERCIAL'));
+  fs.rmSync(path.join(root, 'LICENSE'));
 
   assert.throws(() => checkProductConfig(root), /授权文件不存在/);
+});
+
+test('LICENSE 的 BOM 和 CRLF 不影响识别', (t) => {
+  const root = createFixture(t);
+  fs.writeFileSync(path.join(root, 'LICENSE'), `\uFEFF${COMMERCIAL_LICENSE_TITLE}\r\n`);
+  assert.doesNotThrow(() => checkProductConfig(root));
+
+  const openSource = createFixture(t, OPEN_SOURCE_MANIFEST);
+  fs.writeFileSync(
+    path.join(openSource, 'LICENSE'),
+    `\uFEFF${APACHE_LICENSE_TEXT.replace(/\n/g, '\r\n')}`,
+  );
+  assert.doesNotThrow(() => checkProductConfig(openSource));
+});
+
+test('授权文件必须为 LICENSE 且与授权模型一致', (t) => {
+  const renamed = createFixture(
+    t,
+    MANIFEST.replace('THINGLINKS_LICENSE_FILE=LICENSE', 'THINGLINKS_LICENSE_FILE=LICENSE-COMMERCIAL'),
+  );
+  assert.throws(() => checkProductConfig(renamed), /授权文件必须为 LICENSE/);
+
+  for (const [manifest, foreignLicense] of [
+    [MANIFEST, APACHE_LICENSE_TEXT],
+    [OPEN_SOURCE_MANIFEST, `${COMMERCIAL_LICENSE_TITLE}\n`],
+    [OPEN_SOURCE_MANIFEST, `${APACHE_LICENSE_TEXT}\nSupplementary terms apply.\n`],
+  ]) {
+    const root = createFixture(t, manifest);
+    fs.writeFileSync(path.join(root, 'LICENSE'), foreignLicense);
+    assert.throws(() => checkProductConfig(root), /授权文件与授权模型不一致/);
+  }
+
+  const supplemented = createFixture(t, OPEN_SOURCE_MANIFEST);
+  fs.appendFileSync(path.join(supplemented, 'LICENSE'), '\nSupplementary terms apply.\n');
+  assert.throws(() => checkProductConfig(supplemented), /必须是未经修改的 Apache License 2\.0 原文/);
+});
+
+test('授权说明文件必须纳入同步保护，且不得混入另一发行版本的授权信息', (t) => {
+  const unprotected = createFixture(t);
+  fs.writeFileSync(path.join(unprotected, 'README.md'), '# thinglinks\n');
+  assert.throws(
+    () => checkProductConfig(unprotected),
+    /同步保护路径必须包含本发行版本的授权说明文件：README\.md/,
+  );
+
+  const withProtectedReadme = (manifest) =>
+    manifest.replace(PROTECTED_LINE, `${PROTECTED_LINE},README.md`);
+  const foreignCases = [
+    [MANIFEST, 'thinglinks 开源许可协议'],
+    [MANIFEST, 'thinglinks オープンソースライセンス'],
+    [MANIFEST, 'LICENSE-COMMERCIAL'],
+    [MANIFEST, 'thinglinks开源许可协议'],
+    [MANIFEST, 'thinglinks\nOpen Source License'],
+    [MANIFEST, 'THINGLINKS OPEN SOURCE LICENSE'],
+    [OPEN_SOURCE_MANIFEST, 'thinglinks Commercial License'],
+    [OPEN_SOURCE_MANIFEST, 'thinglinks 상용 라이선스'],
+    [OPEN_SOURCE_MANIFEST, 'thinglinks\nCommercial License'],
+    [OPEN_SOURCE_MANIFEST, 'thinglinks 开源许可协议'],
+    [OPEN_SOURCE_MANIFEST, 'LICENSE-COMMERCIAL'],
+  ];
+  for (const [manifest, text] of foreignCases) {
+    const root = createFixture(t, withProtectedReadme(manifest));
+    fs.writeFileSync(path.join(root, 'README.md'), `# thinglinks\n\n${text}\n`);
+    assert.throws(() => checkProductConfig(root), /不属于本发行版本的授权信息/, text);
+  }
+
+  for (const [manifest, text] of [
+    [MANIFEST, 'thinglinks 商业版许可协议'],
+    [MANIFEST, 'thinglinks\nCommercial License'],
+    [OPEN_SOURCE_MANIFEST, 'Apache License 2.0'],
+  ]) {
+    const root = createFixture(t, withProtectedReadme(manifest));
+    fs.writeFileSync(path.join(root, 'README.md'), `# thinglinks\n\n${text}\n`);
+    assert.doesNotThrow(() => checkProductConfig(root), text);
+  }
+});
+
+test('商业版授权说明文件必须引用商业版许可，防止被开源版同名文件覆盖', (t) => {
+  for (const doc of ['README.md', 'licenses/README.md']) {
+    const root = createFixture(t, MANIFEST.replace(PROTECTED_LINE, `${PROTECTED_LINE},${doc}`));
+    fs.mkdirSync(path.dirname(path.join(root, doc)), { recursive: true });
+    fs.writeFileSync(path.join(root, doc), '# thinglinks\n\nLicensed under the Apache License 2.0.\n');
+    assert.throws(() => checkProductConfig(root), /未引用本发行版本的许可/, doc);
+  }
+
+  const openSource = createFixture(
+    t,
+    OPEN_SOURCE_MANIFEST.replace(PROTECTED_LINE, `${PROTECTED_LINE},README.md`),
+  );
+  fs.writeFileSync(path.join(openSource, 'README.md'), '# thinglinks\n\nApache License 2.0\n');
+  assert.doesNotThrow(() => checkProductConfig(openSource));
 });
 
 test('产品清单拒绝未知配置键和非注释语法', (t) => {

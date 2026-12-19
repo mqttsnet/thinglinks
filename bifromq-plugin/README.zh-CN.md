@@ -44,7 +44,7 @@ npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g
 
 涉及 BifroMQ 认证/ACL、事件采集(Kafka)、配置/限流 provider、`EventTypeEnum ↔ DeviceActionTypeEnum` 映射,或插件部署时自动触发。全部 skill(`thinglinks-cloud` · `thinglinks-util` · `thinglinks-web` · `bifromq-plugin`)见 **[mqttsnet/thinglinks-skills](https://github.com/mqttsnet/thinglinks-skills)**。
 
-## 开源协议
+## 授权协议
 
 许可及第三方声明见 [LICENSE](LICENSE) 和[组件许可索引](../licenses/README.md)。
 

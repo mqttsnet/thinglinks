@@ -8,7 +8,7 @@ import { viteMockServe } from 'vite-plugin-mock'
 import monacoEditorPlugin from 'vite-plugin-monaco-editor'
 import { createProxy } from './build/vite/proxy';
 import { wrapperEnv } from './build/utils';
-import { loadProductConfig, toPublicProductInfo, toViteProductEnv } from './build/productConfig';
+import { loadProductConfig, productLicenseAsset, toPublicProductInfo, toViteProductEnv } from './build/productConfig';
 
 import { dependencyNotices } from './build/dependencyNotices';
 
@@ -77,6 +77,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
     },
     plugins: [
       dependencyNotices(),
+      productLicenseAsset(root),
       vue(),
       monacoEditorPlugin({
         languageWorkers: ['editorWorkerService', 'typescript', 'json', 'html']

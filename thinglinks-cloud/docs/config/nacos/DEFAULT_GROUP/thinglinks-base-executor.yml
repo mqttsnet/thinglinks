@@ -44,4 +44,4 @@ knife4j:
     enableDynamicParameter: true
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Apache License 2.0 | Copyright  2026 [thinglinks](https://github.com/mqttsnet)
+    footerCustomContent: Copyright © 2019-present MqttsNet | [thinglinks](https://mqttsnet.com)

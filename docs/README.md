@@ -123,7 +123,7 @@ thinglinks/
     └── bump-version.sh                  # 版本升级脚本
 ```
 
-发布与交付可查阅[版本记录](../CHANGELOG.md)、[组件许可](../licenses/README.md)和[商业使用说明](../LICENSE-COMMERCIAL)。
+发布与交付可查阅[版本记录](../CHANGELOG.md)、[组件许可](../licenses/README.md)和[Apache License 2.0](../LICENSE)。
 
 ### 微服务模块标准结构
 
