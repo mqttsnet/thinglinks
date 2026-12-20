@@ -137,7 +137,7 @@
         <jsoup.version>1.15.3</jsoup.version>
         <JustAuth.version>1.16.5</JustAuth.version>
         <sun-jaxb.version>2.3.0.1</sun-jaxb.version>
-        <okio.version>3.12.0</okio.version>
+        <okio.version>3.16.4</okio.version>
         <okhttp3.version>4.12.0</okhttp3.version>
 
         <bouncycastle.version>1.81</bouncycastle.version>
@@ -865,6 +865,12 @@
             <dependency>
                 <groupId>com.squareup.okio</groupId>
                 <artifactId>okio</artifactId>
+                <version>${okio.version}</version>
+            </dependency>
+            <!-- 实际的 class 都在 okio-jvm 里；rocketmq-common 会带入 3.4.0，必须单独锁定，否则 okhttp 5.x 运行时报 NoSuchMethodError -->
+            <dependency>
+                <groupId>com.squareup.okio</groupId>
+                <artifactId>okio-jvm</artifactId>
                 <version>${okio.version}</version>
             </dependency>
             <!-- https://mvnrepository.com/artifact/com.squareup.okhttp3/okhttp -->
