@@ -12,7 +12,6 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import com.google.common.util.concurrent.RateLimiter;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.databridge.model.ConnectorConfig;
 import com.mqttsnet.basic.databridge.model.ConnectorPayload;
@@ -52,7 +51,7 @@ import org.springframework.stereotype.Component;
  * 桥接出站分发器(Chain of Responsibility)。
  *
  * <h3>流水线</h3>
- * 取数据源 → 解析策略 → 规则级 RateLimiter 限流 → Groovy 转换 → 构造 payload/config →
+ * 取数据源 → 解析策略 → 规则级限流 → Groovy 转换 → 构造 payload/config →
  * Sink 发送 + 指数退避重试 → 失败死信(可选) → 累积 trace → 异步落库。
  *
  * <h3>线程模型</h3>
@@ -79,11 +78,11 @@ public class SinkDispatcher {
     private final RuleCacheDataHelper ruleCacheDataHelper;
 
     /**
-     * 规则级 RateLimiter 缓存(本地 Caffeine,不上 Redis)。
-     * Guava {@link RateLimiter} 持令牌桶可变状态,per-JVM 语义,多节点天然独立。
-     * Key = {@code tenantId:ruleId};规则变更通过事件 invalidate,QPS 通过 setRate 自适应。
+     * 规则级限流器缓存(本地 Caffeine,不上 Redis)。
+     * {@link TokenBucket} 持可变状态,per-JVM 语义,多节点天然独立。
+     * Key = {@code tenantId:ruleId};规则变更通过事件 invalidate,QPS 变化时在取用处重建。
      */
-    private final Cache<String, RateLimiter> rateLimiterCache = Caffeine.newBuilder()
+    private final Cache<String, TokenBucket> rateLimiterCache = Caffeine.newBuilder()
         .maximumSize(10_000)
         .expireAfterAccess(Duration.ofMinutes(30))
         .build();
@@ -126,7 +125,7 @@ public class SinkDispatcher {
 
             // 限流命中是"主动丢弃",trace 用 STATUS_PARTIAL 表达"该轮跳过"
             if (policy.getRateLimitQps() > 0
-                && !tryAcquireRateLimit(envelope.getTenantId(), rule.getId(), policy)) {
+                && !tryAcquireRateLimit(envelope.getTenantId(), rule.getId(), policy.getRateLimitQps())) {
                 String reason = "规则级限流命中 ruleId=" + rule.getId()
                     + " configuredQps=" + policy.getRateLimitQps();
                 trace.addSkippedStep(BridgeStepType.RATE_LIMIT, "限流", reason);
@@ -429,15 +428,20 @@ public class SinkDispatcher {
 
     /**
      * 非阻塞 tryAcquire,0 等待。
+     * <p>QPS 可能来自数据源的默认值,改数据源不会发规则变更事件,所以取用时比对,不一致就重建。
      */
-    private boolean tryAcquireRateLimit(String tenantId, Long ruleId, BridgeRetryPolicy policy) {
+    private boolean tryAcquireRateLimit(String tenantId, Long ruleId, int qps) {
         String key = StrUtil.nullToDefault(tenantId, "_") + ":" + ruleId;
-        RateLimiter limiter = rateLimiterCache.get(key, k -> RateLimiter.create(policy.getRateLimitQps()));
-        return limiter == null || limiter.tryAcquire();  // 创建失败放行,避免限流器影响主链路
+        TokenBucket bucket = rateLimiterCache.get(key, k -> new TokenBucket(qps));
+        if (bucket.qps() != qps) {
+            bucket = rateLimiterCache.asMap().compute(key,
+                (k, old) -> old != null && old.qps() == qps ? old : new TokenBucket(qps));
+        }
+        return bucket.tryAcquire();
     }
 
     /**
-     * 失效指定规则的 RateLimiter(因 key=tenantId:ruleId,单 ruleId 可能命中多 tenant 条目)。
+     * 失效指定规则的限流器(因 key=tenantId:ruleId,单 ruleId 可能命中多 tenant 条目)。
      */
     public void invalidateRateLimiter(Long ruleId) {
         if (ruleId == null) {
@@ -448,7 +452,7 @@ public class SinkDispatcher {
     }
 
     /**
-     * 失效全部 RateLimiter(批量改限流策略时用)。
+     * 失效全部限流器(批量改限流策略时用)。
      */
     public void invalidateAllRateLimiters() {
         rateLimiterCache.invalidateAll();
