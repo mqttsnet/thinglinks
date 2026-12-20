@@ -101,7 +101,7 @@ public class BridgeMatchConfig implements Serializable {
         private static final long serialVersionUID = 1L;
 
         /**
-         * 指定设备标识(任一命中)。
+         * 指定设备标识(任一命中);{@code ["*"]} / {@code ["all"]} 通配,等同于不限设备。
          */
         private List<String> deviceIdentifications;
         /**

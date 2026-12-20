@@ -8,11 +8,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
  * 设备维度策略 ── deviceIdentifications / tagsAny / groupIds 三选一(任一命中即可)。
+ *
+ * <p>deviceIdentifications 含通配符({@code "all"} / {@code "*"})表示不限设备,
+ * 控制台的设备选择器选「全部」时存的就是 {@code ["all"]}。
  *
  * <p><b>fail-closed</b>:tagsAny / groupIds 当前未接通 link HTTP Interface,配了即拒绝,
  * 防止"配了但默默放行 = 误投"。运维侧应改用 {@code deviceIdentifications} 显式列表。
@@ -59,10 +61,7 @@ public class DeviceFilterStrategy implements BridgeMatchStrategy {
             String actual = Optional.ofNullable(env)
                     .map(BridgeMessageEnvelope::getDeviceIdentification)
                     .orElse(null);
-            if (actual == null || actual.isBlank()) {
-                return MatchResult.miss("envelope.deviceIdentification is blank");
-            }
-            return ids.stream().filter(Objects::nonNull).anyMatch(actual::equals)
+            return BridgeMatchConfig.matchesAny(ids, actual)
                     ? MatchResult.hit("device matched: " + actual)
                     : MatchResult.miss("'" + actual + "' not in deviceIdentifications");
         });

@@ -87,7 +87,7 @@ public final class RuleMatchConditions {
     // ============================== 维度装配 ==============================
 
     /**
-     * 列表型维度(产品 / 事件类型):含通配符 → WILDCARD;单元素 → EXACT;多元素 → ANY_IN_LIST。
+     * 列表型维度(产品 / 事件类型 / 设备标识):含通配符 → WILDCARD;单元素 → EXACT;多元素 → ANY_IN_LIST。
      */
     private static void appendListCondition(List<Map<String, Object>> out,
                                             Kind kind, String field,
@@ -123,12 +123,8 @@ public final class RuleMatchConditions {
         if (df == null) {
             return;
         }
-        if (CollUtil.isNotEmpty(df.getDeviceIdentifications())) {
-            out.add(condition(Kind.DEVICE_ID, Matcher.ANY_IN_LIST,
-                    "deviceFilter.deviceIdentifications",
-                    df.getDeviceIdentifications(), deviceId,
-                    "设备 '" + StrUtil.nullToDefault(deviceId, "-") + "' 命中白名单"));
-        }
+        appendListCondition(out, Kind.DEVICE_ID, "deviceFilter.deviceIdentifications",
+                df.getDeviceIdentifications(), deviceId);
         if (CollUtil.isNotEmpty(df.getTagsAny())) {
             out.add(condition(Kind.DEVICE_TAG, Matcher.ANY_IN_LIST,
                     "deviceFilter.tagsAny", df.getTagsAny(), null,
