@@ -1,5 +1,9 @@
 <template>
   <div style="padding: 30px">
+    <p style="margin-bottom: 20px">
+      监控页默认停用。给后端服务设置环境变量 DRUID_LOGIN_USERNAME 和
+      DRUID_LOGIN_PASSWORD 并重启后，用这个账号登录查看。
+    </p>
     <div v-for="(path, name) in services" :key="name" style="margin-bottom: 10px">
       {{ name }}:
       <a :href="buildUrl(path)" target="_blank"> 点击访问druid </a>

@@ -10,7 +10,7 @@ test('生产环境未配置 VITE_PROXY 时回退到当前站点', () => {
   );
   assert.equal(
     buildDruidUrl('system', undefined, 'https://console.example.com'),
-    'https://console.example.com/system/druid/index.html',
+    'https://console.example.com/system/druid/login.html',
   );
 });
 
@@ -29,6 +29,6 @@ test('优先使用 /api 代理目标并规范路径斜杠', () => {
 
   assert.equal(
     buildDruidUrl('/system/', proxy, 'https://console.example.com/'),
-    'http://127.0.0.1:18760/system/druid/index.html',
+    'http://127.0.0.1:18760/system/druid/login.html',
   );
 });
