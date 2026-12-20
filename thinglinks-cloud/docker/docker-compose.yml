@@ -48,6 +48,9 @@ x-env-config: &env-config
   ACTUATOR_USERNAME: ${ACTUATOR_USERNAME:?ACTUATOR_USERNAME must be set}
   # 健康检查密码
   ACTUATOR_PASSWORD: ${ACTUATOR_PASSWORD:?ACTUATOR_PASSWORD must be set}
+  # Druid 监控页的账号和密码，两项都设置后才启用监控页，留空则不启用
+  DRUID_LOGIN_USERNAME: ${DRUID_LOGIN_USERNAME:-}
+  DRUID_LOGIN_PASSWORD: ${DRUID_LOGIN_PASSWORD:-}
 
 # 共享卷和网络配置
 x-shared-config: &shared-config

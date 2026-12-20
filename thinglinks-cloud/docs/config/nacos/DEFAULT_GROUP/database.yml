@@ -191,7 +191,8 @@ spring:
         url-pattern: /druid/*   #根据配置中的url-pattern来访问内置监控页面，如果是上面的配置，内置监控页面的首页是/druid/index.html例如：http://127.0.0.1:9000/druid/index.html
         # 禁止通过页面清空统计数据
         reset-enable: false
-        # 监控页访问凭证与 IP 白名单:开发环境暂留空(空 = 无需登录、放行所有来源);生产环境必须设置强口令并收紧 allow 为内网段
+        # 监控页账号:两项都配置后才启用,留空则不启用(见 DruidStatViewGuard)。监控页经网关可以访问,要用强口令;
+        # allow 为允许访问的 IP,空 = 不限制。经网关访问时来源是网关地址,不能用它区分外部用户
         login-username: ${DRUID_LOGIN_USERNAME:}
         login-password: ${DRUID_LOGIN_PASSWORD:}
         allow: ''

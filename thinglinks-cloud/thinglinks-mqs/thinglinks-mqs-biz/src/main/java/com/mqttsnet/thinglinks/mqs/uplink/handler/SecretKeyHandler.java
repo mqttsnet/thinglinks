@@ -73,9 +73,12 @@ public class SecretKeyHandler extends AbstractMessageHandler implements TopicHan
         String version = stringStringMap.get(CommonIotConstants.VERSION);
         String deviceId = stringStringMap.get(CommonIotConstants.DEVICE_ID);
 
-        DeviceCacheVO deviceCacheVO = resolveDeviceCache(eventSource, deviceId);
-        if (deviceCacheVO == null) {
-            log.warn("Device {} not found in cache", deviceId);
+        // 密钥只返回给设备自己。发送方由已通过接入认证的 clientId 解析得到，topic 里的设备标识是报文自报的，
+        // 两者不一致（或发送方解析不出）时一律拒绝，不能像其他上行那样回退到按 topic 查设备
+        DeviceCacheVO deviceCacheVO = eventSource.getDeviceCacheVO();
+        if (deviceCacheVO == null || deviceId == null || !deviceId.equals(deviceCacheVO.getDeviceIdentification())) {
+            log.warn("SECRET_KEY rejected, sender is not the requested device, sender={} requested={}",
+                deviceCacheVO == null ? null : deviceCacheVO.getDeviceIdentification(), deviceId);
             return;
         }
 
