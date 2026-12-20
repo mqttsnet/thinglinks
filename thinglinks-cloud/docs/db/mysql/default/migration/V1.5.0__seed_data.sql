@@ -39,6 +39,30 @@ WHERE d.parent_id = 660000000000100200 AND BINARY d.parent_key = BINARY 'VIDEO_D
       = seed.display_hash
   AND child.id IS NULL;
 
+-- 桥接规则“数据形态”下拉的字典。缺少时下拉为空，规则只能转发原始报文。
+-- 已经手工建过同名字典的环境保留原有条目，只补缺少的选项。
+INSERT INTO def_dict
+    (id, parent_id, classify, data_type, key_, name, state, remark, sort_value, i18n_json, created_time, updated_time)
+SELECT 1900000000000010008, 0, '10', '1', 'BRIDGE_PAYLOAD_KIND', '桥接数据形态', b'1', '桥接规则转发的数据形态', 8,
+       '{"zh-CN":"桥接数据形态","en-US":"Bridge Payload Kind","ja":"ブリッジデータ形式"}', NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM def_dict WHERE parent_id = 0 AND key_ = 'BRIDGE_PAYLOAD_KIND');
+
+INSERT INTO def_dict
+    (id, parent_id, parent_key, classify, data_type, key_, name, state, remark, sort_value, i18n_json, created_time, updated_time)
+SELECT seed.id, parent.id, parent.key_, '10', '1', seed.dict_key, seed.name, b'1', seed.remark, seed.sort_value, seed.i18n_json, NOW(), NOW()
+FROM def_dict parent
+JOIN (
+    SELECT 1900000000000010801 AS id, 'RAW' AS dict_key, '原始报文' AS name, '设备发来的原始内容，Base64 编码' AS remark, 10 AS sort_value,
+           '{"zh-CN":"原始报文","en-US":"Raw Message","ja":"生データ"}' AS i18n_json
+    UNION ALL
+    SELECT 1900000000000010802, 'THING_MODEL', '物模型数据', '按物模型解析后的属性值', 20,
+           '{"zh-CN":"物模型数据","en-US":"Thing Model Data","ja":"モノモデルデータ"}'
+) AS seed
+WHERE parent.parent_id = 0 AND parent.key_ = 'BRIDGE_PAYLOAD_KIND'
+  AND NOT EXISTS (
+      SELECT 1 FROM def_dict existing WHERE existing.parent_id = parent.id AND existing.key_ = seed.dict_key
+  );
+
 COMMIT;
 
 -- 2. 敏感接口权限
