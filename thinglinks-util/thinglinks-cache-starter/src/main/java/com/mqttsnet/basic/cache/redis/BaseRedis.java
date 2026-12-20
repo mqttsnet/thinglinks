@@ -65,6 +65,19 @@ public abstract class BaseRedis {
     protected static final int BATCH_SIZE = 10000;
 
     protected static final Map<String, Object> KEY_LOCKS = new ConcurrentHashMap<>();
+
+    /**
+     * 自增并返回新值；只有键还没有过期时间时才设置（首次创建，或此前遗留的无过期键）。
+     * 放在一个脚本里执行，不会出现「自增成功、过期时间没设上」的永久键
+     */
+    private static final DefaultRedisScript<Long> INCR_SCRIPT = new DefaultRedisScript<>("""
+            local value = redis.call('INCR', KEYS[1])
+            if redis.call('PTTL', KEYS[1]) < 0 then
+                redis.call('PEXPIRE', KEYS[1], ARGV[1])
+            end
+            return value
+            """, Long.class);
+
     protected final ValueOperations<String, Object> valueOps;
     protected final HashOperations<String, Object, Object> hashOps;
     protected final ListOperations<String, Object> listOps;
@@ -793,15 +806,20 @@ public abstract class BaseRedis {
      * 本操作的值限制在 64 位(bit)有符号数字表示之内。
      * <p>
      * 提示： INCR 命令是一个针对字符串的操作。 因为 Redis 并没有专用的整数类型， 所以键 key 储存的值在执行 INCR 命令时会被解释为十进制 64 位有符号整数。
+     * <p>
+     * 过期时间从第一次自增开始计算，后续自增<b>不续期</b>，适合「窗口内计数」「冷却时间」这类场景；
+     * 需要续期时由调用方自己执行 expire。
      *
      * @param key 一定不能为 {@literal null}.
      * @return 返回键 key 在执行加一操作之后的值。
      * @see <a href="https://redis.io/commands/incr">Redis Documentation: INCR</a>
      */
     public Long incr(@NonNull CacheKey key) {
-        Long increment = stringRedisTemplate.opsForValue().increment(key.getKey());
-        setExpire(key);
-        return increment;
+        if (key.getExpire() == null) {
+            return stringRedisTemplate.opsForValue().increment(key.getKey());
+        }
+        return stringRedisTemplate.execute(INCR_SCRIPT, List.of(key.getKey()),
+                String.valueOf(key.getExpire().toMillis()));
     }
 
 
