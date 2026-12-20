@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -165,15 +166,20 @@ public class RuleTriggerIndexService {
     }
 
     private List<String> readBucketFromRedis(CacheKey bucketKey, Function<CacheKey, List<String>> dbLoader) {
+        AtomicBoolean loadedFromDb = new AtomicBoolean(false);
         // cacheNullValues=true:空结论写 NullVal 占位落桶,后续零穿透;读侧 getValue() 把占位归一为 null 过滤
         Map<String, CacheResult<String>> result = cachePlusOps.hGetAll(bucketKey, k -> {
+            loadedFromDb.set(true);
             List<String> ruleIds = dbLoader.apply(k);
             return CollUtil.isEmpty(ruleIds)
                     ? Collections.<String, String>singletonMap(RuleTriggerCacheKeys.EMPTY_BUCKET_FIELD, null)
                     : ruleIds.stream().collect(Collectors.toMap(Function.identity(), Function.identity(), (a, b) -> a));
         }, true);
-        // hGetAll(loader) 不会给回源桶设 TTL,这里显式补上,保证残留自愈与"纯 TTL 一致性"成立
-        cachePlusOps.expire(bucketKey);
+        // hGetAll(loader) 不会给回源桶设 TTL,这里显式补上。只在回源后设置,命中时不能续期:
+        // 设备一直上报就会一直读桶,续期会让空桶永不过期,新规则永远不生效
+        if (loadedFromDb.get() || hasNoTtl(bucketKey)) {
+            cachePlusOps.expire(bucketKey);
+        }
         if (CollUtil.isEmpty(result)) {
             return List.of();
         }
@@ -181,6 +187,12 @@ public class RuleTriggerIndexService {
                 .map(CacheResult::getValue)
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    /** 桶没有过期时间(回源后、设 TTL 前进程退出会留下这种桶),不补就永远不会再回源 */
+    private boolean hasNoTtl(CacheKey bucketKey) {
+        Long ttl = cachePlusOps.ttl(bucketKey);
+        return ttl != null && ttl < 0;
     }
 
 }

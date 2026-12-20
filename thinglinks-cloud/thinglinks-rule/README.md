@@ -159,7 +159,7 @@ Kafka thinglinks-bridge-ingress
 是两级 hash 桶 + 读穿 + 进程内 TTL 缓存:
 
 - **桶结构**:产品桶收「全部设备」范围的规则(条件左值 device = all),设备桶收绑定具体设备的规则;消费端取两桶并集。空结论写占位防穿透。
-- **一致性是纯 TTL 模型**:规则增删改后最迟一个桶 TTL 生效;条件改绑产品后的旧桶残留只造成无效评估(评估时详情已是新条件,不匹配即短路),随桶过期自愈。
+- **一致性是纯 TTL 模型**:规则增删改后最迟一个桶 TTL 生效;桶只在回源时设 TTL,**命中不续期** —— 设备持续上报会持续读桶,续期等于桶永不过期;条件改绑产品后的旧桶残留只造成无效评估(评估时详情已是新条件,不匹配即短路),随桶过期自愈。
 - **回源**:`rule_condition` 按 `(conditionType + 启用 + conditionScheme LIKE product)` 粗筛,内存里解析 `conditionScheme` 精确匹配 `(product, device)`,再按规则启用状态过滤。**LIKE 只发生在桶 miss 时**,不在消息热路径。
 - 进程内缓存 TTL:`thinglinks.rule.trigger.index-local-cache-seconds`(默认 30s,置 0 只走 Redis)。排查脏索引时改 Nacos 即时生效,不用重启。
 
