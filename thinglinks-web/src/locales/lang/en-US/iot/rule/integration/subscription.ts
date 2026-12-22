@@ -1,7 +1,7 @@
 export default {
   table: { title: 'Subscription Source List' },
   id: 'ID',
-  appId: 'AppId',
+  appId: 'Application',
   sourceName: 'Source Name',
   sourceCode: 'Business Code',
   dataSourceId: 'Data Source',
@@ -10,12 +10,12 @@ export default {
   targetProductIdentification: 'Target Product',
   targetTopicTemplate: 'Target Topic Template',
   enable: 'Enabled',
-  lastConsumeOffset: 'Last Consume Offset',
+  lastConsumeOffset: 'Last Offset',
   extendParams: 'Extra Params',
-  remark: 'Remark',
-  createdTime: 'Created Time',
+  remark: 'Remarks',
+  createdTime: 'Created At',
   createdBy: 'Created By',
-  updatedTime: 'Updated Time',
+  updatedTime: 'Updated At',
   updatedBy: 'Updated By',
   switchView: 'Switch View',
   group: {
@@ -28,13 +28,17 @@ export default {
     sourceName: 'Friendly name shown in lists & cards',
     sourceCode: 'Business code (used as HTTP ingress endpoint URL); auto-generated if blank',
     appId: 'Owning application scope, for multi-tenant subscription source isolation',
-    dataSourceId: 'Inbound (direction=20 or 30) data source; messages are pulled / received from here',
-    targetHandler: 'MQTT_FORWARD = pseudo-device publish; RAW_INSERT = write DeviceAction directly; RULE_TRIGGER = trigger scene linkage',
-    targetProductIdentification: 'Required when target_handler=MQTT_FORWARD; messages will appear as publishes from this product',
+    dataSourceId:
+      'Inbound (direction=20 or 30) data source; messages are pulled / received from here',
+    targetHandler:
+      'MQTT_FORWARD = publish as a simulated device; RAW_INSERT = write DeviceAction directly; RULE_TRIGGER = trigger Scene Linkage',
+    targetProductIdentification:
+      'Required when target_handler=MQTT_FORWARD; messages will appear as publishes from this product',
     targetTopicTemplate: 'Target topic template; supports [productId] / [deviceId] placeholders',
-    mappingJson: 'Field mapping JSON array; defines how source fields map to platform standard fields',
+    mappingJson:
+      'Field mapping JSON array; defines how source fields map to platform standard fields',
     extendParams: 'Extended JSON params; leave blank if unused',
-    remark: 'Optional, for business reference',
+    remark: 'Optional, for your own reference',
   },
   placeholder: {
     sourceName: 'e.g. Business A device data ingress',
@@ -44,10 +48,10 @@ export default {
     mappingJson:
       'Mapping JSON, example:\n[\n   "sourceField": "device_id", "targetField": "deviceIdentification" ,\n   "sourceField": "ts", "targetField": "timestamp" \n]',
     extendParams: 'Protocol tuning JSON; leave blank if unused',
-    remark: 'Optional, for business reference',
+    remark: 'Optional, for your own reference',
   },
   card: {
-    nameFallback: 'Unnamed Subscription',
+    nameFallback: 'Unnamed Source',
   },
   detail: {
     title: 'Subscription Source Details',
@@ -70,21 +74,19 @@ export default {
     viewDataSource: 'Open Data Source',
   },
   action: {
-    add: 'New Subscription',
-    edit: 'Edit Subscription',
-    delete: 'Delete Subscription',
+    add: 'New Subscription Source',
+    edit: 'Edit Subscription Source',
+    delete: 'Delete Subscription Source',
     toggle: 'Toggle',
-    detail: 'Detail',
+    detail: 'Details',
   },
   status: {
     enabled: 'Enabled',
     disabled: 'Disabled',
   },
   tips: {
-    sourceMustInbound:
-      'Linked data source direction must be Inbound (20) or Bidirectional (30).',
-    enableSourceRequired:
-      'Linked data source is not enabled. Enable the data source first.',
-    deleteEnabled: 'Cannot delete an enabled subscription. Disable it first.',
+    sourceMustInbound: 'Linked data source direction must be Inbound (20) or Bidirectional (30).',
+    enableSourceRequired: 'Linked data source is not enabled. Enable the data source first.',
+    deleteEnabled: 'Cannot delete an enabled subscription source. Disable it first.',
   },
 };

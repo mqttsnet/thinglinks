@@ -23,4 +23,10 @@ export default {
   download: '下载开发者秘钥',
   settingSuccess: '设置成功',
   notifyUrl: '通知地址',
+  validRange: '{start}至{end}',
+  validUntil: '截止至{end}',
+  validFrom: '{start}至永久',
+  required: '必填项',
+  approve: '通过',
+  reject: '退回',
 };

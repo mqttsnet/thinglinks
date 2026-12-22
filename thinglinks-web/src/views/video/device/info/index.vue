@@ -1,10 +1,6 @@
 <template>
   <PageWrapper dense contentFullHeight>
-    <BasicTable
-      @register="registerTable"
-      :switchFlag="switchFlag"
-      @switch-change="getSwitchChange"
-    >
+    <BasicTable @register="registerTable" :switchFlag="switchFlag" @switch-change="getSwitchChange">
       <template #cardView="{ searchData, title }">
         <BusinessCardList
           ref="cardListRef"
@@ -12,7 +8,7 @@
           :title="title"
           :searchData="searchData"
           nameField="deviceName"
-          :nameFallback="t('common.undefinedText')"
+          :nameFallback="t('component.cardList.unnamed')"
           :fields="cardFields"
           statusField="onlineStatus"
           :statusOnlineLabel="t('video.device.info.online')"

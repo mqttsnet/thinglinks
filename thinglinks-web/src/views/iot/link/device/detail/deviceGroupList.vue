@@ -433,6 +433,7 @@
 
   function goGroupView(record: GroupRelRecord): void {
     router.push({
+      // i18n-ignore: 路由名称(菜单定义),不是界面文字
       name: '设备分组',
       query: { id: record.groupId },
     });
@@ -727,7 +728,7 @@
       color: #2a3547;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-weight: 600;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 

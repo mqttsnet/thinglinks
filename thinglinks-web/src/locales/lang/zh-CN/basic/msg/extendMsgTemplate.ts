@@ -21,4 +21,7 @@ export default {
   createdTime: '创建时间',
   updatedBy: '最后修改人',
   updatedTime: '最后修改时间',
+  codeExists: '模板标识已经存在',
+  groovyPlaceholder: 'groovy 脚本',
+  freemarkerPlaceholder: 'Freemarker 脚本',
 };

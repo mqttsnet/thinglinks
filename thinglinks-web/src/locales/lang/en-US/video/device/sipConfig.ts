@@ -1,12 +1,16 @@
 export default {
   pageTitle: 'SIP Access Configuration',
-  pageDesc: 'The following information is used to configure GB28181 devices (cameras, NVRs, etc.) to connect to this platform. Please enter the corresponding parameters in the device configuration page.',
+  pageDesc:
+    'The following information is used to configure GB28181 devices (cameras, NVRs, etc.) to connect to this platform. Enter the same values on the configuration page of the device.',
   accessParams: 'Device Access Parameters',
-  accessParamsDesc: 'Enter the following parameters in the GB28181/SIP configuration page of your device',
+  accessParamsDesc:
+    'Enter the following parameters in the GB28181/SIP configuration page of your device',
   sipId: 'SIP Server ID',
-  sipIdHelp: 'The "SIP Server ID" or "SIP User Auth ID" on the device side, 20-digit national standard code',
+  sipIdHelp:
+    'The "SIP Server ID" or "SIP User Auth ID" on the device side, 20-digit national standard code',
   sipDomain: 'SIP Domain',
-  sipDomainHelp: 'The "SIP Domain" on the device side, usually the first 10 digits of the national standard code',
+  sipDomainHelp:
+    'The "SIP Domain" on the device side, usually the first 10 digits of the national standard code',
   sipHost: 'SIP Server Address',
   sipHostHelp: 'The "SIP Server Address" or "SIP Server IP" on the device side',
   sipPort: 'SIP Server Port',
@@ -31,9 +35,11 @@ export default {
   step7: 'Enter the "Registration Validity Period" shown above',
   step8: 'Set the device\'s "Device ID" (20-digit national standard code, must be globally unique)',
   step9: 'Select "Transport Protocol" as UDP (recommended) or TCP',
-  step10: 'Save the configuration and restart the device. The device will automatically register to the platform',
+  step10:
+    'Save the configuration and restart the device. The device will automatically register to the platform',
   nodeStatus: 'SIP Server Node Status',
-  nodeStatusDesc: 'The following are the currently active SIP signaling service nodes on the platform',
+  nodeStatusDesc:
+    'The following are the currently active SIP signaling service nodes on the platform',
   instanceId: 'Instance ID',
   monitorIps: 'Listen IPs',
   port: 'Port',

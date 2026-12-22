@@ -6,7 +6,7 @@ export default {
   // Step titles
   stepStrategy: 'Choose release strategy',
   stepConfig: 'Strategy configuration',
-  stepRemark: 'Publish remark',
+  stepRemark: 'Publish Remarks',
 
   // Strategies
   strategyLabel: {
@@ -23,7 +23,7 @@ export default {
   // FULL / SHADOW tip cards
   fullTipTitle: 'Full rollout',
   fullTipDesc:
-    'The new version will take effect immediately on every online device of this product. Please confirm the blast radius.',
+    'The new version takes effect immediately on every online device of this product. Check the impact first.',
   shadowTipTitle: 'Shadow version: works with OTA upgrade',
   shadowTipDesc:
     'A shadow publish only pre-builds the new version’s thing-model table; it does not change ' +
@@ -67,7 +67,7 @@ export default {
   groupSelectPlaceholder: 'Select a device group',
   groupDevicePreview: 'Will roll out to {count} device(s) in this group',
   groupMultiPreview: 'Selected {groups} group(s), {count} unique device(s)',
-  groupEmpty: 'This group has no devices, please pick another one',
+  groupEmpty: 'This group has no devices. Pick another one.',
   groupLoadFailed: 'Failed to load devices for the selected group',
 
   // Manual panel
@@ -93,7 +93,7 @@ export default {
   manualDedupedSuffix: ', {dup} duplicate(s) removed',
 
   // Remark
-  publishRemark: 'Publish remark',
+  publishRemark: 'Publish Remarks',
   publishRemarkPlaceholder: 'Optional, describe what is changed',
 
   // Max fallback retries
@@ -101,7 +101,7 @@ export default {
   maxRetryHint: 'Auto-retry limit if async execution fails (default 3, max 10)',
 
   // Validation / feedback
-  noStrategy: 'Please choose a release strategy first',
+  noStrategy: 'Choose a release strategy first',
   noCanaryDevice: 'Canary release needs at least 1 device',
   noCanaryPercent: 'Canary percent must be between 1% and 99%',
   success: 'Published',

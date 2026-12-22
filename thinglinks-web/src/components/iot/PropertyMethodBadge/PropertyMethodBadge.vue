@@ -19,12 +19,7 @@
 <script lang="ts" setup>
   import { computed } from 'vue';
   import { Tooltip } from 'ant-design-vue';
-  import {
-    EyeOutlined,
-    EditOutlined,
-    SwapOutlined,
-    QuestionOutlined,
-  } from '@ant-design/icons-vue';
+  import { EyeOutlined, EditOutlined, SwapOutlined, QuestionOutlined } from '@ant-design/icons-vue';
   import { useI18n } from '/@/hooks/web/useI18n';
 
   defineOptions({ name: 'PropertyMethodBadge' });
@@ -62,7 +57,11 @@
    *  如果某些产品语义把 wr 当作 read-write,可以在后端归一化或这里再调整。
    */
   const info = computed(() => {
-    const raw = (props.method || '').toString().trim().toLowerCase().replace(/[\s/_-]/g, '');
+    const raw = (props.method || '')
+      .toString()
+      .trim()
+      .toLowerCase()
+      .replace(/[\s/_-]/g, '');
     if (!raw) return null;
     const READ_SET = new Set(['r', 're', 'read', 'ro']);
     const WRITE_SET = new Set(['w', 'wr', 'write', 'wo']);
@@ -83,31 +82,31 @@
       return {
         cls: 'm-r',
         icon: EyeOutlined,
-        text: t('component.iotProp.methodRead') || '只读',
-        tooltip: t('component.iotProp.methodReadTip') || '只读 ── 设备上报 / 平台查询',
+        text: t('component.iotProp.methodRead'),
+        tooltip: t('component.iotProp.methodReadTip'),
       };
     }
     if (WRITE_SET.has(normalized)) {
       return {
         cls: 'm-w',
         icon: EditOutlined,
-        text: t('component.iotProp.methodWrite') || '只写',
-        tooltip: t('component.iotProp.methodWriteTip') || '只写 ── 平台下发 / 设备执行',
+        text: t('component.iotProp.methodWrite'),
+        tooltip: t('component.iotProp.methodWriteTip'),
       };
     }
     if (RW_SET.has(normalized)) {
       return {
         cls: 'm-rw',
         icon: SwapOutlined,
-        text: t('component.iotProp.methodReadWrite') || '读写',
-        tooltip: t('component.iotProp.methodReadWriteTip') || '读写 ── 双向交互',
+        text: t('component.iotProp.methodReadWrite'),
+        tooltip: t('component.iotProp.methodReadWriteTip'),
       };
     }
     return {
       cls: 'm-unknown',
       icon: QuestionOutlined,
       text: raw,
-      tooltip: t('component.iotProp.methodUnknownTip') || '未识别的 method 值',
+      tooltip: t('component.iotProp.methodUnknownTip'),
     };
   });
 </script>

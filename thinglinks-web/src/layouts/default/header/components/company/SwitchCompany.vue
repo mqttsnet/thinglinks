@@ -4,7 +4,7 @@
     :maskClosable="false"
     :min-height="300"
     :okText="t('component.app.toNavigate')"
-    title="切换机构"
+    :title="t('layout.header.switchOrg')"
     v-bind="$attrs"
     width="40%"
     @ok="handleSubmit"
@@ -16,7 +16,7 @@
       :model="formData"
       class="p-4 enter-x"
     >
-      <FormItem label="单位" name="currentCompanyId">
+      <FormItem :label="t('layout.header.unit')" name="currentCompanyId">
         <Select v-model:value="formData.currentCompanyId" @change="changeCompany">
           <SelectOption
             v-for="company in formState.companyList"
@@ -28,7 +28,7 @@
           </SelectOption>
         </Select>
       </FormItem>
-      <FormItem label="部门" name="currentDeptId">
+      <FormItem :label="t('layout.header.department')" name="currentDeptId">
         <Select v-model:value="formData.currentDeptId">
           <SelectOption
             v-for="dept in formState.deptList"
@@ -41,17 +41,12 @@
         </Select>
       </FormItem>
     </Form>
-    <Alert message="注意事项">
+    <Alert :message="t('layout.header.switchOrgTips.title')">
       <template #description>
-        <p>
-          1.【用户】：即账号，任何人在本平台都有一个唯一的用户数据，可理解为账号，通过手机号、身份证、登录账号等唯一信息来确定唯一性
-        </p>
-        <p> 2.【员工】：存放用户的具体业务字段。 </p>
-        <p>
-          3.
-          【单位】："员工"在某个"企业"下可以属于多个单位或部门；若给员工分配组织机构信息时，只为其分配了"部门"，这里会显示出该"部门"的上级单位。
-        </p>
-        <p> 4. 【部门】：部门必须挂在单位下，请勿将部门挂在根节点。 </p>
+        <p>{{ t('layout.header.switchOrgTips.user') }}</p>
+        <p>{{ t('layout.header.switchOrgTips.employee') }}</p>
+        <p>{{ t('layout.header.switchOrgTips.unit') }}</p>
+        <p>{{ t('layout.header.switchOrgTips.department') }}</p>
       </template>
     </Alert>
   </BasicModal>
@@ -113,7 +108,7 @@
       function switchCompanyConfirm() {
         createConfirm({
           iconType: 'warning',
-          content: `是否确认切换机构？`,
+          content: t('layout.header.switchOrgConfirm'),
           onOk: async () => {
             try {
               await switchCompany();
@@ -128,7 +123,7 @@
           formData.currentDeptId,
         );
         if (userInfo) {
-          createMessage.success('切换成功');
+          createMessage.success(t('layout.header.switchTenantTipsContent'));
         }
       }
 
@@ -145,6 +140,7 @@
       }
 
       return {
+        t,
         registerModal,
         formData,
         formState,

@@ -318,10 +318,11 @@
               // 网关被删除时接口会 404 / 返回空，这里容错降级为占位符，不阻塞编辑流程。
               try {
                 const gatewayObj = await getDeviceDetail(record.gatewayId);
-                record.gatewayName = gatewayObj?.deviceName || '选择网关设备';
+                record.gatewayName =
+                  gatewayObj?.deviceName || t('iot.link.device.device.selectGatewayDevice');
               } catch (e) {
                 console.warn('[device-edit] 父网关查询失败（可能已删除）', record.gatewayId, e);
-                record.gatewayName = '选择网关设备';
+                record.gatewayName = t('iot.link.device.device.selectGatewayDevice');
               }
             }
             await setFieldsValue(record);
@@ -401,7 +402,7 @@
       function handleRandomString(field) {
         createConfirm({
           iconType: 'warning',
-          content: '是否随机生成一个 16 位字符？',
+          content: t('iot.link.device.device.randomStringConfirm'),
           onOk: async () => {
             // 生成随机字符串
             const randomString = generateRandomString();

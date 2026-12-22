@@ -1,4 +1,11 @@
 export default {
+  password: {
+    current: '当前密码',
+    new: '新密码',
+    confirm: '确认密码',
+    confirmRequired: '确认密码不能为空',
+    mismatch: '两次输入的密码不一致!',
+  },
   tabTitle: {
     basic: '基本设置',
     security: '安全设置',
@@ -56,6 +63,7 @@ export default {
     empty: '还没有凭证，新建一个即可接入外部 AI 工具',
   },
   bind: {
+    title: '账号绑定',
     bind: '绑定',
     bindTaobao: '绑定淘宝',
     noTaobao: '当前未绑定淘宝账号',
@@ -65,6 +73,7 @@ export default {
     noDingTalk: '当前未绑定钉钉账号',
   },
   msg: {
+    title: '新消息通知',
     accountPassword: '账户密码',
     userMessage: '其他用户的消息将以站内信的形式通知',
     systemMessage: '系统消息',
@@ -73,6 +82,7 @@ export default {
     todoNotify: '待办任务将以站内信的形式通知',
   },
   basic: {
+    messageTemplate: '消息模板',
     avatar: '头像',
     changeAvatar: '更换头像',
     updateInfo: '更新基本信息',

@@ -34,7 +34,7 @@
       const [registerForm, { setFieldsValue, resetFields, updateSchema, validate, resetSchema }] =
         useForm({
           name: 'PluginInfoEdit',
-          labelWidth: 120,
+          labelWidth: 140,
           schemas: editFormSchema(type),
           showActionButtonGroup: false,
           disabled: (_) => {

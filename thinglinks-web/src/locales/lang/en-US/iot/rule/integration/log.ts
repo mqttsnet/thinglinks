@@ -21,7 +21,7 @@ export default {
   resultSummary: 'Result Summary',
   errorMsg: 'Error Message',
   step: {
-    stepNo: 'Step No',
+    stepNo: 'Step No.',
     stepType: 'Step Type',
     stepName: 'Step Name',
     status: 'Status',
@@ -63,7 +63,7 @@ export default {
   detail: {
     title: 'Execution Detail',
     executionPath: 'Execution Path',
-    linkageReplay: 'Design Linkage Replay',
+    linkageReplay: 'Flow Replay',
     nodeSteps: 'Node Steps',
     nodeStepsHelp: 'Click a step card to highlight the corresponding node above.',
     success: 'Success',
@@ -77,7 +77,7 @@ export default {
     dragHint: 'Hold and drag the canvas to pan; mouse wheel or two-finger scroll also supported.',
     descIngest: 'Device data received, {count} fields',
     descRuleMatch: 'Matched conditions ({hit}/{total})',
-    descSinkSend: 'Sent {total} commands, {success} success, {failed} failed',
+    descSinkSend: 'Sent {total} commands: {success} succeeded, {failed} failed',
     metric: {
       commands: 'Commands',
       success: 'Success',
@@ -88,7 +88,7 @@ export default {
     },
   },
   action: {
-    detail: 'Detail',
+    detail: 'Details',
     replay: 'Replay Dead Letter',
     export: 'Export Logs',
     statistics: 'View Statistics',
@@ -110,11 +110,13 @@ export default {
   },
   tips: {
     replayOnlyDeadLetter: 'Only traces in dead-letter status (03) can be replayed.',
-    confirmReplay: 'Confirm replay? SinkDispatcher will re-fire from the original envelope.',
+    confirmReplay:
+      'Replay this dead letter? SinkDispatcher will run again from the original envelope.',
     replaySuccess: 'Replay submitted, new trace ID: ',
     replayFailed: 'Replay failed',
     exportEmpty: 'No data to export.',
     exportSuccess: 'CSV download started.',
     statisticsComingSoon: '24h chart will be available in a later release.',
   },
+  startTimeTo: 'To',
 };

@@ -34,8 +34,11 @@
           <div class="card_wrap">
             <div class="left_info">
               <div class="item">
-                <a-tooltip placement="top" :title="record.deviceName || '未命名'">
-                  <div class="name">{{ record.deviceName || '未命名' }}</div>
+                <a-tooltip
+                  placement="top"
+                  :title="record.deviceName || t('component.cardList.unnamed')"
+                >
+                  <div class="name">{{ record.deviceName || t('component.cardList.unnamed') }}</div>
                 </a-tooltip>
               </div>
               <a-row :gutter="[4, 0]">
@@ -213,6 +216,7 @@
 
   const handleView = (record: VideoStreamProxyPageQuery, e: MouseEvent) => {
     e?.stopPropagation();
+    // i18n-ignore: 路由名称
     goById('设备通道', record.id);
   };
 

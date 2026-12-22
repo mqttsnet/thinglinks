@@ -1,0 +1,332 @@
+[
+  {
+    "children": [],
+    "code": "0",
+    "id": 1,
+    "msg": "Success"
+  },
+  {
+    "children": [
+      {
+        "id": 3,
+        "solution": "Get a new token",
+        "sub_code": "aop.invalid-auth-token",
+        "sub_msg": "Invalid access token"
+      },
+      {
+        "id": 4,
+        "solution": "Get a new token",
+        "sub_code": "aop.auth-token-time-out",
+        "sub_msg": "The access token has expired"
+      },
+      {
+        "id": 5,
+        "solution": "Get a new token",
+        "sub_code": "aop.invalid-app-auth-token",
+        "sub_msg": "Invalid application authorization token"
+      },
+      {
+        "id": 6,
+        "solution": "Contact the platform to get authorization",
+        "sub_code": "aop.invalid-app-auth-token-no-api",
+        "sub_msg": "The integrator has not authorized this API"
+      },
+      {
+        "id": 7,
+        "solution": "Get a new token",
+        "sub_code": "aop.app-auth-token-time-out",
+        "sub_msg": "The application authorization token has expired"
+      },
+      {
+        "id": 8,
+        "solution": "Contact the platform",
+        "sub_code": "aop.no-product-reg-by-partner",
+        "sub_msg": "The integrator has not signed up for any product"
+      }
+    ],
+    "code": "20001",
+    "id": 2,
+    "msg": "Authentication error"
+  },
+  {
+    "children": [
+      {
+        "id": 10,
+        "solution": "Check that the parameter is correct",
+        "sub_code": "isv.invalid-parameter",
+        "sub_msg": "The parameter is invalid"
+      },
+      {
+        "id": 11,
+        "solution": "Check the parameters you pass",
+        "sub_code": "isv.error-parameter",
+        "sub_msg": "The parameter is incorrect"
+      },
+      {
+        "id": 12,
+        "solution": "Check the uploaded file",
+        "sub_code": "isv.upload-fail",
+        "sub_msg": "File upload failed"
+      },
+      {
+        "id": 13,
+        "solution": "Check the file extension",
+        "sub_code": "isv.invalid-file-extension",
+        "sub_msg": "Invalid file extension"
+      },
+      {
+        "id": 14,
+        "solution": "Check the file size",
+        "sub_code": "isv.invalid-file-size",
+        "sub_msg": "The size of file {0} is invalid. A single file cannot exceed {1}"
+      },
+      {
+        "id": 15,
+        "solution": "Check that the API name is correct",
+        "sub_code": "isv.invalid-method",
+        "sub_msg": "The method name does not exist"
+      },
+      {
+        "id": 16,
+        "solution": "Check that the format parameter is correct",
+        "sub_code": "isv.invalid-format",
+        "sub_msg": "Invalid data format"
+      },
+      {
+        "id": 17,
+        "solution": "Check that sign_type is correct",
+        "sub_code": "isv.invalid-signature-type",
+        "sub_msg": "Invalid signature type"
+      },
+      {
+        "id": 18,
+        "solution": "Check that the signature is correct",
+        "sub_code": "isv.invalid-signature",
+        "sub_msg": "Invalid signature"
+      },
+      {
+        "id": 19,
+        "solution": "Check that the signature is correct",
+        "sub_code": "isv.invalid-encrypt-type",
+        "sub_msg": "Invalid encryption type"
+      },
+      {
+        "id": 20,
+        "solution": "Check that the signature is correct",
+        "sub_code": "isv.invalid-encrypt",
+        "sub_msg": "Decryption error"
+      },
+      {
+        "id": 21,
+        "solution": "Check that appId is correct",
+        "sub_code": "isv.invalid-app-id",
+        "sub_msg": "Invalid appId parameter"
+      },
+      {
+        "id": 22,
+        "solution": "Check that the timestamp format is correct",
+        "sub_code": "isv.invalid-timestamp",
+        "sub_msg": "Invalid timestamp parameter"
+      },
+      {
+        "id": 23,
+        "solution": "Check that the charset parameter is correct",
+        "sub_code": "isv.invalid-charset",
+        "sub_msg": "Invalid character set"
+      },
+      {
+        "id": 24,
+        "solution": "Check the signature",
+        "sub_code": "isv.invalid-digest",
+        "sub_msg": "Invalid digest"
+      },
+      {
+        "id": 25,
+        "solution": "",
+        "sub_code": "isv.decryption-error-not-valid-encrypt-type",
+        "sub_msg": "Decryption failed: unsupported encryption algorithm"
+      },
+      {
+        "id": 26,
+        "solution": "",
+        "sub_code": "isv.decryption-error-not-valid-encrypt-key",
+        "sub_msg": "Decryption failed: the encryption key is missing or has an invalid format"
+      },
+      {
+        "id": 27,
+        "solution": "",
+        "sub_code": "isv.decryption-error-unknown",
+        "sub_msg": "Decryption failed: unknown error"
+      },
+      {
+        "id": 28,
+        "solution": "",
+        "sub_code": "isv.missing-signature-config",
+        "sub_msg": "Signature verification failed: no public key or certificate is configured for the signature algorithm"
+      },
+      {
+        "id": 29,
+        "solution": "",
+        "sub_code": "isv.not-support-app-auth",
+        "sub_msg": "This API does not support calls through a third-party agent"
+      },
+      {
+        "id": 30,
+        "solution": "",
+        "sub_code": "isv.suspected-attack",
+        "sub_msg": "The request looks like an attack"
+      },
+      {
+        "id": 31,
+        "solution": "",
+        "sub_code": "isv.invalid-content-type",
+        "sub_msg": "Invalid content-type"
+      }
+    ],
+    "code": "40002",
+    "id": 9,
+    "msg": "Invalid parameter"
+  },
+  {
+    "children": [
+      {
+        "id": 33,
+        "solution": "Check the API name",
+        "sub_code": "isv.missing-method",
+        "sub_msg": "The method name parameter is missing"
+      },
+      {
+        "id": 34,
+        "solution": "Check the sign parameter",
+        "sub_code": "isv.missing-signature",
+        "sub_msg": "The signature parameter is missing"
+      },
+      {
+        "id": 35,
+        "solution": "Check the signature type parameter",
+        "sub_code": "isv.missing-signature-type",
+        "sub_msg": "The signature type parameter is missing"
+      },
+      {
+        "id": 36,
+        "solution": "",
+        "sub_code": "isv.missing-signature-key",
+        "sub_msg": "The signature settings are missing"
+      },
+      {
+        "id": 37,
+        "solution": "appId is required",
+        "sub_code": "isv.missing-app-id",
+        "sub_msg": "The appId parameter is missing"
+      },
+      {
+        "id": 38,
+        "solution": "The timestamp is required",
+        "sub_code": "isv.missing-timestamp",
+        "sub_msg": "The timestamp parameter is missing"
+      },
+      {
+        "id": 39,
+        "solution": "The version is required",
+        "sub_code": "isv.missing-version",
+        "sub_msg": "The version parameter is missing"
+      },
+      {
+        "id": 40,
+        "solution": "",
+        "sub_code": "isv.decryption-error-missing-encrypt-type",
+        "sub_msg": "Decryption failed: no encryption algorithm is specified"
+      }
+    ],
+    "code": "40001",
+    "id": 32,
+    "msg": "Missing parameter"
+  },
+  {
+    "children": [
+      {
+        "id": 42,
+        "solution": "Gateway error",
+        "sub_code": "isp.unknown-error",
+        "sub_msg": "The service is temporarily unavailable"
+      },
+      {
+        "id": 43,
+        "solution": "Service provider error",
+        "sub_code": "isp.service-unknown-error",
+        "sub_msg": "The service is unavailable"
+      },
+      {
+        "id": 44,
+        "solution": "The service is unavailable",
+        "sub_code": "isp.service-not-available",
+        "sub_msg": "The service is temporarily unavailable"
+      },
+      {
+        "id": 45,
+        "solution": "Contact the platform to check the logs",
+        "sub_code": "isp.gateway-response-timeout",
+        "sub_msg": "The gateway response timed out"
+      },
+      {
+        "id": 46,
+        "solution": "Contact the platform to check the logs",
+        "sub_code": "isv.service-busy",
+        "sub_msg": "The server is busy"
+      }
+    ],
+    "code": "99999",
+    "id": 41,
+    "msg": "Unknown error"
+  },
+  {
+    "children": [
+      {
+        "id": 48,
+        "solution": "No permission for this API. Contact the platform to get authorization",
+        "sub_code": "isv.insufficient-isv-permissions",
+        "sub_msg": "Check that the configured account has permission for this API"
+      },
+      {
+        "id": 49,
+        "solution": "Contact the platform to get authorization",
+        "sub_code": "isv.insufficient-user-permissions",
+        "sub_msg": "The represented integrator has no permission for this API"
+      },
+      {
+        "id": 50,
+        "solution": "Contact the platform to get authorization",
+        "sub_code": "isv.route-no-permissions",
+        "sub_msg": "No permission for this API"
+      },
+      {
+        "id": 51,
+        "solution": "Access restricted",
+        "sub_code": "isv.access-forbidden",
+        "sub_msg": "Access denied"
+      },
+      {
+        "id": 52,
+        "solution": "IP address restricted",
+        "sub_code": "isv.ip-forbidden",
+        "sub_msg": "This IP address is not allowed"
+      }
+    ],
+    "code": "40006",
+    "id": 47,
+    "msg": "Permission error"
+  },
+  {
+    "children": [
+      {
+        "id": 54,
+        "solution": "",
+        "sub_code": "isp.biz-error",
+        "sub_msg": "Business error"
+      }
+    ],
+    "code": "50003",
+    "id": 53,
+    "msg": "Business error"
+  }
+]

@@ -1,5 +1,5 @@
 <template>
-  <CollapseContainer title="新消息通知" :canExpan="false">
+  <CollapseContainer :title="t('thinglinks.profile.msg.title')" :canExpan="false">
     <List>
       <template v-for="item in list" :key="item.key">
         <ListItem>
@@ -8,8 +8,8 @@
               {{ item.title }}
               <Switch
                 class="extra"
-                checked-children="开"
-                un-checked-children="关"
+                :checked-children="t('layout.setting.on')"
+                :un-checked-children="t('layout.setting.off')"
                 default-checked
               />
             </template>
@@ -25,6 +25,7 @@
 <script lang="ts">
   import { List, Switch } from 'ant-design-vue';
   import { defineComponent } from 'vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { CollapseContainer } from '/@/components/Container/index';
 
   import { msgNotifyList } from './data';
@@ -38,7 +39,9 @@
       Switch,
     },
     setup() {
+      const { t } = useI18n();
       return {
+        t,
         list: msgNotifyList,
       };
     },

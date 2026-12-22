@@ -76,6 +76,7 @@
   import { asyncFindUrlById } from '/@/api/thinglinks/file/upload';
   import { useModal } from '/@/components/Modal';
   import TriggerAlarmContent from '/@/views/iot/rule/engine/linkage/components/modal/TriggerAlarmContent.vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   const tinymceProps = {
     options: {
@@ -132,6 +133,7 @@
     props: tinymceProps,
     emits: ['change', 'update:modelValue', 'inited', 'init-error'],
     setup(props, { emit, attrs }) {
+      const { t } = useI18n();
       const editorRef = ref<Nullable<Editor>>(null);
       const fullscreen = ref(false);
       const tinymceId = ref<string>(buildShortUUID('tiny-vue'));
@@ -156,8 +158,8 @@
       });
 
       const langName = computed(() => {
-        const lang = useLocale().getLocale.value;
-        return ['zh_CN', 'en'].includes(lang) ? lang : 'zh_CN';
+        // 编辑器只提供中文语言包，其他语言使用自带的英文
+        return useLocale().getLocale.value === 'zh-CN' ? 'zh_CN' : 'en';
       });
 
       const initOptions = computed((): RawEditorSettings => {
@@ -169,7 +171,8 @@
           toolbar,
           menubar: 'file edit insert view format table',
           plugins,
-          language_url: publicPath + 'resource/tinymce/langs/' + langName.value + '.js',
+          language_url:
+            langName.value === 'zh_CN' ? publicPath + 'resource/tinymce/langs/zh_CN.js' : undefined,
           language: langName.value,
           branding: false,
           default_link_target: '_blank',
@@ -370,7 +373,9 @@
           const val =
             content?.replace(
               getUploadingImgName(name),
-              `<img data-path="${fileId}" src="${fileId}" alt="上传失败"/>`,
+              `<img data-path="${fileId}" src="${fileId}" alt="${t(
+                'component.upload.uploadError',
+              )}"/>`,
             ) ?? '';
           setValue(editor, val);
         }

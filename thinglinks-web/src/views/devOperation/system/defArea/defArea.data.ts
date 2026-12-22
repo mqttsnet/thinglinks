@@ -25,7 +25,7 @@ export const editFormSchema = (type: Ref<ActionEnum>): FormSchema[] => {
     },
     {
       field: 'parentName',
-      defaultValue: '根节点',
+      defaultValue: t('devOperation.system.defArea.rootNode'),
       label: t('devOperation.system.defArea.parentId'),
       component: 'Input',
       dynamicDisabled: true,

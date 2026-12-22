@@ -100,7 +100,10 @@
           .replace('{privateKeyIsv}', form.privateKeyIsv)
           .replace('{publicKeyPlatform}', form.publicKeyPlatform);
 
-        downloadByData(text, `${form.appId}_秘钥_${Date.now()}.txt`);
+        downloadByData(
+          text,
+          `${form.appId}_${t('devOperation.sop.sopIsvKeys.fileNameTag')}_${Date.now()}.txt`,
+        );
       }
 
       return { handleDownload, ActionEnum, type, t, registerModel, registerForm, handleSubmit };

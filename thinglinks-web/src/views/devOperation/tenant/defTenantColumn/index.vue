@@ -31,12 +31,12 @@
               },
               {
                 icon: 'ant-design:database-outlined',
-                tooltip: '初始化租户数据库表结构和初始数据',
+                tooltip: t('devOperation.tenant.defTenant.initDb'),
                 ifShow: () => {
                   return [TenantStatusEnum.WAIT_INIT_SCHEMA].includes(record?.status);
                 },
                 popConfirm: {
-                  title: '确认要初始化租户数据库表结构和初始数据吗？',
+                  title: t('devOperation.tenant.defTenant.confirmInitDbSchema'),
                   confirm: handleInitData.bind(null, record),
                 },
                 auth: RoleEnum.TENANT_TENANT_INIT_DATA,
@@ -58,7 +58,7 @@
                 auth: RoleEnum.TENANT_TENANT_DELETE,
               },
               {
-                tooltip: '绑定用户为租户管理员',
+                tooltip: t('devOperation.tenant.defTenant.bindUserAsAdmin'),
                 icon: 'ant-design:usergroup-add-outlined',
                 color: 'warning',
                 onClick: handleBindUser.bind(null, record),
@@ -133,12 +133,12 @@
           },
         },
         titleHelpMessage: [
-          '新建企业步骤：',
-          '1. 新建企业',
-          '2. 初始化数据',
-          '3. 初始化数据源',
-          '4. 绑定用户',
-          '5. 使用绑定的用户登录',
+          t('devOperation.tenant.defTenant.createTenantSteps'),
+          t('devOperation.tenant.defTenant.step1'),
+          t('devOperation.tenant.defTenant.step2'),
+          t('devOperation.tenant.defTenant.step3'),
+          t('devOperation.tenant.defTenant.step4'),
+          t('devOperation.tenant.defTenant.step5'),
         ],
         clickToRowSelect: false,
         beforeFetch: handleFetchParams,
@@ -159,7 +159,7 @@
       async function handleInitData(record: Recordable) {
         let flag = await initData({ id: record.id });
         if (flag) {
-          createMessage.success('初始化租户成功，请尽快为租户绑定管理员');
+          createMessage.success(t('devOperation.tenant.defTenant.initTenantSuccessMsg'));
           reload();
         }
       }
@@ -186,7 +186,7 @@
 
       function handleDelete(record: Recordable) {
         if (record.readonly) {
-          createMessage.warn('内置超级租户，禁止删除');
+          createMessage.warn(t('devOperation.tenant.defTenant.builtInTenantDeleteMsg'));
           return;
         }
         remove([record.id]).then(() => {

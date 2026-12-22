@@ -2,9 +2,9 @@
   <PageWrapper contentFullHeight dense>
     <BasicTable
       :titleHelpMessage="[
-        '1. “调试上传”按钮：用于开发人员测试上传接口是否支持所有的参数',
-        '2. “上传”按钮：用于演示如何直接上传附件',
-        '3. 这里查询的是defaults库 com_file 表的数据',
+        t('devOperation.system.defFile.helpDebug'),
+        t('devOperation.system.defFile.helpUpload'),
+        t('devOperation.system.defFile.helpTable'),
       ]"
       @register="registerTable"
     >
@@ -118,7 +118,7 @@
 
       // 表格
       const [registerTable, { reload, getSelectRowKeys }] = useTable({
-        title: 'defaluts库-文件上传记录',
+        title: t('devOperation.system.defFile.tableTitle'),
         api: page,
         columns: columns(),
         formConfig: {
@@ -164,7 +164,7 @@
         }
         createConfirm({
           iconType: 'warning',
-          content: '确定要批量下载吗？',
+          content: t('devOperation.system.defFile.confirmBatchDownload'),
           onOk: async () => {
             await batchDownload(ids);
           },
@@ -226,7 +226,9 @@
         handleBatchDownload,
         uploadFile,
         handleChange: (list: string[]) => {
-          createMessage.info(`已上传${list.length}个文件`);
+          createMessage.info(
+            t('devOperation.system.defFile.uploadedCount', { count: list.length }),
+          );
           handleSuccess();
         },
         FileBizTypeEnum,

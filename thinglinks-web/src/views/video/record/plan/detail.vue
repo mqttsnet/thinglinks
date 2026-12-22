@@ -20,7 +20,7 @@
             <div class="header-meta-line">
               <span>
                 <DatabaseOutlined />
-                {{ t('video.record.plan.mediaIdentification') }}：{{ displayVal(planDetail.mediaIdentification) }}
+                {{ t('video.record.plan.mediaIdentification') }}{{ t('common.colon') }}{{ displayVal(planDetail.mediaIdentification) }}
               </span>
               <a-divider type="vertical" />
               <span>
@@ -598,7 +598,7 @@
     font-family: 'SF Mono', 'Fira Code', monospace;
     color: #2a3547;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .storage-path {

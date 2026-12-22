@@ -32,9 +32,6 @@ export default {
   offlineFail: '下线失敗',
   statusSuccess: '修改ステータス成功',
   statusFail: '修改ステータス失敗',
-  confirm1: '确定要',
-  confirm2: '下すべてインターフェース吗？',
-  confirm3: 'リリースステータス吗？',
   syncTips: '确定要同步远程インターフェース吗？',
   deleteTips: '确定删除 {value} 么？',
   addDocApp: '新規アプリケーション',
@@ -52,4 +49,9 @@ export default {
   noAppEmpty:
     'ドキュメントアプリケーションがまだありません。右上の「追加」をクリックして最初のアプリを作成し、Torna トークン設定を完了するとドキュメントを同期できます。',
   loadAppFailed: 'ドキュメントアプリケーション一覧の読み込みに失敗しました',
+  confirmPublishFolder: '[{title}] 配下のすべてのAPIを公開しますか？',
+  confirmOfflineFolder: '[{title}] 配下のすべてのAPIを非公開にしますか？',
+  confirmChangeStatus: '[{title}] の公開状態を変更しますか？',
+  confirmSyncFolder: '[{title}] 配下のすべてのAPIを同期しますか？',
+  confirmSyncDoc: '[{title}] を同期しますか？',
 };

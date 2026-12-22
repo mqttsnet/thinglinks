@@ -41,7 +41,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('basic.system.baseRole.state'),
       dataIndex: 'state',
-      width: 60,
+      width: 90,
       customRender: ({ record }) => {
         return h(
           Tag,
@@ -125,9 +125,9 @@ export const editFormSchema = (type: Ref<ActionEnum>): FormSchema[] => {
         ...dictComponentProps(DictEnum.RoleCategoryEnum),
       },
       helpMessage: [
-        '功能角色：不同的角色，拥有不同的菜单、视图、按钮、URI权限',
-        '桌面角色：不同的角色，拥有不同的首页桌面（待开发）',
-        '数据角色：不同的角色，拥有不同数据权限',
+        t('basic.system.baseRole.categoryHelp1'),
+        t('basic.system.baseRole.categoryHelp2'),
+        t('basic.system.baseRole.categoryHelp3'),
       ],
       dynamicDisabled: ({ model }) => {
         return DataTypeEnum.SYSTEM === model.type || [ActionEnum.VIEW].includes(type.value);
@@ -221,9 +221,9 @@ export const roleEmployeeSearchFormSchema = (): FormSchema[] => {
       component: 'RadioButtonGroup',
       componentProps: {
         options: [
-          { label: '全部', value: '-1' },
-          { label: '已绑定', value: '1' },
-          { label: '未绑定', value: '2' },
+          { label: t('basic.user.baseEmployee.all'), value: '-1' },
+          { label: t('basic.user.baseEmployee.bound'), value: '1' },
+          { label: t('basic.user.baseEmployee.unbound'), value: '2' },
         ],
       },
       defaultValue: '-1',

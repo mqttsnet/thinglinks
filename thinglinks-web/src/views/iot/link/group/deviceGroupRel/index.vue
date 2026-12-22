@@ -89,7 +89,7 @@
 
       // 表格
       const [registerTable, { reload, getSelectRowKeys }] = useTable({
-        title: t('link.group.deviceGroupRel.table.title'),
+        title: t('iot.link.group.deviceGroupRel.table.title'),
         api: page,
         columns: columns(),
         formConfig: {

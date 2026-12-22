@@ -14,6 +14,7 @@ import { createPlaceholderMessage } from '../helper';
  */
 export function getComponent(componentName) {
   const Component = componentMap.get(componentName as ComponentType);
+  // i18n-ignore: 给开发者看的异常信息
   if (!Component) throw `您还没注册此组件 ${componentName}`;
   return Component as ComponentOptions;
 }

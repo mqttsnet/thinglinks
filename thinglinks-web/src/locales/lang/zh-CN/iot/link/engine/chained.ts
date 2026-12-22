@@ -1,5 +1,5 @@
 export default {
-  table: { title: '链式规则列表' },
+  table: { title: '链式规则列表', cardTitle: '列表' },
   id: 'id',
   appId: '应用场景',
   instanceAddress: '实例地址',

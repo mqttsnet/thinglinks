@@ -39,4 +39,15 @@ export default {
   confirmSync: '確認同步吗？',
   syncSuccess: '同步成功',
   notExist: '该表不存在',
+  columnList: 'カラム',
+  sync: '同期',
+  syncConfirm: '同期するとデータベースから再読み込みし、変更内容を上書きします。同期しますか？',
+  save: '保存',
+  cancel: 'キャンセル',
+  cancelEdit: '編集をキャンセルしますか？',
+  saving: '保存中...',
+  saved: '保存しました',
+  invalidData: '正しいデータを入力してください',
+  batchUnsupported:
+    '一括操作ではカラムを編集できません。辞書設定を個別に変更する場合は、テーブルごとに編集してから生成してください。',
 };

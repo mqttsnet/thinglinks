@@ -21,7 +21,7 @@ export const httpProtocol: ProtocolModule = {
         component: 'Input',
         required: true,
         componentProps: { placeholder: tk('url.placeholder') },
-        helpMessage: '目标接口 URL；支持模板 ${tenantId} ${productId}',
+        helpMessage: tk('url.help'),
       },
       {
         label: tk('method.label'),

@@ -25,7 +25,7 @@
               <a-divider type="vertical" />
               <span>
                 <LinkOutlined />
-                {{ t('video.gateway.mapping.srcDeviceIdentification') }}：{{ displayVal(mappingDetail.srcDeviceIdentification) }}
+                {{ t('video.gateway.mapping.srcDeviceIdentification') }}{{ t('common.colon') }}{{ displayVal(mappingDetail.srcDeviceIdentification) }}
               </span>
               <a-divider type="vertical" />
               <span>

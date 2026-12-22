@@ -14,7 +14,7 @@
         </template>
         <template v-if="column.dataIndex === 'count'">
           <Tag color="processing" @click="handleShowToken(record)">
-            {{ record.terminalList?.length }}个
+            {{ t('devOperation.system.online.tokenCount', { count: record.terminalList?.length }) }}
           </Tag>
         </template>
         <template v-if="column.dataIndex === 'action'">
@@ -62,7 +62,7 @@
 
       // 表格
       const [registerTable, { reload }] = useTable({
-        title: '在线用户',
+        title: t('devOperation.system.online.title'),
         api: page,
         columns: columns(),
         beforeFetch: handleFetchParams,
@@ -96,7 +96,7 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '确定将该用户踢下线吗？',
+          content: t('devOperation.system.online.confirmKickOff'),
           onOk: async () => {
             await kickout(record.loginId);
             reload();
@@ -108,7 +108,7 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '确定将该用户强制注销吗？',
+          content: t('devOperation.system.online.confirmLogout'),
           onOk: async () => {
             await logout(record.loginId);
             reload();

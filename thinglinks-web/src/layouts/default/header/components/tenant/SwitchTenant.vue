@@ -187,23 +187,23 @@
         const tenant = formState.tenantList?.find((item) => item.id === formData.tenant);
         if (!tenant) {
           createMessage.error(t('layout.header.switchTenantTips'));
-          throw Error('无法切换该企业，请选择正常的企业');
+          throw Error(t('layout.header.switchTenantTips'));
         }
         if (!tenant.state) {
           createMessage.error(t('layout.header.tenantDisabledTips'));
-          throw Error('该企业已被禁用');
+          throw Error(t('layout.header.tenantDisabledTips'));
         }
 
         if (!tenant.employeeState) {
           createMessage.error(t('layout.header.employeeDisabledTips'));
-          throw Error('您在该公司的账号被禁用，请联系公司管理员');
+          throw Error(t('layout.header.employeeDisabledTips'));
         }
 
         for (const tenant of formState.tenantList) {
           if (tenant.id === formData.tenant) {
             if (tenant.orgList && tenant.orgList.length > 0 && !formData.orgId) {
               createMessage.error(t('layout.header.selectOrgTips'));
-              throw Error('请选择机构');
+              throw Error(t('layout.header.selectOrgTips'));
             }
           }
         }
@@ -234,7 +234,7 @@
       }
 
       function getOrgName(org: BaseOrgResultVO) {
-        let name = `[${ORG_TYPE_MAP.get(org.type)}] `;
+        let name = `[${t(ORG_TYPE_MAP.get(org.type))}] `;
 
         name += org.name;
         if (

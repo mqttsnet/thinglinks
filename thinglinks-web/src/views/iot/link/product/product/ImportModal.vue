@@ -49,7 +49,9 @@
         :accept="['.json']"
         @remove="handleRemove"
       >
-        <a-button type="primary" :disabled="!formData.appId">选择文件</a-button>
+        <a-button type="primary" :disabled="!formData.appId">{{
+          t('iot.link.product.product.chooseFile')
+        }}</a-button>
       </a-upload>
     </div>
   </BasicModal>
@@ -159,7 +161,7 @@
     }
     // 确保文件已选择
     if (fileList.value.length === 0) {
-      createMessage.warning('请选择文件');
+      createMessage.warning(t('iot.link.product.product.chooseFileRequired'));
       return;
     }
     // 执行上传

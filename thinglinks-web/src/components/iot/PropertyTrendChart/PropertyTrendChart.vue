@@ -22,35 +22,32 @@
   -->
   <div v-show="visible" class="prop-trend-chart">
     <div v-show="!points.length" class="empty">
-      {{ t('component.iotProp.trendEmpty') || '该时间窗内暂无数值型数据' }}
+      {{ t('component.iotProp.trendEmpty') }}
     </div>
     <div v-show="points.length" class="chart-body">
       <!-- 统计 summary bar ── 时段健康度一览 -->
       <div class="stats-bar">
         <div class="stat-item">
-          <span class="label">{{ t('component.iotProp.trendStatCount') || '采样' }}</span>
+          <span class="label">{{ t('component.iotProp.trendStatCount') }}</span>
           <span class="num">{{ stats.count }}</span>
-          <a-tooltip
-            v-if="downsampled"
-            :title="t('component.iotProp.trendSampledTip') || '原始点数较多已自动降采样,峰谷仍保留'"
-          >
-            <span class="sub">({{ t('component.iotProp.trendSampled') || '已降采样' }})</span>
+          <a-tooltip v-if="downsampled" :title="t('component.iotProp.trendSampledTip')">
+            <span class="sub">({{ t('component.iotProp.trendSampled') }})</span>
           </a-tooltip>
         </div>
         <div class="stat-item">
-          <span class="label">{{ t('component.iotProp.trendStatMin') || '最小' }}</span>
+          <span class="label">{{ t('component.iotProp.trendStatMin') }}</span>
           <span class="num mono">{{ formatNum(stats.min) }}{{ unitSuffix }}</span>
         </div>
         <div class="stat-item">
-          <span class="label">{{ t('component.iotProp.trendStatMax') || '最大' }}</span>
+          <span class="label">{{ t('component.iotProp.trendStatMax') }}</span>
           <span class="num mono">{{ formatNum(stats.max) }}{{ unitSuffix }}</span>
         </div>
         <div class="stat-item">
-          <span class="label">{{ t('component.iotProp.trendStatAvg') || '平均' }}</span>
+          <span class="label">{{ t('component.iotProp.trendStatAvg') }}</span>
           <span class="num mono">{{ formatNum(stats.avg) }}{{ unitSuffix }}</span>
         </div>
         <div v-if="stats.outOfRange > 0" class="stat-item out">
-          <span class="label">{{ t('component.iotProp.trendStatOut') || '越界' }}</span>
+          <span class="label">{{ t('component.iotProp.trendStatOut') }}</span>
           <span class="num">{{ stats.outOfRange }}</span>
         </div>
         <!-- 导出 ── PNG / CSV 二选一,放最右侧 -->
@@ -60,19 +57,19 @@
           placement="bottomRight"
           :getPopupContainer="getPopupContainer"
         >
-          <a-tooltip :title="t('component.iotProp.trendExportTip') || '导出趋势'">
+          <a-tooltip :title="t('component.iotProp.trendExportTip')">
             <a-button class="export-btn" size="small" type="text">
               <template #icon><DownloadOutlined /></template>
-              {{ t('component.iotProp.trendExport') || '导出' }}
+              {{ t('component.iotProp.trendExport') }}
             </a-button>
           </a-tooltip>
           <template #overlay>
             <a-menu @click="onExport">
               <a-menu-item key="png">
-                <FileImageOutlined /> {{ t('component.iotProp.trendExportPng') || '导出 PNG' }}
+                <FileImageOutlined /> {{ t('component.iotProp.trendExportPng') }}
               </a-menu-item>
               <a-menu-item key="csv">
-                <FileExcelOutlined /> {{ t('component.iotProp.trendExportCsv') || '导出 CSV' }}
+                <FileExcelOutlined /> {{ t('component.iotProp.trendExportCsv') }}
               </a-menu-item>
             </a-menu>
           </template>

@@ -31,7 +31,7 @@
             <div class="panel-label">{{ t('iot.link.engine.linkage.selectedAlarmRule') }}</div>
             <div class="alarm-name">{{ selectedAlarm?.alarmName || '-' }}</div>
             <div class="alarm-meta">
-              <span>{{ selectedAlarm?.alarmScene || '-' }}</span>
+              <span>{{ alarmSceneName }}</span>
               <span>{{ currentSelectedAlarmIdentification || '-' }}</span>
             </div>
           </div>
@@ -231,9 +231,10 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import { useDict } from '/@/components/Dict';
   import { i18n } from '/@/locales/setupI18n';
   import AlarmListCardList from '../../../../../../../components/iot/rule/alarm/AlarmListCardList.vue';
-  import { ActionEnum } from '/@/enums/commonEnum';
+  import { ActionEnum, DictEnum } from '/@/enums/commonEnum';
   import { getRuleAlarmDetails, page as pageAlarm } from '/@/api/iot/rule/alarm/alarm';
   import {
     getNotificationVariables,
@@ -270,6 +271,7 @@
   const emit = defineEmits(['saveTriggerAlarm']);
   const { t } = useI18n();
   const { createMessage } = useMessage();
+  const { getDictLabel } = useDict();
 
   function resolvePresetMessage(key: string) {
     return key ? i18n.global.tm(key) : '';
@@ -281,6 +283,9 @@
   const actionItem = ref<Recordable>({});
   const currentSelectedAlarmIdentification = ref('');
   const selectedAlarm = ref<Recordable>({});
+  const alarmSceneName = computed(() =>
+    getDictLabel(DictEnum.RULE_ALARM_SCENE, String(selectedAlarm.value?.alarmScene ?? ''), '-'),
+  );
   const recipients = ref<RuleAlarmRecipient[]>([]);
   const recipientType = ref<RuleAlarmRecipient['type']>('PHONE');
   const recipientInput = ref('');
@@ -949,7 +954,7 @@
   .preview-url {
     margin-top: 10px;
     color: @primary-color;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .variable-tip {
@@ -988,7 +993,7 @@
     code {
       color: @text-color-secondary;
       font-size: 12px;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 </style>

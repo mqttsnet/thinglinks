@@ -1,7 +1,7 @@
 <template>
   <div class="m-4 mr-2 overflow-hidden bg-white">
     <BasicTable
-      title-help-message="此页面会覆盖之前的授权，如需修改权限请使用'续期'功能"
+      :title-help-message="t('devOperation.application.defTenantApplicationRel.grantOverwriteTip')"
       @register="registerTable"
       :rowSelection="{
         type: 'checkbox',
@@ -13,8 +13,14 @@
         <Alert type="info" show-icon>
           <template #message>
             <template v-if="checkedKeys.length > 0">
-              <span>已选中{{ checkedKeys.length }}条记录(可跨页)</span>
-              <a-button type="link" @click="checkedKeys = []" size="small">清空</a-button>
+              <span>{{
+                t('devOperation.application.defTenantApplicationRel.selectedCount', {
+                  count: checkedKeys.length,
+                })
+              }}</span>
+              <a-button type="link" @click="checkedKeys = []" size="small">{{
+                t('devOperation.application.defTenantApplicationRel.clearSelection')
+              }}</a-button>
             </template>
             <template v-else>
               <span>{{ t('devOperation.tenant.defTenant.notSelected') }}</span>

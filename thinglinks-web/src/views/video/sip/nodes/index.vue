@@ -184,7 +184,7 @@
 
     .node-value {
       flex: 1;
-      word-break: break-all;
+      word-break: break-word;
 
       &--strong {
         font-weight: 500;
@@ -232,7 +232,7 @@
         font-size: 15px;
         font-weight: 500;
         color: rgba(0, 0, 0, 0.85);
-        word-break: break-all;
+        word-break: break-word;
       }
 
       .nic-label {

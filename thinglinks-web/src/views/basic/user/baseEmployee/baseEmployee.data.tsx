@@ -40,7 +40,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('basic.user.baseEmployee.state'),
       dataIndex: 'state',
-      width: 50,
+      width: 90,
       format: (text) => {
         return text ? t('thinglinks.common.enable') : t('thinglinks.common.disable');
       },

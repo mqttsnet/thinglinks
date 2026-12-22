@@ -1,10 +1,11 @@
 export default {
-  table: { title: 'DefParameter list' },
+  table: { title: 'System Parameters' },
   id: 'ID',
-  key: 'key',
-  value: 'value',
-  name: 'name',
-  remarks: 'remarks',
-  state: 'state',
-  paramType: 'paramType',
+  key: 'Parameter Key',
+  value: 'Parameter Value',
+  name: 'Parameter Name',
+  remarks: 'Remarks',
+  state: 'Status',
+  paramType: 'Type',
+  keyExists: 'This parameter key already exists',
 };

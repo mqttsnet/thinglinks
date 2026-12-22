@@ -73,7 +73,7 @@
         :accept="['.xls', '.xlsx']"
         @remove="handleRemove"
       >
-        <a-button type="primary">选择文件</a-button>
+        <a-button type="primary">{{ t('iot.link.device.device.chooseFile') }}</a-button>
       </a-upload>
     </div>
   </BasicModal>
@@ -154,7 +154,7 @@
   const handleOk = async () => {
     // 确保文件已选择
     if (fileList.value.length === 0) {
-      createMessage.warning('请选择文件');
+      createMessage.warning(t('iot.link.device.device.chooseFileRequired'));
       return;
     }
     // 执行上传

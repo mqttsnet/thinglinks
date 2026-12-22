@@ -434,7 +434,7 @@
     .value-text {
       color: #2a3547;
       font-weight: 500;
-      word-break: break-all;
+      word-break: break-word;
 
       &.mono {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

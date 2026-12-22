@@ -464,4 +464,9 @@
     white-space: normal;
     line-height: 1.4;
   }
+
+  // 分组标题保持一行
+  .ant-divider .basic-form-item-label {
+    white-space: nowrap;
+  }
 </style>

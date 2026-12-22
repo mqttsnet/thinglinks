@@ -6,6 +6,10 @@
  * 收敛到这里，避免再漂。
  */
 
+import { useI18n } from '/@/hooks/web/useI18n';
+
+const { t } = useI18n();
+
 /** 有量纲语义的数据类型：只有数值才谈得上单位与量程 */
 export const NUMERIC_DATATYPES = ['int', 'decimal'];
 
@@ -26,52 +30,201 @@ export const ENUM_DATATYPES = ['string'];
  * 但那要求每一处读 unit 的地方都认识这个特例——为一个区分让全链路背特例不划算。
  */
 export const COMMON_UNITS: { label: string; value: string; group: string }[] = [
-  { label: '%（百分比）', value: '%', group: '通用' },
-  { label: '次', value: '次', group: '通用' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.percent'),
+    value: '%',
+    group: t('iot.link.productProperty.productProperty.unitGroups.common'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.times'),
+    // i18n-ignore: value 是存库的单位值
+    value: '次',
+    group: t('iot.link.productProperty.productProperty.unitGroups.common'),
+  },
 
-  { label: '℃（摄氏度）', value: '℃', group: '温度' },
-  { label: 'K（开尔文）', value: 'K', group: '温度' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.celsius'),
+    value: '℃',
+    group: t('iot.link.productProperty.productProperty.unitGroups.temperature'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.kelvin'),
+    value: 'K',
+    group: t('iot.link.productProperty.productProperty.unitGroups.temperature'),
+  },
 
-  { label: 'V（伏特）', value: 'V', group: '电' },
-  { label: 'mV（毫伏）', value: 'mV', group: '电' },
-  { label: 'A（安培）', value: 'A', group: '电' },
-  { label: 'mA（毫安）', value: 'mA', group: '电' },
-  { label: 'W（瓦特）', value: 'W', group: '电' },
-  { label: 'kW（千瓦）', value: 'kW', group: '电' },
-  { label: 'kWh（千瓦时）', value: 'kWh', group: '电' },
-  { label: 'Hz（赫兹）', value: 'Hz', group: '电' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.volt'),
+    value: 'V',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.millivolt'),
+    value: 'mV',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.ampere'),
+    value: 'A',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.milliampere'),
+    value: 'mA',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.watt'),
+    value: 'W',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.kilowatt'),
+    value: 'kW',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.kilowattHour'),
+    value: 'kWh',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.hertz'),
+    value: 'Hz',
+    group: t('iot.link.productProperty.productProperty.unitGroups.electricity'),
+  },
 
-  { label: 'Pa（帕斯卡）', value: 'Pa', group: '压力' },
-  { label: 'kPa（千帕）', value: 'kPa', group: '压力' },
-  { label: 'MPa（兆帕）', value: 'MPa', group: '压力' },
-  { label: 'bar（巴）', value: 'bar', group: '压力' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.pascal'),
+    value: 'Pa',
+    group: t('iot.link.productProperty.productProperty.unitGroups.pressure'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.kilopascal'),
+    value: 'kPa',
+    group: t('iot.link.productProperty.productProperty.unitGroups.pressure'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.megapascal'),
+    value: 'MPa',
+    group: t('iot.link.productProperty.productProperty.unitGroups.pressure'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.bar'),
+    value: 'bar',
+    group: t('iot.link.productProperty.productProperty.unitGroups.pressure'),
+  },
 
-  { label: 'mm（毫米）', value: 'mm', group: '长度' },
-  { label: 'cm（厘米）', value: 'cm', group: '长度' },
-  { label: 'm（米）', value: 'm', group: '长度' },
-  { label: 'km（千米）', value: 'km', group: '长度' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.millimeter'),
+    value: 'mm',
+    group: t('iot.link.productProperty.productProperty.unitGroups.length'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.centimeter'),
+    value: 'cm',
+    group: t('iot.link.productProperty.productProperty.unitGroups.length'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.meter'),
+    value: 'm',
+    group: t('iot.link.productProperty.productProperty.unitGroups.length'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.kilometer'),
+    value: 'km',
+    group: t('iot.link.productProperty.productProperty.unitGroups.length'),
+  },
 
-  { label: 'g（克）', value: 'g', group: '质量' },
-  { label: 'kg（千克）', value: 'kg', group: '质量' },
-  { label: 't（吨）', value: 't', group: '质量' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.gram'),
+    value: 'g',
+    group: t('iot.link.productProperty.productProperty.unitGroups.mass'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.kilogram'),
+    value: 'kg',
+    group: t('iot.link.productProperty.productProperty.unitGroups.mass'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.ton'),
+    value: 't',
+    group: t('iot.link.productProperty.productProperty.unitGroups.mass'),
+  },
 
-  { label: 'ms（毫秒）', value: 'ms', group: '时间' },
-  { label: 's（秒）', value: 's', group: '时间' },
-  { label: 'min（分钟）', value: 'min', group: '时间' },
-  { label: 'h（小时）', value: 'h', group: '时间' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.millisecond'),
+    value: 'ms',
+    group: t('iot.link.productProperty.productProperty.unitGroups.time'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.second'),
+    value: 's',
+    group: t('iot.link.productProperty.productProperty.unitGroups.time'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.minute'),
+    value: 'min',
+    group: t('iot.link.productProperty.productProperty.unitGroups.time'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.hour'),
+    value: 'h',
+    group: t('iot.link.productProperty.productProperty.unitGroups.time'),
+  },
 
-  { label: 'dBm（信号强度）', value: 'dBm', group: '信号' },
-  { label: 'dB（分贝）', value: 'dB', group: '信号' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.dbm'),
+    value: 'dBm',
+    group: t('iot.link.productProperty.productProperty.unitGroups.signal'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.decibel'),
+    value: 'dB',
+    group: t('iot.link.productProperty.productProperty.unitGroups.signal'),
+  },
 
-  { label: 'L（升）', value: 'L', group: '容积与流量' },
-  { label: 'mL（毫升）', value: 'mL', group: '容积与流量' },
-  { label: 'm³（立方米）', value: 'm³', group: '容积与流量' },
-  { label: 'm³/h（立方米每小时）', value: 'm³/h', group: '容积与流量' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.liter'),
+    value: 'L',
+    group: t('iot.link.productProperty.productProperty.unitGroups.volume'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.milliliter'),
+    value: 'mL',
+    group: t('iot.link.productProperty.productProperty.unitGroups.volume'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.cubicMeter'),
+    value: 'm³',
+    group: t('iot.link.productProperty.productProperty.unitGroups.volume'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.cubicMeterPerHour'),
+    value: 'm³/h',
+    group: t('iot.link.productProperty.productProperty.unitGroups.volume'),
+  },
 
-  { label: 'lux（照度）', value: 'lux', group: '环境' },
-  { label: 'ppm（百万分比）', value: 'ppm', group: '环境' },
-  { label: 'μg/m³（微克每立方米）', value: 'μg/m³', group: '环境' },
-  { label: 'rpm（转每分）', value: 'rpm', group: '环境' },
+  {
+    label: t('iot.link.productProperty.productProperty.units.lux'),
+    value: 'lux',
+    group: t('iot.link.productProperty.productProperty.unitGroups.environment'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.ppm'),
+    value: 'ppm',
+    group: t('iot.link.productProperty.productProperty.unitGroups.environment'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.microgramPerCubicMeter'),
+    value: 'μg/m³',
+    group: t('iot.link.productProperty.productProperty.unitGroups.environment'),
+  },
+  {
+    label: t('iot.link.productProperty.productProperty.units.rpm'),
+    value: 'rpm',
+    group: t('iot.link.productProperty.productProperty.unitGroups.environment'),
+  },
 ];
 
 /** 是否数值类型：单位与量程只对它有意义 */

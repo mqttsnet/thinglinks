@@ -44,7 +44,10 @@
               <div class="status" style="width: 90px"
                 >{{ getDictLabel(DictEnum.RULE_PLUGIN_INFO_STATUS, String(record.status)) }}
               </div>
-              <a-tooltip placement="top" :title="record.pluginName || '未命名'">
+              <a-tooltip
+                placement="top"
+                :title="record.pluginName || t('iot.rule.plugin.pluginInfo.unnamed')"
+              >
                 <div
                   style="
                     font-weight: bold;
@@ -54,7 +57,7 @@
                     overflow: hidden;
                     white-space: nowrap;
                   "
-                  >{{ record.pluginName || '未命名' }}</div
+                  >{{ record.pluginName || t('iot.rule.plugin.pluginInfo.unnamed') }}</div
                 >
               </a-tooltip>
               <div class="props">
@@ -222,6 +225,7 @@
   function handleView(record, e: MouseEvent) {
     e?.stopPropagation();
     push({
+      // i18n-ignore: 路由名，与菜单一致
       name: '插件详情',
       params: {
         id: record.id,

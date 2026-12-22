@@ -307,6 +307,7 @@
           return;
         }
         replace({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '产品详情',
           params: { id: record.id },
         });
@@ -315,6 +316,7 @@
       function onQuick(e: Event) {
         e?.stopPropagation();
         replace({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '快捷生成',
         });
       }

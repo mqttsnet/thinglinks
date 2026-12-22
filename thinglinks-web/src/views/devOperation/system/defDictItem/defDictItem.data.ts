@@ -157,7 +157,7 @@ export const customFormSchemaRules = (
             }
             const model = await getFieldsValue();
             if (await check(value, model?.parentId)) {
-              return Promise.reject(t('devOperation.system.defDict.key') + '已经存在');
+              return Promise.reject(t('devOperation.system.defDict.keyExists'));
             }
             return Promise.resolve();
           },

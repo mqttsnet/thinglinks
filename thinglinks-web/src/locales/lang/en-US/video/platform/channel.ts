@@ -8,9 +8,9 @@ export default {
   deviceChannelId: 'Device Channel ID',
   bindChannel: 'Bind Channel',
   unbindChannel: 'Unbind Channel',
-  confirmUnbind: 'Are you sure to unbind the selected channels?',
+  confirmUnbind: 'Unbind the selected channels?',
   bindSuccess: 'Channels bound successfully',
   unbindSuccess: 'Channels unbound successfully',
   selectChannels: 'Select channels to bind',
-  noChannelsSelected: 'Please select at least one channel',
+  noChannelsSelected: 'Select at least one channel',
 };

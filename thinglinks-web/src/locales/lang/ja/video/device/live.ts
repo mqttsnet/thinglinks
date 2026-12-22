@@ -159,4 +159,14 @@ export default {
     escape: 'Esc でフルスクリーン終了',
     number: '数字キーでレイアウト切替',
   },
+  // Tour config
+  tour: {
+    title: '巡回設定',
+    description:
+      'チャンネルを選択して滞在時間を設定し、巡回開始をクリックすると自動で切り替わります。',
+    seconds: '秒',
+    emptyHint: '左のツリーからチャンネルをドラッグしてください',
+    selectPlaceholder: '巡回リストに追加するチャンネルを選択',
+    startButton: '巡回開始',
+  },
 };

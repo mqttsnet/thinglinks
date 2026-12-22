@@ -92,7 +92,7 @@
             <SafetyCertificateOutlined />
           </div>
           <div class="metric-body">
-            <div class="metric-label">{{ t(`${tNs}.validityRemaining`, { days: '' }) }}</div>
+            <div class="metric-label">{{ t(`${tNs}.remainingValidity`) }}</div>
             <div class="metric-value">{{ validityLabel }}</div>
           </div>
         </Card>
@@ -638,7 +638,7 @@
         line-height: 1.6;
         color: #555;
         white-space: pre-wrap;
-        word-break: break-all;
+        word-break: break-word;
         max-height: 480px;
         overflow: auto;
       }
@@ -659,7 +659,7 @@
       font-size: 12px;
       color: #555;
       margin-top: 4px;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 </style>

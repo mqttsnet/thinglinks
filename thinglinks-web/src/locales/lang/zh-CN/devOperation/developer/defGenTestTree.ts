@@ -25,4 +25,7 @@ export default {
   test9: '浮点2',
   test10: '浮点',
   test11: 'xiao树',
+  loadTreeFailed: '树结构加载失败,请刷新页面',
+  confirmDeleteNodes: '选中节点及其子结点将被永久删除, 是否确定删除？',
+  parentName: 'parentName',
 };

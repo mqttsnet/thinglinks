@@ -4,7 +4,9 @@
       <div class="home-section-title">
         <span class="home-section-title__bar" />
         <span>{{ t('workbench.apps.title') }}</span>
-        <span v-if="filteredApps.length" class="home-section-title__count">{{ filteredApps.length }}</span>
+        <span v-if="filteredApps.length" class="home-section-title__count">{{
+          filteredApps.length
+        }}</span>
       </div>
       <a-input
         v-if="apps.length > 6"
@@ -55,6 +57,7 @@
     return list.filter(
       (a) =>
         (a.name || '').toLowerCase().includes(kw) ||
+        (a.name ? t(a.name).toLowerCase().includes(kw) : false) ||
         (a.appKey || '').toLowerCase().includes(kw) ||
         (a.introduce || '').toLowerCase().includes(kw),
     );

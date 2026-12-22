@@ -446,7 +446,7 @@ export const editFormSchema = (type: Ref<ActionEnum>): FormSchema[] => {
               if (value) {
                 return Promise.resolve();
               }
-              return Promise.reject(`请输入${t('devOperation.application.defResource.component')}`);
+              return Promise.reject(t('devOperation.application.defResource.componentRequired'));
             },
           },
         ];

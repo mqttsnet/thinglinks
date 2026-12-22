@@ -1,12 +1,12 @@
 export default {
   table: {
-    title: 'メッセージ接收人リスト',
+    title: 'メッセージ受信者リスト',
   },
   id: 'ID',
   msgId: 'タスクID',
-  recipient: '接收人',
+  recipient: '受信者',
   createdBy: '作成者',
   createdTime: '作成時間',
-  updatedBy: '最后更新者',
-  updatedTime: '最后更新時間',
+  updatedBy: '最終更新者',
+  updatedTime: '最終更新時間',
 };

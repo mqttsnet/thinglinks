@@ -1,11 +1,10 @@
 <template>
-  <PageWrapper title="关于">
+  <PageWrapper :title="t('sys.about.title')">
     <template #headerContent>
       <div class="flex justify-between items-center">
         <span class="flex-1">
           <a :href="GITHUB_URL" target="_blank">{{ name }}</a>
-          是一个基于Vue3.x、Vite、 Ant-Design-Vue 2.x 、TypeScript
-          的中后台解决方案，目标是为中大型项目开发,提供现成的开箱解决方案及丰富的示例。
+          {{ t('sys.about.intro') }}
           <br />
         </span>
       </div>
@@ -17,11 +16,13 @@
 </template>
 <script lang="ts" setup>
   import { h } from 'vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { Tag } from 'ant-design-vue';
   import { PageWrapper } from '/@/components/Page';
   import { Description, DescItem, useDescription } from '/@/components/Description/index';
   import { GITHUB_URL, SITE_URL, DOC_URL } from '/@/settings/siteSetting';
 
+  const { t } = useI18n();
   const { pkg, lastBuildTime } = __APP_INFO__;
 
   const { dependencies, devDependencies, name, version } = pkg;
@@ -34,24 +35,24 @@
 
   const infoSchema: DescItem[] = [
     {
-      label: '版本',
+      label: t('sys.about.version'),
       field: 'version',
       render: commonTagRender('blue'),
     },
     {
-      label: '最后编译时间',
+      label: t('sys.about.lastBuildTime'),
       field: 'lastBuildTime',
       render: commonTagRender('blue'),
     },
     {
-      label: '文档地址',
+      label: t('sys.about.docUrl'),
       field: 'doc',
-      render: commonLinkRender('文档地址'),
+      render: commonLinkRender(t('sys.about.docUrl')),
     },
     {
-      label: '预览地址',
+      label: t('sys.about.previewUrl'),
       field: 'preview',
-      render: commonLinkRender('预览地址'),
+      render: commonLinkRender(t('sys.about.previewUrl')),
     },
     {
       label: 'Github',
@@ -77,21 +78,21 @@
   });
 
   const [register] = useDescription({
-    title: '生产环境依赖',
+    title: t('sys.about.dependencies'),
     data: dependencies,
     schema: schema,
     column: 3,
   });
 
   const [registerDev] = useDescription({
-    title: '开发环境依赖',
+    title: t('sys.about.devDependencies'),
     data: devDependencies,
     schema: devSchema,
     column: 3,
   });
 
   const [infoRegister] = useDescription({
-    title: '项目信息',
+    title: t('sys.about.projectInfo'),
     data: infoData,
     schema: infoSchema,
     column: 2,

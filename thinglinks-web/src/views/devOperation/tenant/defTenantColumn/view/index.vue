@@ -1,5 +1,5 @@
 <template>
-  <PageWrapper title="企业信息详情" contentBackground>
+  <PageWrapper :title="t('devOperation.tenant.defTenant.tenantDetail')" contentBackground>
     <template #footer>
       <a-tabs
         default-active-key="1"
@@ -9,9 +9,9 @@
           }
         "
       >
-        <a-tab-pane key="1" tab="企业信息" />
-        <a-tab-pane key="2" tab="企业的应用" />
-        <a-tab-pane key="3" tab="企业的员工" />
+        <a-tab-pane key="1" :tab="t('devOperation.tenant.defTenant.tenantInfo')" />
+        <a-tab-pane key="2" :tab="t('devOperation.tenant.defTenant.tenantApplication')" />
+        <a-tab-pane key="3" :tab="t('devOperation.tenant.defTenant.tenantEmployee')" />
       </a-tabs>
     </template>
     <TenantView v-if="formState.showTab === '1'" />

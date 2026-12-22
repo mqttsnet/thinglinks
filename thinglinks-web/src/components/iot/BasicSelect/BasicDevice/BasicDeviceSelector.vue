@@ -186,7 +186,7 @@
                     >
                       <renderQrcode
                         :deviceIdentification="record?.deviceIdentification || ''"
-                        :deviceName="record?.deviceName || t('common.unknown')"
+                        :deviceName="record?.deviceName || t('component.cardList.unknown')"
                         class="qrcode_wrap"
                       >
                         <template #trigger>

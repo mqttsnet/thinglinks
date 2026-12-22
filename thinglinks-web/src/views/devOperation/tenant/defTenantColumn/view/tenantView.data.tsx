@@ -1,6 +1,6 @@
 import { BasicColumn, FormSchema } from '/@/components/Table';
 import { useI18n } from '/@/hooks/web/useI18n';
-import { query as queryApplication } from '/@/api/devOperation/application/defApplication';
+import { queryApplicationOptions as queryApplication } from '/@/utils/thinglinks/application';
 import { stateFilters } from '/@/utils/thinglinks/common';
 
 const { t } = useI18n();
@@ -104,6 +104,7 @@ export const applicationColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.application.defTenantApplicationRel.applicationId'),
       dataIndex: ['echoMap', 'applicationId'],
+      customRender: ({ record }) => t(record?.echoMap?.applicationId),
       // width: 180,
     },
     {

@@ -28,6 +28,7 @@ export function useTitle() {
     let appTitle = userStore.getApplicationName || userStore.getUserInfo?.defApplication?.name;
     console.log('appTitle', appTitle, title);
     appTitle = appTitle ?? title;
+    appTitle = appTitle ? t(appTitle) : appTitle;
     const tTitle = t(route?.meta?.title as string);
 
     pageTitle.value = tTitle ? ` ${tTitle} - ${appTitle} ` : `${appTitle}`;

@@ -107,9 +107,13 @@
   type MetricKey = 'success' | 'failed' | 'partial' | 'deadLetter';
 
   const metricConfig: Array<{ key: MetricKey; fallback: string; color: string }> = [
+    // i18n-ignore: 兜底文案，语言包键存在时不显示
     { key: 'success', fallback: '成功', color: '#13deb9' },
+    // i18n-ignore: 兜底文案，语言包键存在时不显示
     { key: 'failed', fallback: '失败', color: '#fa4b4b' },
+    // i18n-ignore: 兜底文案，语言包键存在时不显示
     { key: 'partial', fallback: '部分成功', color: '#ffae1f' },
+    // i18n-ignore: 兜底文案，语言包键存在时不显示
     { key: 'deadLetter', fallback: '死信', color: '#f74ba1' },
   ];
 

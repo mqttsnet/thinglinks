@@ -1,4 +1,7 @@
 export default {
+  weather: {
+    fallbackCity: '上海市',
+  },
   pageTitle: '首页',
 
   brand: {

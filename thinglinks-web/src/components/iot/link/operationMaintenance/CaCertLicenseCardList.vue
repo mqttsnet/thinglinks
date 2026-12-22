@@ -37,7 +37,13 @@
             }"
           >
             <div class="product-info">
-              <div class="status">{{ record.enabled ? t('iot.link.device.device.enable') : t('thinglinks.common.disable') }} </div>
+              <div class="status"
+                >{{
+                  record.enabled
+                    ? t('iot.link.device.device.enable')
+                    : t('thinglinks.common.disable')
+                }}
+              </div>
               <a-tooltip placement="top" :title="record.certName">
                 <div class="title">{{ record.certName }}</div>
               </a-tooltip>
@@ -174,7 +180,7 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () => useI18n().t('iot.link.operationMaintenance.cacert.caCertLicense.list'),
       },
       searchData: {
         type: Object,
@@ -247,6 +253,7 @@
       function handleView(record: Recordable, e: Event) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: 'CA许可证证书详情',
           params: { id: record.id },
         });

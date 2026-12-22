@@ -57,13 +57,16 @@ export const influxDbProtocol: ProtocolModule = {
         component: 'Input',
         required: true,
         componentProps: { placeholder: tk('measurement.placeholder') },
-        helpMessage: '写入 measurement 名；支持模板 ${productId}',
+        helpMessage: tk('measurement.help'),
       },
       {
         label: tk('tagsMapping.label'),
         field: 'tagsMapping',
         component: 'InputTextArea',
-        componentProps: { rows: 3, placeholder: '{ "productId": "${productId}", "deviceId": "${deviceIdentification}" }' },
+        componentProps: {
+          rows: 3,
+          placeholder: '{ "productId": "${productId}", "deviceId": "${deviceIdentification}" }',
+        },
         helpMessage: tk('tagsMapping.help'),
       },
       {

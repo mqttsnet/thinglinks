@@ -76,4 +76,15 @@ export default {
     used: '已经使用量',
     usage: 'リソース的使用率',
   },
+  unnamed: '名称未設定',
+  portRangeRequired: '開始ポートと終了ポートの両方を入力してください',
+  portRangeOrder: '開始ポートは終了ポートより小さくしてください',
+  portStartRange: '開始ポートは 0 ～ 65535 の範囲で入力してください。',
+  portEndRange: '終了ポートは 0 ～ 65535 の範囲で入力してください。',
+  chart: {
+    cpu: 'CPU 使用率',
+    user: 'ユーザー使用率',
+    idle: 'アイドル率',
+    usage: '使用率',
+  },
 };

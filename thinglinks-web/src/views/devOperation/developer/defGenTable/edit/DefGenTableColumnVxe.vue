@@ -1,6 +1,6 @@
 <template>
   <div v-if="batch">
-    批量操作暂不支持修改字段，如果确实需要个性化修改字典配置，请单个修改后在生成！
+    {{ t('devOperation.developer.defGenTableColumn.batchUnsupported') }}
   </div>
   <div v-else :class="prefixCls">
     <vxe-grid ref="xGrid" v-bind="gridOptions">
@@ -16,7 +16,7 @@
           <a-button
             circle
             circleIcon="ant-design:close-circle-outlined"
-            title="取消"
+            :title="t('common.cancelText')"
             @click="cancelRowEvent(row)"
           />
         </template>

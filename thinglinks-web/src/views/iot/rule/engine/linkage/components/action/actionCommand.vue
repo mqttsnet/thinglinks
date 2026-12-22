@@ -55,7 +55,7 @@
             </template>
             <a-tag color="green">{{ getCmdRequestName().commandName }}</a-tag>
           </a-popover>
-          命令
+          {{ t('iot.link.engine.linkage.commandSuffix') }}
 
           <a-popover :title="t('iot.link.engine.executionLog.action.action')" trigger="click">
             <template #content>
@@ -81,12 +81,9 @@
                 <!-- <a-tag color="processing" @click="copyFn(getCmdRequestName(actionItem).commandCode)">复制</a-tag> -->
               </p>
             </template>
-            <a-tag color="cyan"
-              >{{ t('common.title.view')
-              }}{{ t('iot.link.engine.executionLog.action.command') }}（{{
-                actionItem.params.length
-              }}个）</a-tag
-            >
+            <a-tag color="cyan">{{
+              t('iot.link.engine.linkage.viewCommandCount', { count: actionItem.params.length })
+            }}</a-tag>
           </a-popover>
           <!-- <a-tag color="cyan">{{ getCmdRequestName(actionItem).parameterName }} </a-tag>
           设置为

@@ -75,7 +75,7 @@
       const [openWrapLoading, closeWrapLoading] = useLoading({
         target: wrapEl,
         props: {
-          tip: '加载中...',
+          tip: t('common.loadingText'),
           absolute: true,
         },
       });
@@ -87,7 +87,7 @@
 
       // 表格
       const [registerTable, { getSelectRowKeys, clearSelectedRowKeys }] = useTable({
-        title: '角色列表',
+        title: t('basic.system.baseRole.table.title'),
         api: pageMyRole,
         columns: employeeRoleColumns(),
         formConfig: {

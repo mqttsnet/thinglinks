@@ -3,7 +3,7 @@ import { dateUtil } from '/@/utils/dateUtil';
 import { BasicColumn, FormSchema } from '/@/components/Table';
 import { useI18n } from '/@/hooks/web/useI18n';
 import { FormSchemaExt } from '/@/api/thinglinks/common/formValidateService';
-import { query as queryApplication } from '/@/api/devOperation/application/defApplication';
+import { queryApplicationOptions as queryApplication } from '/@/utils/thinglinks/application';
 import { query as queryTenant } from '/@/api/devOperation/tenant/tenant';
 import { TenantStatusEnum } from '/@/enums/biz/tenant';
 
@@ -19,6 +19,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('devOperation.application.defTenantApplicationRel.applicationId'),
       dataIndex: ['echoMap', 'applicationId'],
+      customRender: ({ record }) => t(record?.echoMap?.applicationId),
       // width: 180,
     },
     {

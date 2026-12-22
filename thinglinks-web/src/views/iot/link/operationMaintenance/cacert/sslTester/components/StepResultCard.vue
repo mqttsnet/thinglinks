@@ -136,7 +136,7 @@
   .detail-v {
     flex: 1;
     color: #1f2937;
-    word-break: break-all;
+    word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 </style>

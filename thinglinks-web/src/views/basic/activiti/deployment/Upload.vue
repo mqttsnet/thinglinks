@@ -2,7 +2,7 @@
   <BasicModal
     :maskClosable="false"
     showFooter
-    title="上传"
+    :title="/* i18n-ignore: 未使用的 activiti 页面 */ '上传'"
     v-bind="$attrs"
     width="40%"
     @ok="handleSubmit"
@@ -14,7 +14,7 @@
           v-model:value="model[field]"
           :before-upload="beforeUpload"
           :max-count="1"
-          placeholder="这里应该改成上传组件。"
+          :placeholder="/* i18n-ignore: 未使用的 activiti 页面 */ '这里应该改成上传组件。'"
           showUploadList
           @remove="removeFile"
         >
@@ -100,6 +100,7 @@
             file: fileListRef.value[0],
           });
           if (res?.data?.isSuccess) {
+            // i18n-ignore: 未使用的 activiti 页面
             createMessage.success('上传成功');
           } else {
             createMessage.error(res?.data?.msg);

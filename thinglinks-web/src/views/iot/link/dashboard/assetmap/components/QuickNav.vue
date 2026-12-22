@@ -1,4 +1,5 @@
 <template>
+  <!-- i18n-ignore: 未引用的模板示例组件 -->
   <Card title="快捷导航">
     <CardGrid v-for="item in navItems" :key="item.title">
       <span class="flex flex-col items-center">

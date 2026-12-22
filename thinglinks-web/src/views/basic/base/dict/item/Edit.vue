@@ -57,7 +57,7 @@
         const parent = { ...data?.parent };
 
         if (!record.parentId) {
-          createMessage.warn('请先创建字典');
+          createMessage.warn(t('basic.base.baseDictItem.createDictFirst'));
           return;
         } else {
           record.parentId = parent.id;

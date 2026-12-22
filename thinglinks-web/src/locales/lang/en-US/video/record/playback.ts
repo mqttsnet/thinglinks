@@ -4,10 +4,12 @@ export default {
   sourceType: 'Playback Type',
   deviceRecord: 'Device Recording',
   cloudRecord: 'Cloud Recording',
-  deviceRecordUnsupported: 'The access protocol of this device cannot read on-device recordings. Use cloud recording instead.',
+  deviceRecordUnsupported:
+    'The access protocol of this device cannot read on-device recordings. Use cloud recording instead.',
   deviceRecordSegments: 'On-Device Recordings',
   deviceRecordEmpty: 'No recordings on the device for the selected date',
-  deviceRecordListOnly: 'This device can only list recordings; its access protocol cannot play them back from the device.',
+  deviceRecordListOnly:
+    'This device can only list recordings; its access protocol cannot play them back from the device.',
   // Left panel
   selectDate: 'Select Date',
   selectChannel: 'Select Channel',
@@ -21,7 +23,7 @@ export default {
   // Player
   videoPlayback: 'Video Playback',
   playerType: 'Player Type',
-  selectChannelFirst: 'Please select a channel and date first',
+  selectChannelFirst: 'Select a channel and date first',
   clickToPlay: 'Click a record segment to start playback',
   // Controls
   play: 'Play',
@@ -61,7 +63,7 @@ export default {
   playbackStopped: 'Playback stopped',
   notUploaded: 'Not uploaded to object storage yet',
   playbackFailed: 'Playback failed',
-  seekSuccess: 'Seek successful',
+  seekSuccess: 'Position changed',
   seekFailed: 'Seek failed',
   speedChanged: 'Speed changed to [speed]x',
   downloadStarted: 'Download started',
@@ -75,6 +77,7 @@ export default {
   deviceFetchSpeed: 'Fetch Speed',
   deviceFetchNormal: 'Normal Playback',
   deviceFetchFast: '{n}x Fast Review',
-  deviceFastHint: 'Fast review streams the whole clip from the device; pause, seek and speed change are unavailable',
+  deviceFastHint:
+    'Fast review streams the whole clip from the device; pause, seek and speed change are unavailable',
   deviceFastNoTransport: 'Not available during fast review. Switch back to normal playback.',
 };

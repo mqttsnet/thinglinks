@@ -90,7 +90,9 @@
               :visible="item.visible"
               @visibleChange="visibleChange($event, index)"
             >
-              <a-button>{{ item.value ? item.value : '参数值' }}</a-button>
+              <a-button>{{
+                item.value ? item.value : t('iot.link.engine.linkage.paramValue')
+              }}</a-button>
               <template #overlay>
                 <a-card style="padding: 10px">
                   <div style="display: flex; align-items: center">
@@ -381,7 +383,7 @@
 
       const confirmValue = (item) => {
         if (!canConvertType(item?.datatype, item?.val)) {
-          createMessage.warning('参数值类型错误');
+          createMessage.warning(t('iot.link.engine.linkage.paramTypeError'));
           return;
         }
         const list = state.productCommandRequestList.filter((val) => {
@@ -391,11 +393,15 @@
           // 需要从这个里面拿min跟max item里没有
           const newItem = list[0];
           if (!isWithinScope(item?.datatype, item?.val, newItem.min, newItem.max)) {
-            createMessage.warning(`参数值超出范围，取值范围为${newItem.min}到${newItem.max}`);
+            createMessage.warning(
+              t('iot.link.engine.linkage.paramOutOfRange', { min: newItem.min, max: newItem.max }),
+            );
             return;
           }
           if (!isExceedMaxLength(item?.datatype, item?.val, newItem.maxlength)) {
-            createMessage.warning(`参数值超过最大长度，最大长度为${newItem.maxlength}`);
+            createMessage.warning(
+              t('iot.link.engine.linkage.paramTooLong', { max: newItem.maxlength }),
+            );
             return;
           }
         }

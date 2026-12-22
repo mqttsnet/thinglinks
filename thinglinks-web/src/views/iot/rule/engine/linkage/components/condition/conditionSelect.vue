@@ -127,7 +127,7 @@
                                 'serviceName',
                                 childrenItem.product.services,
                               )
-                            : '请选择服务'
+                            : t('iot.link.engine.linkage.selectService')
                         }}</a-button>
                         <template #overlay>
                           <a-menu @click="selectService($event, index, childrenIndex)">
@@ -158,7 +158,7 @@
                                   childrenItem.product.services,
                                 ),
                               )
-                            : '请选择参数'
+                            : t('iot.link.engine.linkage.selectParam')
                         }}</a-button>
                         <template #overlay>
                           <a-menu @click="selectProperty($event, index, childrenIndex)">
@@ -182,7 +182,8 @@
                         :disabled="disabled"
                       >
                         <a-button class="ant-tag-cyan">{{
-                          childrenItem.operator.desc ? childrenItem.operator.desc : '操作符'
+                          operatorLabel(childrenItem.operator.value, childrenItem.operator.desc) ||
+                          t('iot.link.engine.linkage.operator')
                         }}</a-button>
                         <template #overlay>
                           <a-menu @click="selectOperate($event, index, childrenIndex)">
@@ -210,7 +211,11 @@
                               v-for="(paramsItem, paramsIndex) in childrenItem.rightParams"
                               :key="paramsIndex"
                             >
-                              {{ paramsItem.value ? paramsItem.value : '参数值' }}</span
+                              {{
+                                paramsItem.value
+                                  ? paramsItem.value
+                                  : t('iot.link.engine.linkage.paramValue')
+                              }}</span
                             >
                           </div>
                         </a-button>
@@ -335,7 +340,7 @@
   import { ActionEnum } from '/@/enums/commonEnum';
   import { getFullProductInfo } from '/@/api/iot/link/product/product';
   import { detailBydeviceIdentification } from '/@/api/iot/link/device/device';
-  import { operate, connect } from '/@/api/iot/link/operator/operator';
+  import { operate, connect, operatorLabel } from '/@/api/iot/link/operator/operator';
   import triggerRule from '../modal/triggerRule.vue';
   import { getLabelFilter } from '/@/utils/thinglinks/common';
   import { copyTextToClipboard } from '/@/hooks/web/useCopyToClipboard';
@@ -446,8 +451,8 @@
             ],
           },
         ],
-        operateList: [],
-        connectList: [],
+        operateList: [] as any[],
+        connectList: [] as any[],
       });
 
       onMounted(() => {
@@ -795,6 +800,7 @@
       };
 
       return {
+        operatorLabel,
         t,
         registerModal,
         getName,
@@ -912,7 +918,7 @@
         .parent-conditions-id {
           position: absolute;
           left: -10px;
-          top: -10px;
+          top: -22px;
           font-size: 20px;
         }
 

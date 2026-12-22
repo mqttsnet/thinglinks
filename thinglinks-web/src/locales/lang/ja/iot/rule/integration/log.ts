@@ -119,4 +119,5 @@ export default {
     exportSuccess: 'CSV のダウンロードを開始しました',
     statisticsComingSoon: '24h 折れ線グラフは今後のリリースで対応予定',
   },
+  startTimeTo: '～',
 };

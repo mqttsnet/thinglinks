@@ -5,4 +5,5 @@ export default {
   orgId: '所属机构',
   state: '状态',
   remarks: '备注',
+  tableTitleOf: '【{name}】的岗位列表',
 };

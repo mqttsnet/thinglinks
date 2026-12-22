@@ -78,9 +78,11 @@ export const columns: BasicColumn[] = [
         } else if (dateUtil(record.expirationTime).isBefore(dateUtil().add(30, 'days'))) {
           const duration = dateUtil.duration(dateUtil(record.expirationTime).diff(Date.now()));
           if (duration.days() > 0) {
-            return <Tag color="warning">{t('common.expiresInDays', {s: duration.days() + 1})}</Tag>;
+            return (
+              <Tag color="warning">{t('common.expiresInDays', { s: duration.days() + 1 })}</Tag>
+            );
           } else {
-            return <Tag color="warning">{t('common.expiresInHours', {s: duration.hours()})}</Tag>;
+            return <Tag color="warning">{t('common.expiresInHours', { s: duration.hours() })}</Tag>;
           }
         } else {
           return <Tag color="processing">{record.expirationTime}</Tag>;
@@ -122,7 +124,7 @@ export const editFormSchema = (_: Ref<ActionEnum>): FormSchema[] => {
     {
       field: 'divider-selects1',
       component: 'Divider',
-      label: '基础信息',
+      label: t('basic.myTenant.basicInfo'),
     },
     {
       field: 'id',
@@ -166,7 +168,7 @@ export const editFormSchema = (_: Ref<ActionEnum>): FormSchema[] => {
     {
       field: 'divider-selects2',
       component: 'Divider',
-      label: '联系人信息',
+      label: t('basic.myTenant.contactInfo'),
     },
     {
       field: 'contactPerson',
@@ -195,11 +197,11 @@ export const editFormSchema = (_: Ref<ActionEnum>): FormSchema[] => {
     {
       field: 'divider-selects3',
       component: 'Divider',
-      label: '地区信息',
+      label: t('basic.myTenant.areaInfo'),
     },
     {
       field: 'area',
-      label: '地区',
+      label: t('basic.myTenant.area'),
       // component: 'ApiCascader',
       // componentProps: {
       //   api: lazyList,
@@ -227,7 +229,7 @@ export const editFormSchema = (_: Ref<ActionEnum>): FormSchema[] => {
     {
       field: 'divider-selects4',
       component: 'Divider',
-      label: '其他信息',
+      label: t('basic.myTenant.otherInfo'),
     },
     {
       field: 'creditCode',
@@ -252,7 +254,7 @@ export const customFormSchemaRules = (_: Ref<ActionEnum>): Partial<FormSchemaExt
           validator(_, value) {
             if (value) {
               if (value.length > 1) {
-                return Promise.reject('只能上传一个文件');
+                return Promise.reject(t('basic.myTenant.onlyOneFile'));
               } else {
                 return Promise.resolve();
               }

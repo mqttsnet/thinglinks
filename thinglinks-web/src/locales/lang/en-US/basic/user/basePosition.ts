@@ -1,8 +1,11 @@
 export default {
-  table: { title: 'BasePosition list' },
+  table: {
+    title: 'Positions',
+  },
   id: 'ID',
-  name: 'name',
-  orgId: 'orgId',
-  state: 'state',
-  remarks: 'remarks',
+  name: 'Name',
+  orgId: 'Organization',
+  state: 'Status',
+  remarks: 'Remarks',
+  tableTitleOf: 'Positions of [{name}]',
 };

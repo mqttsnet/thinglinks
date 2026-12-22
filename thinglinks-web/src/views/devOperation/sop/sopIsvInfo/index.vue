@@ -128,7 +128,7 @@
           columnWidth: 40,
         },
         actionColumn: {
-          width: 250,
+          width: 290,
           title: t('common.column.action'),
           dataIndex: 'action',
         },

@@ -50,11 +50,9 @@
                   return record.isFolder === 1;
                 },
                 popConfirm: {
-                  title:
-                    t('devOperation.sop.sopDocInfo.confirm1') +
-                    t('devOperation.sop.sopDocInfo.publish') +
-                    `[${record.docTitle}]` +
-                    t('devOperation.sop.sopDocInfo.confirm2'),
+                  title: t('devOperation.sop.sopDocInfo.confirmPublishFolder', {
+                    title: record.docTitle,
+                  }),
                   confirm: handleFolderPublish.bind(null, record),
                 },
               },
@@ -66,11 +64,9 @@
                   return record.isFolder === 1;
                 },
                 popConfirm: {
-                  title:
-                    t('devOperation.sop.sopDocInfo.confirm1') +
-                    t('devOperation.sop.sopDocInfo.offline') +
-                    `[${record.docTitle}]` +
-                    t('devOperation.sop.sopDocInfo.confirm2'),
+                  title: t('devOperation.sop.sopDocInfo.confirmOfflineFolder', {
+                    title: record.docTitle,
+                  }),
                   confirm: handleFolderOffline.bind(null, record),
                 },
               },
@@ -85,11 +81,9 @@
                   return record.isFolder === 0;
                 },
                 popConfirm: {
-                  title:
-                    t('devOperation.sop.sopDocInfo.confirm1') +
-                    t('common.title.edit') +
-                    `[${record.docTitle}]` +
-                    t('devOperation.sop.sopDocInfo.confirm3'),
+                  title: t('devOperation.sop.sopDocInfo.confirmChangeStatus', {
+                    title: record.docTitle,
+                  }),
                   confirm: handlePublishOrOffline.bind(null, record),
                 },
               },
@@ -99,13 +93,8 @@
                 auth: [permCode.sync],
                 popConfirm: {
                   title: record.isFolder
-                    ? t('devOperation.sop.sopDocInfo.confirm1') +
-                      t('devOperation.sop.sopDocInfo.sync') +
-                      `[${record.docTitle}]` +
-                      t('devOperation.sop.sopDocInfo.confirm2')
-                    : t('devOperation.sop.sopDocInfo.confirm1') +
-                      t('devOperation.sop.sopDocInfo.sync') +
-                      `[${record.docTitle}]？`,
+                    ? t('devOperation.sop.sopDocInfo.confirmSyncFolder', { title: record.docTitle })
+                    : t('devOperation.sop.sopDocInfo.confirmSyncDoc', { title: record.docTitle }),
                   confirm: handleSync.bind(null, record),
                 },
               },

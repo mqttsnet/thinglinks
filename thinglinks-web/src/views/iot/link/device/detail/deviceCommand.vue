@@ -933,7 +933,7 @@
     font-size: 12px;
     line-height: 18px;
     overflow-wrap: anywhere;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .record-summary {
@@ -942,7 +942,7 @@
     font-size: 12px;
     line-height: 18px;
     overflow-wrap: anywhere;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .record-actions {
@@ -997,7 +997,7 @@
       color: #2a3547;
       font-weight: 500;
       overflow-wrap: anywhere;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 
@@ -1024,7 +1024,7 @@
     font-size: 12px;
     line-height: 18px;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   @media (max-width: 1200px) {

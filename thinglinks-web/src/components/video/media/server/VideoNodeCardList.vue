@@ -34,8 +34,8 @@
           <div class="card_wrap">
             <div class="left_info">
               <div class="item">
-                <a-tooltip placement="top" :title="record.name || '未命名'">
-                  <div class="name">{{ record.name || '未命名' }}</div>
+                <a-tooltip placement="top" :title="record.name || t('component.cardList.unnamed')">
+                  <div class="name">{{ record.name || t('component.cardList.unnamed') }}</div>
                 </a-tooltip>
               </div>
               <a-row :gutter="[4, 0]">
@@ -201,6 +201,7 @@
 
   function handleView(record: VideoMediaServerUpdateVO, e: MouseEvent) {
     e?.stopPropagation();
+    // i18n-ignore: 路由名称
     goById('节点详情', record.id);
   }
 

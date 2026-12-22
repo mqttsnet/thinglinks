@@ -29,10 +29,10 @@ export default {
   recordPath: 'Record Path',
   recordDay: 'Record Days',
   transcodeSuffix: 'Transcode Suffix',
-  remark: 'Remark',
-  createdTime: 'Created Time',
+  remark: 'Remarks',
+  createdTime: 'Created At',
   createdBy: 'Created By',
-  updatedTime: 'Updated Time',
+  updatedTime: 'Updated At',
   updatedBy: 'Updated By',
   createdOrgId: 'Created Org',
   extendParams: 'Extended Params',
@@ -58,8 +58,8 @@ export default {
   appIdHelp: 'Select the application scenario for this server',
   hostHelp: 'Address the platform uses to reach the media HTTP API. IP or domain.',
   hostPlaceholder: 'Enter IP or domain',
-  hostRequired: 'Please enter host address',
-  hostInvalid: 'Please enter a valid IP address or domain',
+  hostRequired: 'Enter the host address',
+  hostInvalid: 'Enter a valid IP address or domain',
   httpPortHelp: 'Media HTTP API port. Must match the port in the media server config.',
   httpPortPlaceholder: 'Enter HTTP port',
   secretHelp:
@@ -70,7 +70,7 @@ export default {
   groupConnect: 'Connection (platform calls the media API)',
   groupExternal: 'External addresses (optional, fall back to Server Address)',
   groupHook: 'Hook callback (optional, falls back to global config)',
-  groupRemark: 'Remark',
+  groupRemark: 'Remarks',
   // Optional host fields
   sdpHostHelp:
     'Target address devices push RTP to (SDP c= line). Falls back to Server Address.\n' +
@@ -95,7 +95,7 @@ export default {
   testConnection: 'Test Connection',
   testConnectionSuccess: 'Connection successful',
   testConnectionFail: 'Connection failed',
-  testConnectionTip: 'Please fill in host, HTTP port and secret first',
+  testConnectionTip: 'Enter the host, HTTP port and secret first',
   online: 'Online',
   offline: 'Offline',
   defaultNode: 'Default Node',

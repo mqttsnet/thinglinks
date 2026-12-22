@@ -150,6 +150,7 @@
           return;
         }
         replace({
+          // i18n-ignore: 路由名，与菜单一致
           name: '规则流节点',
           params: {
             id: record.id,

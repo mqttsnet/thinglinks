@@ -1,4 +1,7 @@
 import { ref } from 'vue';
+import { useI18n } from '/@/hooks/web/useI18n';
+
+const { t } = useI18n();
 
 export const commonParams = ref([
   {
@@ -6,7 +9,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 32,
     required: 1,
-    description: '应用id',
+    description: t('basic.open.openDoc.appId'),
     example: '2014072300007148',
   },
   {
@@ -14,7 +17,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 128,
     required: 1,
-    description: '接口名称',
+    description: t('basic.open.openDoc.apiName'),
     example: 'shop.order.create',
   },
   {
@@ -22,7 +25,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 40,
     required: 0,
-    description: '返回结果格式,JSON/XML,固定填:JSON',
+    description: t('basic.open.openDoc.formatDesc'),
     example: 'JSON',
   },
   {
@@ -30,7 +33,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 10,
     required: 1,
-    description: '请求使用的编码格式，如utf-8,gbk,gb2312等',
+    description: t('basic.open.openDoc.charsetDesc'),
     example: 'utf8',
   },
   {
@@ -38,7 +41,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 10,
     required: 1,
-    description: '商户生成签名字符串所使用的签名算法类型,固定填:RSA2',
+    description: t('basic.open.openDoc.signTypeDesc'),
     example: 'RSA2',
   },
   {
@@ -46,7 +49,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 344,
     required: 1,
-    description: '商户请求参数的签名串，详见签名',
+    description: t('basic.open.openDoc.signDesc'),
     example: '',
   },
   {
@@ -54,7 +57,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 19,
     required: 1,
-    description: `发送请求的时间，格式"yyyy-MM-dd HH:mm:ss"`,
+    description: t('basic.open.openDoc.timestampDesc'),
     example: '2014-07-24 03:07:50',
   },
   {
@@ -62,7 +65,7 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 3,
     required: 1,
-    description: '调用的接口版本，固定为：1.0',
+    description: t('basic.open.openDoc.versionDesc'),
     example: '1.0',
   },
   {
@@ -70,16 +73,15 @@ export const commonParams = ref([
     type: 'String',
     maxLength: 40,
     required: 0,
-    description: '详见应用授权概述',
+    description: t('basic.open.openDoc.appAuthTokenDesc'),
     example: 'xxxx',
   },
   {
     name: 'biz_content',
     type: 'String',
-    maxLength: '不限',
+    maxLength: t('basic.open.openDoc.unlimited'),
     required: 1,
-    description:
-      '请求参数的集合，最大长度不限，除公共参数外所有请求参数都必须放在这个参数中传递，具体参照各产品快速接入文档',
+    description: t('basic.open.openDoc.bizContentDesc'),
     example: '',
   },
 ]);
@@ -88,31 +90,31 @@ export const resultData = ref([
   {
     name: 'code',
     type: 'String',
-    description: `网关返回码`,
+    description: t('basic.open.openDoc.gatewayCode'),
     example: `40004`,
   },
   {
     name: 'msg',
     type: 'String',
-    description: `网关返回码描述`,
+    description: t('basic.open.openDoc.gatewayMsg'),
     example: `Business Failed`,
   },
   {
     name: 'sub_code',
     type: 'String',
-    description: `业务返回码，参见具体的API接口文档`,
+    description: t('basic.open.openDoc.bizCodeDesc'),
     example: `isv.invalid-parameter`,
   },
   {
     name: 'sub_msg',
     type: 'String',
-    description: `业务返回码描述，参见具体的API接口文档`,
-    example: `参数不正确`,
+    description: t('basic.open.openDoc.bizMsgDesc'),
+    example: t('basic.open.openDoc.invalidParameter'),
   },
   {
     name: 'data',
     type: 'Object',
-    description: '返回数据，见下表 业务返回参数',
+    description: t('basic.open.openDoc.dataDesc'),
     example: '',
   },
 ]);

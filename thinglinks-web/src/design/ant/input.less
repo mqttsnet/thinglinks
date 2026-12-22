@@ -147,6 +147,12 @@ textarea.ant-input {
   color: #2a3547;
 }
 
+// 名称较长时换行，高度随内容增加，避免第二行被截掉
+.ant-form-item .ant-form-item-label > label {
+  height: auto;
+  min-height: 32px;
+}
+
 // modal
 .ant-modal {
   .ant-modal-content {

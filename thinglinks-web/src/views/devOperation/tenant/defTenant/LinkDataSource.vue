@@ -5,7 +5,7 @@
     showFooter
     width="30%"
     :maskClosable="false"
-    title="初始化其他服务的数据源"
+    :title="t('devOperation.tenant.defTenant.initOtherDataSource')"
     @ok="handleSubmit"
   >
     <BasicForm @register="registerForm">
@@ -15,14 +15,18 @@
         #[servicePrefix]="{ model }"
       >
         <Tag :color="state[servicePrefix] ? 'success' : 'error'">
-          {{ state[servicePrefix] ? '已链接' : '未链接' }}
+          {{
+            state[servicePrefix]
+              ? t('devOperation.tenant.defTenant.linked')
+              : t('devOperation.tenant.defTenant.unlinked')
+          }}
         </Tag>
         <a-button
           type="link"
           v-if="!state[servicePrefix]"
           @click="linkDataSource(servicePrefix, model)"
           :loading="state.loading[servicePrefix]"
-          >立即链接</a-button
+          >{{ t('devOperation.tenant.defTenant.linkNow') }}</a-button
         >
       </template>
     </BasicForm>
@@ -34,6 +38,7 @@
   import { BasicDrawer, useDrawerInner } from '/@/components/Drawer';
   import { BasicForm, useForm } from '/@/components/Form/index';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   import {
     checkDs,
@@ -50,6 +55,7 @@
     emits: ['success', 'register'],
     setup(_, { emit }) {
       const { createMessage, createWarningModal } = useMessage();
+      const { t } = useI18n();
       const state = reactive<Recordable>({
         serviceMap: {},
         loading: {},
@@ -111,7 +117,11 @@
           } else {
             state[servicePrefix] = await initConnect(servicePrefix, tenant.id);
           }
-          createMessage.success(`${state[servicePrefix]}已成功连接数据源`);
+          createMessage.success(
+            t('devOperation.tenant.defTenant.dataSourceConnected', {
+              result: state[servicePrefix],
+            }),
+          );
         } finally {
           state.loading[servicePrefix] = false;
         }
@@ -134,8 +144,8 @@
               params.status = TenantStatusEnum.NORMAL;
               await updateStatus(params);
               createWarningModal({
-                title: '链接成功',
-                content: '全部服务的数据源均已成功链接，请立即为此租户绑定租户管理员',
+                title: t('devOperation.tenant.defTenant.linkSuccess'),
+                content: t('devOperation.tenant.defTenant.allLinkedMsg'),
               });
             }
           }
@@ -147,7 +157,7 @@
         }
       }
 
-      return { state, registerDrawer, registerForm, handleSubmit, linkDataSource };
+      return { t, state, registerDrawer, registerForm, handleSubmit, linkDataSource };
     },
   });
 </script>

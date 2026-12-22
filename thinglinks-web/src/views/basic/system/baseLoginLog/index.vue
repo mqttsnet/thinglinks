@@ -114,7 +114,7 @@
       function handleClearEvent(menu: DropMenu) {
         createConfirm({
           iconType: 'warning',
-          content: '确认要清理数据吗？',
+          content: t('basic.system.baseLogin.clearConfirm'),
           onOk: async () => {
             await clear(menu.event);
             reload();

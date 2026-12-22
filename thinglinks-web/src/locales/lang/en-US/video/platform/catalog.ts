@@ -10,7 +10,7 @@ export default {
   addCatalog: 'Add Catalog',
   editCatalog: 'Edit Catalog',
   deleteCatalog: 'Delete Catalog',
-  confirmDelete: 'Are you sure to delete this catalog? Sub-catalogs and channel bindings will be removed.',
+  confirmDelete: 'Delete this catalog? Sub-catalogs and channel bindings will be removed.',
   deleteSuccess: 'Catalog deleted',
   saveCatalogSuccess: 'Catalog saved',
 };

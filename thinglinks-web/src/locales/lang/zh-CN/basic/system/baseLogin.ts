@@ -8,4 +8,5 @@ export default {
   keep30000: '保留三万条',
   keep100000: '保留十万条',
   clearAll: '清空所有',
+  clearConfirm: '确认要清理数据吗？',
 };

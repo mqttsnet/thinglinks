@@ -34,6 +34,7 @@
   import { CreateContextOptions } from '/@/components/ContextMenu';
   import { treeEmits, treeProps } from './types/tree';
   import { createBEM } from '/@/utils/bem';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   export default defineComponent({
     name: 'BasicTree',
@@ -41,6 +42,7 @@
     props: treeProps,
     emits: treeEmits,
     setup(props, { attrs, slots, emit, expose }) {
+      const { t } = useI18n();
       const [bem] = createBEM('tree');
 
       const state = reactive<TreeState>({
@@ -455,7 +457,7 @@
             <Spin
               wrapperClassName={unref(props.treeWrapperClassName)}
               spinning={unref(props.loading)}
-              tip="加载中..."
+              tip={t('common.loadingText')}
             >
               <ScrollContainer style={scrollStyle} v-show={!unref(getNotFound)}>
                 <Tree {...unref(getBindValues)} showIcon={false} treeData={treeData.value} />

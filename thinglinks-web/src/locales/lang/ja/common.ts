@@ -1,4 +1,14 @@
 export default {
+  colon: '：',
+  dataHint: {
+    type: 'データ型：{value}',
+    maxLength: '、最大長：{value}',
+    max: '、最大値：{value}',
+    min: '、最小値：{value}',
+  },
+  rootNode: 'ルートノード',
+  downloadFileName: 'download.zip',
+  fileTooLarge: 'ファイルが大きすぎます',
   okText: '確認',
   closeText: '閉じる',
   cancelText: 'キャンセル',
@@ -68,6 +78,10 @@ export default {
     hide: '隠す',
   },
   tips: {
+    updateFail: '更新失敗',
+    fetchFail: '取得に失敗しました',
+    requestError: 'リクエストエラー',
+    noResult: 'リクエストの結果がありません',
     tips: 'ヒント',
     warning: '警告',
     addSuccess: '追加成功',

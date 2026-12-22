@@ -132,7 +132,7 @@
           type: 'checkbox',
         },
         actionColumn: {
-          width: 160,
+          width: 180,
           title: t('common.column.action'),
           dataIndex: 'action',
         },

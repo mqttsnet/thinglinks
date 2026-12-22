@@ -11,6 +11,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('devOperation.application.defApplication.name'),
       dataIndex: 'name',
+      customRender: ({ record }) => t(record.name),
       // width: 180,
     },
     {
@@ -29,9 +30,13 @@ export const columns = (): BasicColumn[] => {
           } else if (dateUtil(record.expirationTime).isBefore(dateUtil().add(30, 'days'))) {
             const duration = dateUtil.duration(dateUtil(record.expirationTime).diff(Date.now()));
             if (duration.days() > 0) {
-              return <Tag color="warning">{t('common.expiresInDays', {s: duration.days() + 1})}</Tag>;
+              return (
+                <Tag color="warning">{t('common.expiresInDays', { s: duration.days() + 1 })}</Tag>
+              );
             } else {
-              return <Tag color="warning">{t('common.expiresInHours', {s: duration.hours()})}</Tag>;
+              return (
+                <Tag color="warning">{t('common.expiresInHours', { s: duration.hours() })}</Tag>
+              );
             }
           } else {
             return <Tag color="processing">{record.expirationTime}</Tag>;

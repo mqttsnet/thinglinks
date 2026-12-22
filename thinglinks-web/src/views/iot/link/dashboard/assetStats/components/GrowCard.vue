@@ -322,7 +322,7 @@
       color: #2a3547;
       line-height: 1.2;
       font-variant-numeric: tabular-nums;
-      word-break: break-all;
+      word-break: break-word;
 
       .kpi-unit {
         font-size: 13px;

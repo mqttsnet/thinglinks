@@ -19,7 +19,7 @@ export const localeSetting: LocaleSetting = {
 // locale list
 export const localeList: DropMenu[] = [
   {
-    text: '简体中文',
+    text: '简体中文', // i18n-ignore: 语言名称用本语言显示
     event: LOCALE.ZH_CN,
   },
   {

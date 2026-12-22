@@ -11,8 +11,8 @@ export default {
   planStatus: 'Plan Status',
   scheduleRule: 'Schedule Rule',
   extendParams: 'Extended Parameters',
-  remark: 'Remark',
-  createdTime: 'Created Time',
+  remark: 'Remarks',
+  createdTime: 'Created At',
   // Detail page
   enabled: 'Enabled',
   disabled: 'Disabled',
@@ -21,7 +21,7 @@ export default {
   activateSuccess: 'Record plan activated',
   deactivateSuccess: 'Record plan deactivated',
   activateFailed: 'Operation failed',
-  confirmDeactivate: 'Are you sure to deactivate this plan? Recording tasks will stop.',
+  confirmDeactivate: 'Deactivate this plan? Recording tasks will stop.',
   // Detail sections
   basicInfo: 'Basic Info',
   recordConfig: 'Recording Config',
@@ -30,14 +30,14 @@ export default {
   systemInfo: 'System Info',
   planDetail: 'Plan Detail',
   createdBy: 'Created By',
-  updatedTime: 'Updated Time',
+  updatedTime: 'Updated At',
   updatedBy: 'Updated By',
   // Metric
   segmentDurationUnit: 's/seg',
   retentionDaysUnit: 'days',
   noScheduleRule: 'No schedule rule, recording 24/7 by default',
   noStoragePath: 'Using default storage path',
-  noRemark: 'No remark',
+  noRemark: 'No remarks',
   // Card extra
   play: 'Play Recording',
   // Help messages
@@ -59,13 +59,15 @@ export default {
 
   helpMessage: {
     planName: 'Name of the record plan, use a meaningful name for easy management',
-    planType: 'Device recording is done by the device; cloud recording is done by the platform pulling stream',
+    planType:
+      'Device recording is done by the device; cloud recording is done by the platform pulling stream',
     mediaIdentification: 'Associated media server node identification',
     deviceIdentification: 'Required for cloud recording: the device owning the channel',
     channelIdentification: 'Required for cloud recording: which channel to record',
     recordFormat: 'Recording file format, such as mp4, flv, ts, etc.',
     segmentDuration: 'Recording file segmented by duration in seconds, minimum 60 seconds',
-    retentionDays: 'Number of days to retain recording files, auto-cleanup after expiry, minimum 1 day',
+    retentionDays:
+      'Number of days to retain recording files, auto-cleanup after expiry, minimum 1 day',
     planStatus: 'When enabled, the plan will automatically execute recording tasks',
     scheduleRule: 'All-day records 7x24; weekly records only on the selected days and time range',
     remark: 'Additional description for the record plan',

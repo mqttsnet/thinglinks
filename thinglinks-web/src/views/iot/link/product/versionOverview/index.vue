@@ -50,7 +50,9 @@
         >
           <template #prefix><RocketOutlined class="stat-icon" /></template>
           <template #suffix>
-            <span class="suffix-hint">{{ t('iot.link.product.versionOverview.stats.recent7dSuffix') }}</span>
+            <span class="suffix-hint">{{
+              t('iot.link.product.versionOverview.stats.recent7dSuffix')
+            }}</span>
           </template>
         </a-statistic>
       </a-card>
@@ -91,11 +93,7 @@
         </template>
 
         <template v-if="column.dataIndex === 'previousFullVersionNo'">
-          <SnapshotIdTag
-            :value="record.previousFullVersionNo"
-            color="gold"
-            fallback="—"
-          />
+          <SnapshotIdTag :value="record.previousFullVersionNo" color="gold" fallback="—" />
         </template>
 
         <template v-if="column.dataIndex === 'productStatus'">
@@ -163,13 +161,37 @@
 
   function columns(): BasicColumn[] {
     return [
-      { title: t('iot.link.product.versionOverview.col.productName'), dataIndex: 'productName', width: 220 },
-      { title: t('iot.link.product.versionOverview.col.productIdentification'), dataIndex: 'productIdentification', width: 200 },
-      { title: t('iot.link.product.versionOverview.col.currentVersion'), dataIndex: 'currentVersion', width: 180 },
-      { title: t('iot.link.product.versionOverview.col.previousFullVersionNo'), dataIndex: 'previousFullVersionNo', width: 160 },
-      { title: t('iot.link.product.versionOverview.col.productStatus'), dataIndex: 'productStatus', width: 100 },
+      {
+        title: t('iot.link.product.versionOverview.col.productName'),
+        dataIndex: 'productName',
+        width: 220,
+      },
+      {
+        title: t('iot.link.product.versionOverview.col.productIdentification'),
+        dataIndex: 'productIdentification',
+        width: 200,
+      },
+      {
+        title: t('iot.link.product.versionOverview.col.currentVersion'),
+        dataIndex: 'currentVersion',
+        width: 180,
+      },
+      {
+        title: t('iot.link.product.versionOverview.col.previousFullVersionNo'),
+        dataIndex: 'previousFullVersionNo',
+        width: 160,
+      },
+      {
+        title: t('iot.link.product.versionOverview.col.productStatus'),
+        dataIndex: 'productStatus',
+        width: 100,
+      },
       { title: t('iot.link.product.product.appId'), dataIndex: 'appId', width: 120 },
-      { title: t('iot.link.product.product.manufacturerName'), dataIndex: 'manufacturerName', ellipsis: true },
+      {
+        title: t('iot.link.product.product.manufacturerName'),
+        dataIndex: 'manufacturerName',
+        ellipsis: true,
+      },
       { title: t('common.column.action'), dataIndex: 'action', width: 140, fixed: 'right' },
     ];
   }
@@ -216,6 +238,7 @@
   /** 跳到产品详情页 tab6 = 发布管理(走路由名,与产品列表进详情保持一致)。 */
   function goToVersionTab(record: any) {
     router.push({
+      // i18n-ignore: 路由名称(菜单定义),不是界面文字
       name: '产品详情',
       params: { id: record.id },
       query: { tab: '6' },
@@ -258,11 +281,21 @@
         transform: translateY(-2px);
       }
 
-      &.stat-total      { border-left: 3px solid #1677ff; }
-      &.stat-published  { border-left: 3px solid #52c41a; }
-      &.stat-canary     { border-left: 3px solid #fa8c16; }
-      &.stat-unpublished{ border-left: 3px solid #8c8c8c; }
-      &.stat-recent     { border-left: 3px solid #722ed1; }
+      &.stat-total {
+        border-left: 3px solid #1677ff;
+      }
+      &.stat-published {
+        border-left: 3px solid #52c41a;
+      }
+      &.stat-canary {
+        border-left: 3px solid #fa8c16;
+      }
+      &.stat-unpublished {
+        border-left: 3px solid #8c8c8c;
+      }
+      &.stat-recent {
+        border-left: 3px solid #722ed1;
+      }
 
       .stat-icon {
         margin-right: 6px;

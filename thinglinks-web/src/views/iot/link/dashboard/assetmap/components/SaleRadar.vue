@@ -1,4 +1,5 @@
 <template>
+  <!-- i18n-ignore: 未引用的模板示例组件 -->
   <Card title="销售统计" :loading="loading">
     <div ref="chartRef" :style="{ width, height }"></div>
   </Card>

@@ -8,4 +8,5 @@ export default {
   keep30000: 'Keep 30,000 records',
   keep100000: 'Keep 100,000 records',
   clearAll: 'Clear all',
+  clearConfirm: 'Clean up the data?',
 };

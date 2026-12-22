@@ -16,7 +16,7 @@
         </div>
         <div class="base_data">
           <!-- <div class="item">
-            <span>{{ t('iot.rule.plugin.pluginInstance.status') }}：</span>
+            <span>{{ t('iot.rule.plugin.pluginInstance.status') }}{{ t('common.colon') }}</span>
             <span class="orange" v-if="pluginInstanceDetail?.status == 0">{{
               getDictLabel('RULE_PLUGIN_INSTANCE_STATUS', pluginInstanceDetail?.status, '')
             }}</span>
@@ -31,11 +31,14 @@
             }}</span>
           </div> -->
           <div class="item">
-            <span>{{ t('iot.rule.plugin.pluginInstance.machineIp') }}：</span>
+            <span>{{ t('iot.rule.plugin.pluginInstance.machineIp') }}{{ t('common.colon') }}</span>
             <span>{{ pluginInstanceDetail.machineIp }}</span>
           </div>
           <div class="item">
-            <span>{{ t('iot.rule.plugin.pluginInstance.instanceIdentification') }}：</span>
+            <span
+              >{{ t('iot.rule.plugin.pluginInstance.instanceIdentification')
+              }}{{ t('common.colon') }}</span
+            >
             <span>{{ pluginInstanceDetail.instanceIdentification }}</span>
           </div>
         </div>
@@ -463,10 +466,22 @@
       async function fetchRleServerMonitor() {
         const res = await ruleServerMonitor();
         Object.assign(serverMonitorData, res);
-        chartData.sys = createCpuEchart(serverMonitorData.cpu.sys, 'cpu使用率');
-        chartData.used = createCpuEchart(serverMonitorData.cpu.used, '用户使用率');
-        chartData.free = createCpuEchart(serverMonitorData.cpu.free, '当前空闲率');
-        chartData.usage = createCpuEchart(serverMonitorData.mem.usage, '使用率');
+        chartData.sys = createCpuEchart(
+          serverMonitorData.cpu.sys,
+          t('iot.rule.plugin.pluginInstance.chart.cpu'),
+        );
+        chartData.used = createCpuEchart(
+          serverMonitorData.cpu.used,
+          t('iot.rule.plugin.pluginInstance.chart.user'),
+        );
+        chartData.free = createCpuEchart(
+          serverMonitorData.cpu.free,
+          t('iot.rule.plugin.pluginInstance.chart.idle'),
+        );
+        chartData.usage = createCpuEchart(
+          serverMonitorData.mem.usage,
+          t('iot.rule.plugin.pluginInstance.chart.usage'),
+        );
       }
       function createCpuEchart(value, name) {
         return {

@@ -6,14 +6,31 @@ import XEUtils from 'xe-utils';
 import VXETable from 'vxe-table';
 import VXETablePluginAntd from 'vxe-table-plugin-antd';
 import 'vxe-table/lib/style.css';
+import enUS from 'vxe-table/es/locale/lang/en-US';
+import jaJP from 'vxe-table/es/locale/lang/ja-JP';
 import zhCN from 'vxe-table/es/locale/lang/zh-CN';
+import { useLocaleStoreWithOut } from '/@/store/modules/locale';
 //vexTable(antd插件)
 import 'vxe-table-plugin-antd/dist/style.css';
 import './style/index.less';
 
+// 组件自带的英文有几处不通顺，这里更正
+const enMessages = XEUtils.merge({}, enUS, {
+  vxe: {
+    form: { folding: 'Collapse', unfolding: 'Expand' },
+    pager: { total: '{0} items' },
+  },
+});
+
+const messages = { 'zh-CN': zhCN, 'en-US': enMessages, ja: jaJP };
+
 // 按需加载的方式默认是不带国际化的，自定义国际化需要自行解析占位符 '{0}'，例如：
 VXETable.setup({
-  i18n: (key, args) => XEUtils.toFormatString(XEUtils.get(zhCN, key), args),
+  // 分页、工具栏等内置文字跟随界面语言
+  i18n: (key, args) => {
+    const message = messages[useLocaleStoreWithOut().getLocale] ?? zhCN;
+    return XEUtils.toFormatString(XEUtils.get(message, key), args);
+  },
   size: 'medium', // 全局尺寸 medium, small, mini
   // zIndex: 999, // 全局 zIndex 起始值，如果项目的的 z-index 样式值过大时就需要跟随设置更大，避免被遮挡
   // version: 0, // 版本号，对于某些带数据缓存的功能有用到，上升版本号可以用于重置数据
@@ -36,10 +53,11 @@ VXETable.setup({
     columnConfig: {
       // 每一列是否启用列宽调整
       resizable: true,
-      minWidth: 100,
+      minWidth: 130,
     },
     checkboxConfig: {
       // 复选框显示的字段名，可以直接显示在复选框中
+      // i18n-ignore: 数据字段名，不是界面文字
       labelField: '序号',
       //是否保留勾选状态，对于某些场景可能会用到，比如数据被刷新之后还保留之前选中的状态（需要有 row-config.keyField）
       reserve: true,
@@ -86,7 +104,7 @@ VXETable.setup({
       custom: true,
     },
     formConfig: {
-      titleWidth: 100,
+      titleWidth: 130,
       titleAlign: 'right',
       // 所有设置标题内容过长时显示为省略号
       // string | boolean

@@ -21,7 +21,7 @@
           badgeField="effectiveType"
           :badgeDictType="DictEnum.RULE_EFFECTIVE_TYPE"
           :extraActions="cardExtraActions"
-          detailRouteName="场景详情"
+          :detailRouteName="'场景详情' /* i18n-ignore: 路由名，与菜单一致 */"
           @input="getSwitchChange"
           @view="handleView"
           @extraAction="handleCardExtraAction"
@@ -254,6 +254,7 @@
       function handleView(record: Recordable, e?: Event) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名，与菜单一致
           name: '场景详情',
           params: { id: record.id },
           query: { id: record.id, type: 'handleView' },

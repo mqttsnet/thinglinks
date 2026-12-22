@@ -1,7 +1,7 @@
 <template>
   <div class="real-time-info">
     <div>
-      <div class="label">{{ t('video.media.proxy.playUrl') }}：</div>
+      <div class="label">{{ t('video.media.proxy.playUrl') }}{{ t('common.colon') }}</div>
       <a-input :value="sharedUrls.page" disabled>
         <template #addonAfter>
           <SvgIcon name="copy" @click="copy(sharedUrls.page)" />
@@ -9,7 +9,7 @@
       </a-input>
     </div>
     <div>
-      <div class="label">iframe：</div>
+      <div class="label">iframe{{ t('common.colon') }}</div>
       <a-input :value="sharedUrls.iframe" disabled>
         <template #addonAfter>
           <SvgIcon name="copy" @click="copy(sharedUrls.iframe)" />
@@ -17,7 +17,7 @@
       </a-input>
     </div>
     <div>
-      <div class="label">{{ t('video.media.proxy.resourceUrl') }}：</div>
+      <div class="label">{{ t('video.media.proxy.resourceUrl') }}{{ t('common.colon') }}</div>
       <a-input :value="videoUrl || ''" disabled>
         <template #addonBefore>
           <a-select :value="t('video.media.proxy.moreUrl')" :dropdown-match-select-width="false">

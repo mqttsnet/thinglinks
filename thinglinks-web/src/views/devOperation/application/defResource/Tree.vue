@@ -7,7 +7,7 @@
         :disabled="data.appDisabled"
         :options="data.applicationList"
         labelInValue
-        placeholder="选择应用"
+        :placeholder="t('devOperation.application.defResource.selectApplication')"
         showSearch
         style="width: 100%; margin-bottom: 1rem"
         @change="handleChange"
@@ -32,7 +32,7 @@
         {{ t('common.redo') }}
       </a-button>
       <a-button class="mr-2" preIcon="ant-design:clear-outlined" @click="handleClearCache()">
-        刷新缓存
+        {{ t('devOperation.application.defResource.refreshCache') }}
       </a-button>
     </div>
     <BasicTree
@@ -123,7 +123,7 @@
       function getTree() {
         const tree = unref(treeRef);
         if (!tree) {
-          throw new Error('树结构加载失败,请刷新页面');
+          throw new Error(t('devOperation.application.defResource.treeLoadFailed'));
         }
         return tree;
       }
@@ -135,13 +135,13 @@
         data.appDisabled = params?.id ? true : false;
 
         data.applicationList = applications.map((item) => ({
-          label: item.name,
+          label: t(item.name || ''),
           value: item.id,
           key: item.id,
         }));
         if (applications && applications.length > 0) {
           applicationRef.value = applications[0]?.id;
-          applicationRef.label = applications[0]?.name;
+          applicationRef.label = t(applications[0]?.name || '');
           await fetch(applicationRef.value);
         }
       });
@@ -159,7 +159,7 @@
               treeData.value,
               (item, parent) => {
                 item.key = item.id;
-                item.title = item.name;
+                item.title = t(item.name);
                 item.keyLinks = [...(parent.keyLinks || []), item.id];
                 item.slots = { titleBefore: 'titleBefore' };
                 return item;
@@ -171,7 +171,7 @@
               getTree().setCheckedKeys({ checked: [], halfChecked: [] });
             }, 0);
           } else {
-            createMessage.warn('请先选择应用');
+            createMessage.warn(t('devOperation.application.defResource.selectApplicationFirst'));
           }
         } finally {
           treeLoading.value = false;
@@ -321,7 +321,7 @@
       async function batchDelete(ids: string[]) {
         createConfirm({
           iconType: 'warning',
-          content: '选中节点及其子结点将被永久删除, 是否确定删除？',
+          content: t('devOperation.application.defResource.confirmDeleteTree'),
           onOk: async () => {
             try {
               await remove(ids);
@@ -367,15 +367,15 @@
       async function handleClearCache() {
         const applicationId = applicationRef.value;
         if (!applicationId) {
-          createMessage.warn('请先选择应用');
+          createMessage.warn(t('devOperation.application.defResource.selectApplicationFirst'));
           return;
         }
         try {
           await clearCache(applicationId);
-          createMessage.success('缓存刷新成功');
+          createMessage.success(t('devOperation.application.defResource.cacheRefreshed'));
           await fetch(applicationId);
         } catch (e) {
-          createMessage.error('缓存刷新失败');
+          createMessage.error(t('devOperation.application.defResource.cacheRefreshFailed'));
         }
       }
 

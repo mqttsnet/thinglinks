@@ -30,7 +30,8 @@ export default {
     sourceTopic: '来源 Topic',
     rawJson: '原始 JSON 报文',
     submit: '触发',
-    placeholder: '粘贴 BifroMQ Kafka JSON,如 { "clientId":"xxx", "topic":"...", "payload":"base64..." }',
+    placeholder: () =>
+      '粘贴 BifroMQ Kafka JSON,如 { "clientId":"xxx", "topic":"...", "payload":"base64..." }',
     outcome: '执行结果',
     outcomeStatus: '状态',
     outcomeLatency: '总耗时(ms)',

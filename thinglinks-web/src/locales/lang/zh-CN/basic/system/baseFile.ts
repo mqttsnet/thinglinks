@@ -17,4 +17,14 @@ export default {
   debug: '调试上传',
   preview: '文件预览',
   file: '文件',
+  privateResource: '私有资源',
+  publicResource: '公共资源',
+  debugHelp:
+    '上面的3个参数可以实时控制本组件传递到后台的对应的参数，此功能一般只开放给开发人员调试使用。',
+  titleHelp1: '1. “调试上传”按钮：用于开发人员测试上传接口是否支持所有的参数',
+  titleHelp2: '2. “上传”按钮：用于演示如何直接上传附件',
+  titleHelp3: '3. 这里查询的是base库 com_file 表的数据',
+  baseTableTitle: 'base库-文件上传记录',
+  batchDownloadConfirm: '确定要批量下载吗？',
+  uploaded: '已上传{count}个文件',
 };

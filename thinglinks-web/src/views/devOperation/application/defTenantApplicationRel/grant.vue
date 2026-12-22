@@ -62,7 +62,7 @@
           replace({
             name: RouteEnum.APPLICATION_GRANT_MANAGE,
           });
-          createMessage.success('授权成功');
+          createMessage.success(t('devOperation.application.defTenantApplicationRel.grantSuccess'));
         } finally {
         }
       }

@@ -110,10 +110,10 @@
     try {
       data.key = MsgTemplateCodeEnum.REGISTER_SMS;
       const username = await registerByMobile(data);
-      createMessage.success(`注册成功,请使用${username}登录系统`);
+      createMessage.success(t('sys.login.registerSuccess', { username }));
       handleBackLogin();
     } catch (error) {
-      createMessage.error('注册失败');
+      createMessage.error(t('sys.login.registerFail'));
     }
   }
 </script>

@@ -25,6 +25,7 @@
         typeList: [
           {
             id: 1,
+            // i18n-ignore: 该组件没有任何引用
             name: '属性上报',
           },
         ],

@@ -23,12 +23,12 @@
             <div class="header-meta">
               <span>
                 <GlobalOutlined />
-                {{ t('video.device.info.host') }}：{{ displayVal(videoNodeDetail.host) }}:{{ displayVal(videoNodeDetail.port) }}
+                {{ t('video.device.info.host') }}{{ t('common.colon') }}{{ displayVal(videoNodeDetail.host) }}:{{ displayVal(videoNodeDetail.port) }}
               </span>
               <a-divider type="vertical" />
               <span>
                 <KeyOutlined />
-                {{ t('video.device.info.deviceIdentification') }}：{{ displayVal(videoNodeDetail.deviceIdentification) }}
+                {{ t('video.device.info.deviceIdentification') }}{{ t('common.colon') }}{{ displayVal(videoNodeDetail.deviceIdentification) }}
               </span>
               <a-divider type="vertical" />
               <span>
@@ -65,7 +65,7 @@
               {{ videoNodeDetail.onlineStatus ? t('video.device.info.online') : t('video.device.info.offline') }}
             </div>
             <div class="metric-sub-text">
-              {{ t('video.device.info.registerTime') }}：{{ displayVal(videoNodeDetail.registerTime) }}
+              {{ t('video.device.info.registerTime') }}{{ t('common.colon') }}{{ displayVal(videoNodeDetail.registerTime) }}
             </div>
           </div>
         </Card>

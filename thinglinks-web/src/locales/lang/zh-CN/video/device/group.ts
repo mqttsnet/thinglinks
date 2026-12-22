@@ -40,4 +40,5 @@ export default {
     deviceIdentification: '要绑定的设备国标编号（20位数字）',
     channelIdentification: '要绑定的通道国标编号，留空表示绑定整个设备',
   },
+  operationFailed: '操作失败',
 };

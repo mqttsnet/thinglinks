@@ -20,4 +20,5 @@ export default {
   exception: '异常日志',
   requestParam: '请求参数',
   responseParam: '响应参数',
+  clearConfirm: '确认要清理数据吗？',
 };

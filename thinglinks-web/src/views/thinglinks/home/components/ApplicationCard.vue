@@ -5,16 +5,29 @@
     :class="{ 'is-current': isCurrent, 'is-expired': isExpired }"
     @click="handleClick"
   >
-    <div class="home-app-card__logo" :style="{ background: gradient.gradient, color: gradient.textColor }">
-      <img v-if="app.logoUrl" :src="app.logoUrl" :alt="app.name" @error="logoLoaded = false" v-show="logoLoaded" />
+    <div
+      class="home-app-card__logo"
+      :style="{ background: gradient.gradient, color: gradient.textColor }"
+    >
+      <img
+        v-if="app.logoUrl"
+        :src="app.logoUrl"
+        :alt="appName"
+        @error="logoLoaded = false"
+        v-show="logoLoaded"
+      />
       <span v-else-if="!logoLoaded || !app.logoUrl" class="home-app-card__logo-fallback">
         {{ initial }}
       </span>
     </div>
     <div class="home-app-card__body">
       <div class="home-app-card__header">
-        <span class="home-app-card__name">{{ app.name }}</span>
-        <span v-if="isExternal" class="home-app-card__external" :title="t('workbench.apps.newTabTip')">
+        <span class="home-app-card__name">{{ appName }}</span>
+        <span
+          v-if="isExternal"
+          class="home-app-card__external"
+          :title="t('workbench.apps.newTabTip')"
+        >
           <Icon icon="ant-design:export-outlined" :size="12" />
         </span>
       </div>
@@ -22,16 +35,20 @@
         <span v-if="versionLabel" class="home-app-card__version">{{ versionLabel }}</span>
         <a-tag v-if="typeLabel" color="blue" class="home-app-card__type">{{ typeLabel }}</a-tag>
       </div>
-      <div v-if="app.introduce" class="home-app-card__desc">{{ app.introduce }}</div>
+      <div v-if="app.introduce" class="home-app-card__desc">{{ t(app.introduce) }}</div>
       <div v-if="showLicense && licenseInfo" class="home-app-card__license">
         <div class="home-app-card__license-row">
           <Icon icon="ant-design:safety-certificate-outlined" :size="12" />
-          <span class="home-app-card__license-label">{{ t('thinglinks.home.application.licenseGrantedAt') }}</span>
+          <span class="home-app-card__license-label">{{
+            t('thinglinks.home.application.licenseGrantedAt')
+          }}</span>
           <span class="home-app-card__license-value">{{ licenseInfo.grantedAt }}</span>
         </div>
         <div class="home-app-card__license-row">
           <Icon icon="ant-design:clock-circle-outlined" :size="12" />
-          <span class="home-app-card__license-label">{{ t('thinglinks.home.application.licenseExpireAt') }}</span>
+          <span class="home-app-card__license-label">{{
+            t('thinglinks.home.application.licenseExpireAt')
+          }}</span>
           <span
             class="home-app-card__license-value"
             :class="{
@@ -88,8 +105,11 @@
 
   const isExternal = computed(() => /^https?:\/\//i.test(props.app?.url || ''));
 
+  // 内置应用名来自后端，按 menu.ts 翻译；自建应用原样显示
+  const appName = computed(() => (props.app?.name ? t(props.app.name) : ''));
+
   const initial = computed(() =>
-    (props.app?.name || props.app?.appKey || 'A').slice(0, 1).toUpperCase(),
+    (appName.value || props.app?.appKey || 'A').slice(0, 1).toUpperCase(),
   );
 
   // 版本号统一展示规则：
@@ -138,9 +158,8 @@
     if (!props.app) return null;
     const created = props.app.createdTime;
     const expiration = props.app.expirationTime;
-    const grantedAt = created && dayjs(created).isValid()
-      ? dayjs(created).format('YYYY-MM-DD')
-      : '-';
+    const grantedAt =
+      created && dayjs(created).isValid() ? dayjs(created).format('YYYY-MM-DD') : '-';
 
     let expireAt = t('thinglinks.home.application.licensePermanent');
     let isPermanent = true;

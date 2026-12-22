@@ -2,7 +2,7 @@
   <BasicModal
     v-bind="$attrs"
     @register="registerModal"
-    :title="'新增设备升级'"
+    :title="t('iot.link.ota.otaUpgradeRecords.addDeviceTitle')"
     :maskClosable="false"
     @ok="handleSubmit"
     :destroyOnClose="true"
@@ -29,14 +29,16 @@
           </a-col>
           <a-col :span="12">
             <div class="select-all-device" @click="selectTypeFn(2)">
-              <span>自定义</span>
+              <span>{{ t('iot.link.ota.otaUpgradeRecords.custom') }}</span>
               <img :src="commonDevice" alt="" />
             </div>
           </a-col>
         </a-row>
         <div class="select-device" v-else>
           <div class="return">
-            <a-button type="primary" @click="selectType = 1">返回</a-button>
+            <a-button type="primary" @click="selectType = 1">{{
+              t('iot.link.ota.otaUpgradeRecords.back')
+            }}</a-button>
           </div>
           <a-row :gutter="[24, 24]">
             <a-col :span="6">
@@ -57,7 +59,9 @@
       </div>
     </div>
     <template #appendFooter>
-      <a-button type="primary" @click="confirm">确定</a-button>
+      <a-button type="primary" @click="confirm">{{
+        t('iot.link.ota.otaUpgradeRecords.confirm')
+      }}</a-button>
     </template>
   </BasicModal>
 </template>
@@ -112,7 +116,7 @@
             (item) => device.deviceIdentification === item.deviceIdentification,
           )
         ) {
-          createMessage.warning('已选择该设备，无需重新选择');
+          createMessage.warning(t('iot.link.ota.otaUpgradeRecords.deviceAlreadySelected'));
         } else {
           state.selectedDevice.push(device);
         }
@@ -128,7 +132,7 @@
 
       const confirm = async () => {
         if (!state.selectedDevice.length && state.selectType === 2) {
-          return createMessage.warning('请选择需要升级的数据');
+          return createMessage.warning(t('iot.link.ota.otaUpgradeRecords.tips.selectDevice'));
         }
 
         let deviceIdentificationList = [];

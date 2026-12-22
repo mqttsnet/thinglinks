@@ -164,6 +164,7 @@
       function handleView(record, e: MouseEvent) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名，与菜单一致
           name: '插件详情',
           params: {
             id: record.id,

@@ -5,8 +5,8 @@
     showFooter
     width="50%"
     :maskClosable="false"
-    title="查看秘钥"
-    okText="下载开发者秘钥"
+    :title="t('basic.open.accessKey.viewKeys')"
+    :okText="t('basic.open.accessKey.downloadKeys')"
     @ok="handleSubmit"
   >
     <BasicForm @register="registerForm" />
@@ -56,10 +56,7 @@
           setDrawerProps({ confirmLoading: true });
 
           const item = await getFieldsValue();
-          let text = downloadTemplate
-            .replace('{appId}', item.appId)
-            .replace('{privateKeyIsv}', item.privateKeyIsv)
-            .replace('{publicKeyPlatform}', item.publicKeyPlatform);
+          const text = downloadTemplate(item);
 
           downloadByData(text, `${item.appId}_${new Date().getTime()}.txt`);
         } finally {

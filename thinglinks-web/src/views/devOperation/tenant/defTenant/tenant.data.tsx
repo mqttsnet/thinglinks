@@ -42,12 +42,12 @@ export const columns: BasicColumn[] = [
   {
     title: t('devOperation.tenant.defTenant.registerType'),
     dataIndex: ['echoMap', 'registerType'],
-    width: 100,
+    width: 140,
   },
   {
     title: t('devOperation.tenant.defTenant.state'),
     dataIndex: 'state',
-    width: 80,
+    width: 110,
     customRender: ({ record }) => {
       if (!Reflect.has(record, 'pendingStatus')) {
         record.pendingStatus = false;
@@ -332,11 +332,11 @@ export const viewFormSchema = (): DescItem[] => {
     {
       field: 'divider-selects3',
 
-      label: '地区信息',
+      label: t('devOperation.tenant.defTenant.regionInfo'),
     },
     {
       field: 'area',
-      label: '地区',
+      label: t('devOperation.tenant.defTenant.area'),
       render: (_curVal, data) => echoMapText(data, 'area'),
     },
     {
@@ -393,7 +393,7 @@ export const viewFormSchema2: DescItem[] = [
   },
   {
     field: 'area',
-    label: '地区',
+    label: t('devOperation.tenant.defTenant.area'),
   },
   {
     field: 'address',
@@ -514,11 +514,11 @@ export const initDataFormSchema = (onChange: Fn): FormSchema[] => {
       componentProps: {
         options: [
           {
-            label: '系统内置数据源',
+            label: t('devOperation.tenant.defTenant.systemDatasource'),
             value: TenantConnectTypeEnum.SYSTEM,
           },
           {
-            label: '自定义数据源',
+            label: t('devOperation.tenant.defTenant.customDatasource'),
             value: TenantConnectTypeEnum.CUSTOM,
             disabled: ![
               MultiTenantTypeEnum.DATASOURCE,
@@ -532,7 +532,7 @@ export const initDataFormSchema = (onChange: Fn): FormSchema[] => {
     },
     {
       field: 'baseDatasourceId',
-      label: '基础库',
+      label: t('devOperation.tenant.defTenant.baseDatasource'),
       component: 'ApiSelect',
       componentProps: {
         api: query,
@@ -545,7 +545,7 @@ export const initDataFormSchema = (onChange: Fn): FormSchema[] => {
     },
     {
       field: 'extendDatasourceId',
-      label: '时序库',
+      label: t('devOperation.tenant.defTenant.extendDatasource'),
       component: 'ApiSelect',
       componentProps: {
         api: query,
@@ -620,7 +620,7 @@ export const userColumns: BasicColumn[] = [
   {
     title: t('devOperation.tenant.defUser.state'),
     dataIndex: 'state',
-    width: 80,
+    width: 110,
     filters: [...stateFilters()],
     filterMultiple: false,
     format: (text) => {

@@ -25,7 +25,7 @@
 - 接口名：member.info.get
 - 版本号：1.0
 - 请求方式：GET
-- 请求参数：name=jim&age=123&address=xxx
+- 请求参数：name=jim&age=22&address=xx
 
 它的业务参数为：
 
@@ -51,7 +51,7 @@ sign=（待生成）
 则待签名字符串为：
 
 ```
-address=xx&age=22&app_id=test_2020050924567817013559296&charset=UTF-8&method=member.info.get&name=jim&timestamp=2020-06-03 15:23:30&version=1.0
+address=xx&age=22&app_id=test_2020050924567817013559296&charset=UTF-8&method=member.info.get&name=jim&timestamp=2019-06-03 15:18:29&version=1.0
 ```
 
 使用各自语言对应的`SHA256WithRSA`签名函数并使用`应用私钥`对待签名字符串进行签名，对结果Base64编码，得到字符串：`adfdxadsf3asdfa`

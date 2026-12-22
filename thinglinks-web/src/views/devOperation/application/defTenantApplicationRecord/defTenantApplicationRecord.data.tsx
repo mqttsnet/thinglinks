@@ -1,7 +1,7 @@
 import { Tag } from 'ant-design-vue';
 import { BasicColumn, FormSchema } from '/@/components/Table';
 import { useI18n } from '/@/hooks/web/useI18n';
-import { query as queryApplication } from '/@/api/devOperation/application/defApplication';
+import { queryApplicationOptions as queryApplication } from '/@/utils/thinglinks/application';
 import { query as queryTenant } from '/@/api/devOperation/tenant/tenant';
 import { FormSchemaExt } from '/@/api/thinglinks/common/formValidateService';
 import { ApplicationGrantTypeEnum, TenantStatusEnum } from '/@/enums/biz/tenant';
@@ -23,6 +23,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('devOperation.application.defTenantApplicationRecord.applicationName'),
       dataIndex: 'applicationName',
+      customRender: ({ record }) => t(record.applicationName),
       // width: 180,
     },
     {

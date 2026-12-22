@@ -206,6 +206,7 @@
 
   const loadDistrictData = async (adcode?: string) => {
     const isCountryRequest = !adcode;
+    // i18n-ignore: 高德 API 的查询参数
     const targetAdcode = adcode ?? '中国';
 
     if (isCountryRequest && state.provinceOptions.length) {

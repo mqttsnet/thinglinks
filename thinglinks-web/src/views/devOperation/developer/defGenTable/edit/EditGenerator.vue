@@ -5,10 +5,10 @@
         {{ t('devOperation.developer.defGenTable.downloadFrontend') }}
       </a-button>
       <a-button :loading="loading" class="mr-2" type="default" @click="downloadFrontSoybean">
-        下载前端(Soybean)
+        {{ t('devOperation.developer.defGenTable.downloadFrontendSoybean') }}
       </a-button>
       <a-button :loading="loading" class="mr-2" type="default" @click="downloadFrontVben5">
-        下载前端(Vben5)
+        {{ t('devOperation.developer.defGenTable.downloadFrontendVben5') }}
       </a-button>
       <a-button :loading="loading" class="mr-2" type="default" @click="downloadBackend">
         {{ t('devOperation.developer.defGenTable.downloadBackend') }}
@@ -16,13 +16,13 @@
     </template>
     <template #submitBefore>
       <a-button :loading="loading" class="mr-2" type="primary" @click="generatorFront">
-        生成前端
+        {{ t('devOperation.developer.defGenTable.generatorFrontend') }}
       </a-button>
       <a-button :loading="loading" class="mr-2" type="primary" @click="generatorFrontSoybean">
-        生成前端(Soybean)
+        {{ t('devOperation.developer.defGenTable.generatorFrontendSoybean') }}
       </a-button>
       <a-button :loading="loading" class="mr-2" type="primary" @click="generatorFrontVben5">
-        生成前端(Vben5)
+        {{ t('devOperation.developer.defGenTable.generatorFrontendVben5') }}
       </a-button>
     </template>
   </BasicForm>
@@ -102,7 +102,7 @@
             downloadFile(response);
             createMessage.success(t('common.tips.downloadSuccess'));
           } else {
-            createMessage.error('下载失败，请认真检查【生成信息】是否填写完整并保存成功！');
+            createMessage.error(t('devOperation.developer.defGenTable.downloadFailed'));
           }
         } catch (e: any) {
           const obj = (await blobToObj(e?.response?.data)) as any;
@@ -124,7 +124,7 @@
           const defGenVo = { ids: unref(tableIdListRef), template, fileOverrideConfig };
           await generatorCode(defGenVo);
 
-          createMessage.success('代码生成成功，请在[生成路径]查看');
+          createMessage.success(t('devOperation.developer.defGenTable.codeView'));
         } finally {
           setLoading(false);
         }

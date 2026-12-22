@@ -10,7 +10,9 @@
                 <AlertOutlined />
               </div>
               <div class="stat-card__content">
-                <div class="stat-card__value" style="color: #1890ff">{{ statsData.totalCount || 0 }}</div>
+                <div class="stat-card__value" style="color: #1890ff">{{
+                  statsData.totalCount || 0
+                }}</div>
                 <div class="stat-card__label">{{ t('video.device.alarm.stats.totalCount') }}</div>
               </div>
             </div>
@@ -23,7 +25,9 @@
                 <ExclamationCircleOutlined />
               </div>
               <div class="stat-card__content">
-                <div class="stat-card__value" style="color: #faad14">{{ statsData.unhandledCount || 0 }}</div>
+                <div class="stat-card__value" style="color: #faad14">{{
+                  statsData.unhandledCount || 0
+                }}</div>
                 <div class="stat-card__label">{{ t('video.device.alarm.stats.pendingCount') }}</div>
               </div>
             </div>
@@ -49,7 +53,9 @@
                 <PieChartOutlined />
               </div>
               <div class="stat-card__content">
-                <div class="stat-card__label" style="margin-bottom: 4px">{{ t('video.device.alarm.stats.priorityDistribution') }}</div>
+                <div class="stat-card__label" style="margin-bottom: 4px">{{
+                  t('video.device.alarm.stats.priorityDistribution')
+                }}</div>
                 <div class="priority-tags">
                   <a-tag
                     v-for="item in statsData.byPriority"
@@ -59,7 +65,9 @@
                   >
                     L{{ item.name }}: {{ item.count }}
                   </a-tag>
-                  <span v-if="!statsData.byPriority?.length" class="no-data">{{ t('video.device.alarm.stats.noData') }}</span>
+                  <span v-if="!statsData.byPriority?.length" class="no-data">{{
+                    t('video.device.alarm.stats.noData')
+                  }}</span>
                 </div>
               </div>
             </div>
@@ -69,11 +77,7 @@
     </div>
 
     <!-- 表格/卡片切换 -->
-    <BasicTable
-      @register="registerTable"
-      :switchFlag="switchFlag"
-      @switch-change="getSwitchChange"
-    >
+    <BasicTable @register="registerTable" :switchFlag="switchFlag" @switch-change="getSwitchChange">
       <template #cardView="{ searchData, title }">
         <BusinessCardList
           ref="cardListRef"
@@ -106,7 +110,7 @@
           @click="handleBatchIgnore"
           :disabled="!selectedRowKeys.length"
         >
-          批量忽略 ({{ selectedRowKeys.length }})
+          {{ t('video.device.alarm.stats.batchIgnore') }} ({{ selectedRowKeys.length }})
         </a-button>
         <a-button preIcon="ant-design:swap-outlined" @click="switchView">
           {{ t('common.switchView') }}
@@ -173,11 +177,7 @@
     PieChartOutlined,
     WarningOutlined,
   } from '@ant-design/icons-vue';
-  import {
-    page,
-    statistics,
-    batchIgnore,
-  } from '/@/api/video/device/alarm';
+  import { page, statistics, batchIgnore } from '/@/api/video/device/alarm';
   import { handleFetchParams } from '/@/utils/thinglinks/common';
   import { useDetailRoute } from '/@/hooks/web/usePage';
   import { columns, searchFormSchema } from './alarm.data';
@@ -233,7 +233,12 @@
       });
 
       const getPriorityColor = (level: string | undefined): string => {
-        const colors: Record<string, string> = { '1': 'red', '2': 'orange', '3': 'blue', '4': 'green' };
+        const colors: Record<string, string> = {
+          '1': 'red',
+          '2': 'orange',
+          '3': 'blue',
+          '4': 'green',
+        };
         return colors[level || ''] || 'default';
       };
 
@@ -243,7 +248,9 @@
         if (res?.records) {
           res.records.forEach((r: any) => {
             // 拼接卡片标题
-            r.alarmTitle = `${r.deviceIdentification || ''} - ${r.alarmDescription || t('video.device.alarm.alarmFallback')}`;
+            r.alarmTitle = `${r.deviceIdentification || ''} - ${
+              r.alarmDescription || t('video.device.alarm.alarmFallback')
+            }`;
             // 处理状态标签（badge 显示）
             const statusText = r.echoMap?.handleStatus || getStatusText(r.handleStatus) || '';
             r.handleStatusLabel = r.handleStatus === 0 ? statusText : null;
@@ -254,10 +261,22 @@
 
       const cardFields: CardField[] = [
         { label: t('video.device.alarm.cards.deviceId'), field: 'deviceIdentification', span: 24 },
-        { label: t('video.device.alarm.cards.alarmPriority'), field: 'echoMap.alarmPriority', span: 12 },
-        { label: t('video.device.alarm.cards.alarmMethod'), field: 'echoMap.alarmMethod', span: 12 },
+        {
+          label: t('video.device.alarm.cards.alarmPriority'),
+          field: 'echoMap.alarmPriority',
+          span: 12,
+        },
+        {
+          label: t('video.device.alarm.cards.alarmMethod'),
+          field: 'echoMap.alarmMethod',
+          span: 12,
+        },
         { label: t('video.device.alarm.cards.alarmTime'), field: 'alarmTime', span: 24 },
-        { label: t('video.device.alarm.cards.alarmDescription'), field: 'alarmDescription', span: 24 },
+        {
+          label: t('video.device.alarm.cards.alarmDescription'),
+          field: 'alarmDescription',
+          span: 24,
+        },
       ];
 
       const cardPermissions: CardPermissions = {};
@@ -429,7 +448,9 @@
               if (msg?.type === 'NEW_ALARM') {
                 notification.warning({
                   message: t('video.device.alarm.ws.newAlarm'),
-                  description: `${t('video.device.alarm.ws.device')} ${msg.deviceName || msg.deviceIdentification}: ${msg.alarmDescription || ''}`,
+                  description: `${t('video.device.alarm.ws.device')} ${
+                    msg.deviceName || msg.deviceIdentification
+                  }: ${msg.alarmDescription || ''}`,
                   duration: 6,
                 });
                 handleSuccess();

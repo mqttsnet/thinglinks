@@ -152,9 +152,9 @@ export const orgRoleSearchFormSchema = (): FormSchema[] => {
       component: 'RadioButtonGroup',
       componentProps: {
         options: [
-          { label: '全部', value: '-1' },
-          { label: '已绑定', value: '1' },
-          { label: '未绑定', value: '2' },
+          { label: t('basic.user.baseEmployee.all'), value: '-1' },
+          { label: t('basic.user.baseEmployee.bound'), value: '1' },
+          { label: t('basic.user.baseEmployee.unbound'), value: '2' },
         ],
       },
       defaultValue: '-1',

@@ -32,11 +32,11 @@ export const RootRoute: AppRouteRecordRaw = {
 
 export const DocMenu1: AppRouteModule[] = [
   {
-    name: '首页',
+    name: '首页', // i18n-ignore: 路由名称
     path: '/welcome/index',
     component: () => import('/@/views/open/welcome/index.vue'),
     meta: {
-      title: '首页',
+      title: '首页', // i18n-ignore: 显示时按 menu.ts 翻译
       ignoreAuth: true,
     },
   },
@@ -44,39 +44,39 @@ export const DocMenu1: AppRouteModule[] = [
 
 export const DocMenu2: AppRouteModule[] = [
   {
-    name: '开放文档',
+    name: '开放文档', // i18n-ignore: 路由名称
     path: '/doc/api',
     component: () => import('/@/views/open/doc/index.vue'),
     meta: {
-      title: '开放文档',
+      title: '开放文档', // i18n-ignore: 显示时按 menu.ts 翻译
       ignoreAuth: true,
     },
   },
   {
-    name: '帮助文档',
+    name: '帮助文档', // i18n-ignore: 路由名称
     path: '/doc/help',
     component: () => import('/@/views/open/help/index.vue'),
     meta: {
-      title: '帮助文档',
+      title: '帮助文档', // i18n-ignore: 显示时按 menu.ts 翻译
       ignoreAuth: true,
     },
   },
   {
-    name: '签名算法',
+    name: '签名算法', // i18n-ignore: 路由名称
     path: '/doc/sign',
     component: () => import('/@/views/open/sign/index.vue'),
     meta: {
-      title: '签名算法',
+      title: '签名算法', // i18n-ignore: 显示时按 menu.ts 翻译
       ignoreAuth: true,
     },
   },
 
   {
-    name: '全局响应码',
+    name: '全局响应码', // i18n-ignore: 路由名称
     path: '/doc/code',
     component: () => import('/@/views/open/code/index.vue'),
     meta: {
-      title: '全局响应码',
+      title: '全局响应码', // i18n-ignore: 显示时按 menu.ts 翻译
       ignoreAuth: true,
     },
   },
@@ -93,10 +93,10 @@ export const LoginRoute: AppRouteRecordRaw[] = [
   },
   {
     meta: {
-      title: '首页',
+      title: '首页', // i18n-ignore: 显示时按 menu.ts 翻译
       icon: 'ep:document',
     },
-    name: '根',
+    name: '根', // i18n-ignore: 路由名称
     path: '/welcome',
     redirect: '/welcome/index',
     component: DOC_LAYOUT,
@@ -104,7 +104,7 @@ export const LoginRoute: AppRouteRecordRaw[] = [
   },
   {
     meta: {
-      title: 'API文档',
+      title: 'API文档', // i18n-ignore: 显示时按 menu.ts 翻译
       icon: 'ep:document',
     },
     name: 'doc',
@@ -197,7 +197,7 @@ export const AfterMyTenantRoutes: AppRouteModule[] = [
     component: LAYOUT,
     redirect: '/myTenant/info',
     meta: {
-      title: '我的企业',
+      title: '我的企业', // i18n-ignore: 显示时按 menu.ts 翻译
       hideChildrenInMenu: true,
       hideMenu: true,
       icon: 'ant-design:group-outlined',
@@ -208,7 +208,7 @@ export const AfterMyTenantRoutes: AppRouteModule[] = [
         name: 'myTenantInfo',
         component: () => import('/@/views/basic/myTenant/index.vue'),
         meta: {
-          title: '我的企业',
+          title: '我的企业', // i18n-ignore: 显示时按 menu.ts 翻译
           hideMenu: true,
           icon: 'ant-design:group-outlined',
         },
@@ -219,11 +219,11 @@ export const AfterMyTenantRoutes: AppRouteModule[] = [
 export const AfterVbenRoutes: AppRouteModule[] = [
   {
     path: '/vben',
-    name: '静态示例',
+    name: '静态示例', // i18n-ignore: 路由名称
     component: LAYOUT,
     meta: {
       icon: 'ant-design:table-outlined',
-      title: '静态示例',
+      title: '静态示例', // i18n-ignore: 显示时按 menu.ts 翻译
     },
     redirect: '/about/index',
     children: routeModuleList,

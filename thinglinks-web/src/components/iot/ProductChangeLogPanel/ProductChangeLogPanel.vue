@@ -499,12 +499,12 @@
     .col-field {
       color: #5b6b82;
       font-weight: 500;
-      word-break: break-all;
+      word-break: break-word;
     }
 
     .col-val {
       min-width: 0;
-      word-break: break-all;
+      word-break: break-word;
       white-space: pre-wrap;
     }
 

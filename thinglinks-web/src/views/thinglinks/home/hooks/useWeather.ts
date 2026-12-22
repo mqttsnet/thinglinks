@@ -1,3 +1,4 @@
+import { useI18n } from '/@/hooks/web/useI18n';
 import { onMounted, reactive, toRefs } from 'vue';
 import md5 from 'crypto-js/md5';
 import { useDict } from '/@/components/Dict';
@@ -30,7 +31,12 @@ const CN_TO_CODE: Array<[RegExp, WeatherCode]> = [
 ];
 
 const AMAP_WEB_CRED_CACHE = 'thinglinks:home:amapWebCreds';
-const DEFAULT_FALLBACK = { adcode: '310000', city: '上海市' };
+const DEFAULT_FALLBACK = {
+  adcode: '310000',
+  get city() {
+    return useI18n().t('workbench.weather.fallbackCity');
+  },
+};
 const DICT_FETCH_TIMEOUT_MS = 3000;
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {

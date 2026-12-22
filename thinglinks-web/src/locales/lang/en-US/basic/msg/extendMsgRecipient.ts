@@ -1,10 +1,12 @@
 export default {
-  table: { title: 'ExtendMsgRecipient list' },
-  id: 'Id',
-  msgId: 'MsgId',
+  table: {
+    title: 'Message Recipients',
+  },
+  id: 'ID',
+  msgId: 'Task ID',
   recipient: 'Recipient',
-  createdBy: 'CreatedBy',
-  createdTime: 'CreatedTime',
-  updatedBy: 'UpdatedBy',
-  updatedTime: 'UpdatedTime',
+  createdBy: 'Created By',
+  createdTime: 'Created At',
+  updatedBy: 'Updated By',
+  updatedTime: 'Updated At',
 };

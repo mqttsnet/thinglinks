@@ -40,4 +40,5 @@ export default {
     deviceIdentification: 'バインドするデバイスの国標番号（20桁の数字）',
     channelIdentification: 'バインドするチャネルの国標番号、空欄でデバイス全体をバインド',
   },
+  operationFailed: '操作に失敗しました',
 };

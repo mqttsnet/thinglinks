@@ -13,4 +13,9 @@ export default {
   updatedBy: '修改人id',
   resetIsvKeys: '重置开发者秘钥',
   restPlatformKeys: '重置平台秘钥',
+  pkcs8: 'PKCS8(JAVA适用)',
+  pkcs1: 'PKCS1(非JAVA适用)',
+  fileNameTag: '秘钥',
+  downloadTemplate:
+    '\n请妥善保管以下参数，切勿泄露。\n\nAppId:\n{appId}\n\n开发者私钥(用来生成签名):\n{privateKeyIsv}\n\n平台公钥(用来校验签名是否正确):\n{publicKeyPlatform}\n\n',
 };

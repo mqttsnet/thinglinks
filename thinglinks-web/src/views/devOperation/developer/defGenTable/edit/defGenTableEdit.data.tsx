@@ -8,8 +8,10 @@ import { EntitySuperClassEnum, GenTypeEnum, PopupTypeEnum, TplEnum } from '/@/en
 import { FormSchemaExt } from '/@/api/thinglinks/common/formValidateService';
 import { query } from '/@/api/devOperation/tenant/datasourceConfig';
 import { findOnlineService } from '/@/api/devOperation/tenant/tenant';
-import { query as queryApplication } from '/@/api/devOperation/application/defApplication';
-import { tree as queryMenu } from '/@/api/devOperation/application/defResource';
+import {
+  queryApplicationOptions as queryApplication,
+  queryResourceTreeOptions as queryMenu,
+} from '/@/utils/thinglinks/application';
 import { query as queryTable } from '/@/api/devOperation/developer/defGenTable';
 import { useI18n } from '/@/hooks/web/useI18n';
 
@@ -24,22 +26,22 @@ const getAuthCode = async (formActionType: FormActionType, value: string, type: 
     const plusModuleName = model.plusModuleName;
     const entityName = lowerFirst(model.entityName);
     if (!plusApplicationName) {
-      createMessage.warn('请先填写【前端应用名】');
+      createMessage.warn(t('devOperation.developer.defGenTable.fillAppName'));
       return;
     }
     if (!plusModuleName) {
-      createMessage.warn('请先填写【前端模块名】');
+      createMessage.warn(t('devOperation.developer.defGenTable.fillModuleName'));
       return;
     }
     if (!entityName) {
-      createMessage.warn('请先填写【实体名称】');
+      createMessage.warn(t('devOperation.developer.defGenTable.fillEntityName'));
       return;
     }
     const auth = `${plusApplicationName}:${plusModuleName}:${entityName}:${type}`;
     const field = `${type}Auth`;
     setFieldsValue({ [field]: auth });
   } else {
-    createMessage.warn('无法生成！若您仍要采用系统规则生成，请先删除已输入的内容');
+    createMessage.warn(t('devOperation.developer.defGenTable.authExists'));
   }
 };
 
@@ -269,14 +271,28 @@ export const baseEditFormSchema = (): FormSchema[] => {
               setFieldsValue({ tplType: TplEnum.TREE });
               updateSchema({
                 field: 'treeName',
-                rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                rules: [
+                  { required: true },
+                  {
+                    min: 0,
+                    max: 255,
+                    message: t('devOperation.developer.defGenTable.maxLength255'),
+                  },
+                ],
               });
             } else {
               const model = await getFieldsValue();
               model.tplType === TplEnum.TREE && setFieldsValue({ tplType: TplEnum.SIMPLE });
               updateSchema({
                 field: 'treeName',
-                rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                rules: [
+                  { required: false },
+                  {
+                    min: 0,
+                    max: 255,
+                    message: t('devOperation.developer.defGenTable.maxLength255'),
+                  },
+                ],
               });
             }
           },
@@ -297,7 +313,7 @@ export const baseEditFormSchema = (): FormSchema[] => {
       colProps: {
         span: 12,
       },
-      helpMessage: ['Controller、Service、Manager、Mapper类需要继承谁？'],
+      helpMessage: [t('devOperation.developer.defGenTable.superClassHelp')],
     },
     {
       label: '@DS',
@@ -316,7 +332,14 @@ export const baseEditFormSchema = (): FormSchema[] => {
               updateSchema([
                 {
                   field: 'dsValue',
-                  rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: true },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'isDs',
@@ -329,7 +352,14 @@ export const baseEditFormSchema = (): FormSchema[] => {
               updateSchema([
                 {
                   field: 'dsValue',
-                  rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: false },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'isDs',
@@ -443,38 +473,94 @@ export const baseEditFormSchema = (): FormSchema[] => {
               updateSchema([
                 {
                   field: 'outputDir',
-                  rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: true },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'frontOutputDir',
-                  rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: true },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'frontSoyOutputDir',
-                  rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: true },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'frontVben5OutputDir',
-                  rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: true },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
               ]);
             } else {
               updateSchema([
                 {
                   field: 'outputDir',
-                  rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: false },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'frontOutputDir',
-                  rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: false },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'frontSoyOutputDir',
-                  rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: false },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
                 {
                   field: 'frontVben5OutputDir',
-                  rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                  rules: [
+                    { required: false },
+                    {
+                      min: 0,
+                      max: 255,
+                      message: t('devOperation.developer.defGenTable.maxLength255'),
+                    },
+                  ],
                 },
               ]);
             }
@@ -518,10 +604,10 @@ export const baseEditFormSchema = (): FormSchema[] => {
       },
     },
     {
-      label: '前端（Vben5）生成路径',
+      label: t('devOperation.developer.defGenTable.vben5OutputDir'),
       field: 'frontVben5OutputDir',
       component: 'Input',
-      helpMessage: ['非dev环境启动，此参数无效'],
+      helpMessage: [t('devOperation.developer.defGenTable.devOnlyParam')],
       ifShow: ({ values }) => {
         return values.genType === GenTypeEnum.GEN;
       },
@@ -607,14 +693,28 @@ export const baseEditFormSchema = (): FormSchema[] => {
             if (value === TplEnum.TREE) {
               await updateSchema({
                 field: 'treeName',
-                rules: [{ required: true }, { min: 0, max: 255, message: '长度不能超过255' }],
+                rules: [
+                  { required: true },
+                  {
+                    min: 0,
+                    max: 255,
+                    message: t('devOperation.developer.defGenTable.maxLength255'),
+                  },
+                ],
               });
               await setFieldsValue({ entitySuperClass: EntitySuperClassEnum.TREE_ENTITY });
             } else {
               await setFieldsValue({ entitySuperClass: EntitySuperClassEnum.ENTITY });
               await updateSchema({
                 field: 'treeName',
-                rules: [{ required: false }, { min: 0, max: 255, message: '长度不能超过255' }],
+                rules: [
+                  { required: false },
+                  {
+                    min: 0,
+                    max: 255,
+                    message: t('devOperation.developer.defGenTable.maxLength255'),
+                  },
+                ],
               });
             }
           },

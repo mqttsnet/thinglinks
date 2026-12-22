@@ -61,4 +61,5 @@ export default {
   portPlaceholder: '请输入端口号',
   portValidation: '请输入有效的端口号（1-65535）',
   portDuplicateError: '端口号不能重复',
+  unnamed: '未命名',
 };

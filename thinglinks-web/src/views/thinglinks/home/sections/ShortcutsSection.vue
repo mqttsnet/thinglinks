@@ -79,12 +79,10 @@
   const { createMessage } = useMessage();
 
   // 与 recentAccessGuard.ts 中的 ERROR_NAMES 对齐 ── 路由命中这些 name 视为 NotFound
-  const ERROR_ROUTE_NAMES = new Set([
-    'ErrorPage',
-    'PageNotFound',
-    'RedirectTo',
-    'ErrorLogPage',
-  ]);
+  const ERROR_ROUTE_NAMES = new Set(['ErrorPage', 'PageNotFound', 'RedirectTo', 'ErrorLogPage']);
+
+  // 菜单名和内置应用名按 menu.ts 翻译，查不到原样显示
+  const label = (name?: string) => (name ? t(name) : '');
 
   function isPinned(path: string) {
     return has(path);
@@ -132,15 +130,13 @@
     if (!item?.path) return;
     const targetAppId = item.applicationId;
     const currentAppId = userStore.getApplicationId;
-    const currentAppName = userStore.getApplicationName || '';
+    const currentAppName = label(userStore.getApplicationName);
 
     // —— 分支 1:明确同应用 ——
     if (targetAppId && targetAppId === currentAppId) {
       if (!isRouteResolvable(item.path)) {
         // 真同应用还 NotFound = 大概率是菜单下线 / 权限调整
-        createMessage.info(
-          t('workbench.shortcuts.permissionRevoked', { name: item.name }),
-        );
+        createMessage.info(t('workbench.shortcuts.permissionRevoked', { name: label(item.name) }));
         return;
       }
       router.push(item.path);
@@ -157,7 +153,7 @@
       // 当前应用解析不到 → 99% 是属于其他应用的菜单,引导用户切应用
       createMessage.info(
         t('workbench.shortcuts.menuNotInCurrentApp', {
-          name: item.name,
+          name: label(item.name),
           app: currentAppName,
         }),
       );
@@ -169,7 +165,7 @@
       // 有 applicationId 但缺 appKey ── 不正常的老数据,降级到引导切应用
       createMessage.info(
         t('workbench.shortcuts.menuNotInCurrentApp', {
-          name: item.name,
+          name: label(item.name),
           app: currentAppName,
         }),
       );
@@ -186,23 +182,22 @@
     }
 
     const target = apps.find(
-      (a: any) =>
-        a.appKey === item.applicationKey || String(a.id ?? '') === String(targetAppId),
+      (a: any) => a.appKey === item.applicationKey || String(a.id ?? '') === String(targetAppId),
     );
     if (!target) {
       createMessage.info(
-        t('workbench.shortcuts.appNotAccessible', { app: item.applicationName || '' }),
+        t('workbench.shortcuts.appNotAccessible', { app: label(item.applicationName) }),
       );
       return;
     }
     if (target.expirationTime && new Date(target.expirationTime).getTime() < Date.now()) {
       createMessage.warning(
-        t('workbench.shortcuts.appExpired', { app: target.name || item.applicationName || '' }),
+        t('workbench.shortcuts.appExpired', { app: label(target.name || item.applicationName) }),
       );
       return;
     }
 
-    createMessage.info(t('workbench.shortcuts.switchingApp', { app: target.name || '' }));
+    createMessage.info(t('workbench.shortcuts.switchingApp', { app: label(target.name) }));
     // 用最新 app 数据 launch ── 避免 stale 的 name/id 与后端不一致
     launch({ ...target, url: item.path });
   }

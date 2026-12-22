@@ -186,7 +186,11 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       dynamicRules: ({ values }) => {
         const rules: Rule[] = [];
         if (values.type === MsgTemplateTypeEnum.SMS) {
-          rules.push({ required: true, message: t('common.rules.require'), ruleType: RuleType.append });
+          rules.push({
+            required: true,
+            message: t('common.rules.require'),
+            ruleType: RuleType.append,
+          });
         }
         return rules;
       },
@@ -201,7 +205,11 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       dynamicRules: ({ values }) => {
         const rules: Rule[] = [];
         if (values.type === MsgTemplateTypeEnum.SMS) {
-          rules.push({ required: true, message: t('common.rules.require'), ruleType: RuleType.append });
+          rules.push({
+            required: true,
+            message: t('common.rules.require'),
+            ruleType: RuleType.append,
+          });
         }
         return rules;
       },
@@ -275,7 +283,7 @@ export const customFormSchemaRules = (
           async validator(_, value) {
             const model = await getFieldsValue();
             if (value && (await check(value, model?.id))) {
-              return Promise.reject(t('devOperation.ops.defMsgTemplate.code') + '已经存在');
+              return Promise.reject(t('devOperation.ops.defMsgTemplate.codeExists'));
             }
             return Promise.resolve();
           },

@@ -27,7 +27,8 @@ export default {
     sourceTopic: 'Source Topic',
     rawJson: 'Raw JSON',
     submit: 'Trigger',
-    placeholder: 'Paste BifroMQ Kafka JSON, e.g. { "clientId":"xxx", "topic":"...", "payload":"base64..." }',
+    placeholder: () =>
+      'Paste BifroMQ Kafka JSON, e.g. { "clientId":"xxx", "topic":"...", "payload":"base64..." }',
     outcome: 'Outcome',
     outcomeStatus: 'Status',
     outcomeLatency: 'Latency (ms)',

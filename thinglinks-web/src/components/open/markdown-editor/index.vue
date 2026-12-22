@@ -10,6 +10,7 @@
   import 'bytemd/dist/index.css';
   import 'highlight.js/styles/idea.css';
   import 'github-markdown-css/github-markdown.css';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   const props = defineProps({
     modelValue: {
@@ -19,7 +20,7 @@
     },
     placeholder: {
       type: String,
-      default: '请输入内容，支持Markdown语法',
+      default: () => useI18n().t('component.markdownEditor.placeholder'),
       required: false,
     },
     readonly: {

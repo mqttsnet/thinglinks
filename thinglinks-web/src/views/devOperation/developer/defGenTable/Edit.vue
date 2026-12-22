@@ -76,7 +76,7 @@
       const generatorRef = ref<any>(null);
 
       const pageState = reactive({
-        title: '修改字段配置',
+        title: t('devOperation.developer.defGenTable.editColumnConfig'),
         content: '',
         tableId: '',
         status: '',
@@ -143,7 +143,7 @@
             try {
               await getFormRef().validate();
             } catch (e) {
-              createMessage.warning('请完善表单信息');
+              createMessage.warning(t('devOperation.developer.defGenTable.completeForm'));
               pageState.current = 0;
               pageState.status = 'error';
               return;

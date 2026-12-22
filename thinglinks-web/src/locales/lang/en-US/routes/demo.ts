@@ -1,7 +1,7 @@
 export default {
   charts: {
     baiduMap: 'Baidu map',
-    aMap: 'A map',
+    aMap: 'AMap',
     googleMap: 'Google map',
     charts: 'Chart',
     map: 'Map',
@@ -146,20 +146,19 @@ export default {
 
     list: 'List page',
     listCard: 'Card list',
-    basic: 'Basic list',
     listBasic: 'Basic list',
     listSearch: 'Search list',
   },
   permission: {
     permission: 'Permission',
 
-    front: 'front-end',
+    front: 'Frontend',
     frontPage: 'Page',
     frontBtn: 'Button',
     frontTestA: 'Test page A',
     frontTestB: 'Test page B',
 
-    back: 'background',
+    back: 'Backend',
     backPage: 'Page',
     backBtn: 'Button',
   },
@@ -197,7 +196,7 @@ export default {
     editCellTable: 'Editable cell',
     editRowTable: 'Editable row',
     authColumn: 'Auth column',
-    resizeParentHeightTable: 'resizeParentHeightTable',
+    resizeParentHeightTable: 'Resize Parent Height',
     vxeTable: 'VxeTable',
   },
 };

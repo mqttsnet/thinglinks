@@ -110,14 +110,14 @@
               t(`common.title.${type.value}`) +
               `【${record?.applicationName}】` +
               t('devOperation.application.defResource.inThe') +
-              `【${parent?.name}】` +
+              `【${t(parent?.name)}】` +
               t('devOperation.application.defResource.subresources');
           } else {
             title.value =
               t(`common.title.${type.value}`) +
               `【${record?.applicationName}】` +
               t('devOperation.application.defResource.inThe') +
-              `【${record?.name}】`;
+              `【${t(record?.name)}】`;
           }
         }
         record['parentName'] = parent?.name;

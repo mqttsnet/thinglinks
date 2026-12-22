@@ -124,7 +124,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     color: #2a3547;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .kv-col-val,

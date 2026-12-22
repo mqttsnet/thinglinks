@@ -297,10 +297,10 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       //   return values.authMode == '0';
       // },
       rules: [
-        { required: true, message: '请输入密码' },
+        { required: true, message: t('iot.link.device.device.passwordRequired') },
         {
           pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.])[A-Za-z\d@$!%*?&.]{6,20}$/,
-          message: '密码必须包含大小写字母、数字和特殊字符，且长度在 6 到 20 个字符之间',
+          message: t('iot.link.device.device.passwordRule'),
         },
       ],
       componentProps: {
@@ -702,7 +702,7 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
               width: 180,
             },
           ],
-          title: '选择网关设备',
+          title: t('iot.link.device.device.selectGatewayDevice'),
           subTitle: 'device',
           onSelect: (e) => {
             const { validate } = formActionType;

@@ -10,7 +10,7 @@ export default {
   priorityFilter: 'レベルフィルター',
   priorityFilterAll: 'すべて',
   receiverScope: '受信範囲',
-  atAll: '＠全員',
+  atAll: "{'@'}全員",
   status: '状態',
   createdTime: '作成時間',
 
@@ -40,7 +40,7 @@ export default {
   priorityFilterHelp: 'カンマ区切り, 例: 1,2,3,4 (空=すべて)',
   recipientIds: '受信者ID',
   recipientIdsHelp: 'ユーザーID, カンマ区切り (所属部署内のみ)',
-  atAllLabel: '＠全員',
+  atAllLabel: "{'@'}全員",
   jumpUrlTemplate: 'ジャンプURLテンプレート',
   jumpUrlTemplateHelp: '変数サポート: [sys.domain], [bizId] など',
   msgTemplate: 'メッセージテンプレート',

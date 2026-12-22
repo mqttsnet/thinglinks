@@ -7,8 +7,8 @@
         :indeterminate="indeterminate"
         v-model:checked="checkAll"
       >
-        <Tag color="error">应用</Tag>
-        {{ application.name }}
+        <Tag color="error">{{ t('basic.system.baseRole.applicationTag') }}</Tag>
+        {{ t(application.name) }}
       </Checkbox>
     </template>
 
@@ -29,14 +29,17 @@
     >
       <template #title="item">
         <template v-if="item.resourceType === ResourceTypeEnum.DATA">
-          <Tooltip :title="'优先级：' + item.sortValue" placement="right">
+          <Tooltip
+            :title="t('basic.system.baseRole.priority', { value: item.sortValue })"
+            placement="right"
+          >
             <TreeIcon :icon="item.icon" v-if="item.icon" />
             <template v-if="item.echoMap?.resourceType">
               <Tag :color="getResourceTagColor(item?.resourceType, item.isHidden)"
                 >{{ item.echoMap?.resourceType }}
               </Tag>
             </template>
-            {{ item.name }}
+            {{ t(item.name) }}
           </Tooltip>
         </template>
         <template v-else>
@@ -46,10 +49,12 @@
               >{{ item.echoMap?.resourceType }}
             </Tag>
           </template>
-          {{ item.name }}
+          {{ t(item.name) }}
         </template>
         <template v-if="item.resourceType === ResourceTypeEnum.DATA && item.isDef">
-          <Tag style="margin-left: 10px" color="error">默认</Tag>
+          <Tag style="margin-left: 10px" color="error">{{
+            t('basic.system.baseRole.defaultTag')
+          }}</Tag>
         </template>
       </template>
     </BasicTree>
@@ -125,7 +130,7 @@
           (item, parent) => {
             keys.push(item.id);
             item.key = item.id;
-            item.title = item.name;
+            item.title = t(item.name);
             item.keyLinks = [...(parent.keyLinks || []), item.id];
             item.slots = { title: 'title' };
             return item;

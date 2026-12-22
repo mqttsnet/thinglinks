@@ -13,12 +13,14 @@
         <template v-if="column.dataIndex === 'uri'">
           <Tooltip>
             <template #title>
-              {{ t('iot.link.engine.executionLog.action.service') }}：
+              {{ t('iot.link.engine.executionLog.action.service') }}{{ t('common.colon') }}
               {{ record.springApplicationName }} <br />
-              {{ t('basic.base.baseDict.name') }}：{{ record.controller }} <br />
-              {{ t('basic.msg.extendInterface.name') }}：{{ record.name }} <br />
-              {{ t('common.address') }}： {{ record.uri }} <br />
-              {{ t('common.requestMethod') }}： {{ record.requestMethod }}
+              {{ t('basic.base.baseDict.name') }}{{ t('common.colon') }}{{ record.controller }}
+              <br />
+              {{ t('basic.msg.extendInterface.name') }}{{ t('common.colon') }}{{ record.name }}
+              <br />
+              {{ t('common.address') }}{{ t('common.colon') }}{{ record.uri }} <br />
+              {{ t('common.requestMethod') }}{{ t('common.colon') }}{{ record.requestMethod }}
             </template>
             <Tag :color="HTTP_TAG_MAP.get(record.requestMethod)">
               {{ record.requestMethod }}
@@ -96,7 +98,7 @@
         bordered: true,
         rowKey: 'tempId',
         actionColumn: {
-          width: 100,
+          width: 130,
           title: t('common.column.action'),
           dataIndex: 'action',
         },

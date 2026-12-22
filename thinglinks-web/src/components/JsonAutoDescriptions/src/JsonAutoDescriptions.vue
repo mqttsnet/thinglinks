@@ -148,7 +148,7 @@
 
   function formatScalar(v: unknown): string {
     if (v === null || v === undefined || v === '') return '—';
-    if (typeof v === 'boolean') return v ? '是' : '否';
+    if (typeof v === 'boolean') return v ? t('common.yes') : t('common.no');
     return String(v);
   }
 
@@ -165,6 +165,6 @@
   }
 
   .json-auto-array {
-    word-break: break-all;
+    word-break: break-word;
   }
 </style>

@@ -92,7 +92,7 @@
       async function fetch(role: Recordable) {
         if (role && role.id) {
           if (formData.roleId !== (role?.id as string)) {
-            state.title = t('basic.system.baseRole.ownedResources', {name: role.name});
+            state.title = t('basic.system.baseRole.ownedResources', { name: role.name });
             formData.roleId = role.id;
 
             state.appResMap = await findResourceDataScopeIdByRoleId(role.id);
@@ -115,7 +115,7 @@
 
           await saveRoleResource(params);
 
-          createMessage.success('配置成功');
+          createMessage.success(t('basic.system.baseRole.configSuccess'));
         } finally {
           state.confirmLoading = false;
         }

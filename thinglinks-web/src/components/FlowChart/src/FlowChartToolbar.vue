@@ -23,6 +23,7 @@
 
   import { useFlowChartContext } from './useFlowContext';
   import { ToolbarTypeEnum } from './enum';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   export default defineComponent({
     name: 'FlowChartToolbar',
@@ -32,45 +33,46 @@
     },
     emits: ['view-data'],
     setup(_, { emit }) {
+      const { t } = useI18n();
       const toolbarItemList = ref<ToolbarConfig[]>([
         {
           type: ToolbarTypeEnum.ZOOM_IN,
           icon: 'codicon:zoom-out',
-          tooltip: '缩小',
+          tooltip: t('component.flowChart.zoomOut'),
         },
         {
           type: ToolbarTypeEnum.ZOOM_OUT,
           icon: 'codicon:zoom-in',
-          tooltip: '放大',
+          tooltip: t('component.flowChart.zoomIn'),
         },
         {
           type: ToolbarTypeEnum.RESET_ZOOM,
           icon: 'codicon:screen-normal',
-          tooltip: '重置比例',
+          tooltip: t('component.flowChart.resetZoom'),
         },
         { separate: true },
         {
           type: ToolbarTypeEnum.UNDO,
           icon: 'ion:arrow-undo-outline',
-          tooltip: '后退',
+          tooltip: t('component.flowChart.undo'),
           disabled: true,
         },
         {
           type: ToolbarTypeEnum.REDO,
           icon: 'ion:arrow-redo-outline',
-          tooltip: '前进',
+          tooltip: t('component.flowChart.redo'),
           disabled: true,
         },
         { separate: true },
         {
           type: ToolbarTypeEnum.SNAPSHOT,
           icon: 'ion:download-outline',
-          tooltip: '下载',
+          tooltip: t('component.flowChart.download'),
         },
         {
           type: ToolbarTypeEnum.VIEW_DATA,
           icon: 'carbon:document-view',
-          tooltip: '查看数据',
+          tooltip: t('component.flowChart.viewData'),
         },
       ]);
 

@@ -21,13 +21,21 @@
                     </template>
                     {{
                       isAllow(aclDetail.enabled)
-                        ? t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.enabled')
-                        : t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.disabled')
+                        ? t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.status.enabled',
+                          )
+                        : t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.status.disabled',
+                          )
                     }}
                   </Tag>
                   <Tag :color="decisionColor" class="status-tag">
                     <template #icon>
-                      <component :is="isAllow(aclDetail.decision) ? CheckCircleOutlined : CloseCircleOutlined" />
+                      <component
+                        :is="
+                          isAllow(aclDetail.decision) ? CheckCircleOutlined : CloseCircleOutlined
+                        "
+                      />
                     </template>
                     {{
                       isAllow(aclDetail.decision)
@@ -54,7 +62,8 @@
                   <a-divider type="vertical" />
                   <span class="summary-item">
                     <NumberOutlined />
-                    {{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.priority') }}: {{ aclDetail.priority ?? '-' }}
+                    {{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.priority') }}:
+                    {{ aclDetail.priority ?? '-' }}
                   </span>
                   <a-divider type="vertical" />
                   <span class="summary-item">
@@ -71,10 +80,22 @@
                 <template #icon><LeftOutlined /></template>
                 {{ t('common.back') }}
               </a-button>
-              <a-tooltip :title="t('iot.link.operationMaintenance.accessControl.deviceAclRule.testerEntry.tooltip')">
-                <a-button class="hero-btn" :disabled="!aclDetail.topicPattern" @click="handleOpenTester">
+              <a-tooltip
+                :title="
+                  t('iot.link.operationMaintenance.accessControl.deviceAclRule.testerEntry.tooltip')
+                "
+              >
+                <a-button
+                  class="hero-btn"
+                  :disabled="!aclDetail.topicPattern"
+                  @click="handleOpenTester"
+                >
                   <template #icon><ExperimentOutlined /></template>
-                  {{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.testerEntry.button') }}
+                  {{
+                    t(
+                      'iot.link.operationMaintenance.accessControl.deviceAclRule.testerEntry.button',
+                    )
+                  }}
                 </a-button>
               </a-tooltip>
               <a-button
@@ -97,7 +118,10 @@
         <Card :bordered="false" class="tab-card">
           <a-tabs v-model:activeKey="activeTab">
             <!-- Tab 1:基础信息 -->
-            <a-tab-pane key="info" :tab="t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.tabBasic')">
+            <a-tab-pane
+              key="info"
+              :tab="t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.tabBasic')"
+            >
               <a-row :gutter="16" class="section-row">
                 <!-- 左:基础属性 -->
                 <a-col :span="12">
@@ -105,27 +129,51 @@
                     <template #title>
                       <div class="section-title">
                         <ProfileOutlined />
-                        <span>{{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.section.base') }}</span>
+                        <span>{{
+                          t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.section.base',
+                          )
+                        }}</span>
                       </div>
                     </template>
                     <a-descriptions :column="1" bordered size="small">
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.ruleName')">
+                      <a-descriptions-item
+                        :label="
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.ruleName')
+                        "
+                      >
                         {{ aclDetail.ruleName || '-' }}
                       </a-descriptions-item>
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.priority')">
+                      <a-descriptions-item
+                        :label="
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.priority')
+                        "
+                      >
                         <PriorityBadge :value="aclDetail.priority" />
                       </a-descriptions-item>
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.ruleLevel')">
+                      <a-descriptions-item
+                        :label="
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.ruleLevel')
+                        "
+                      >
                         <Tag :color="ruleLevelColor">
                           {{ getDictLabel('LINK_ACL_RULE_LEVEL', aclDetail.ruleLevel, '-') }}
                         </Tag>
                       </a-descriptions-item>
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.enabled')">
+                      <a-descriptions-item
+                        :label="
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.enabled')
+                        "
+                      >
                         <Tag :color="enabledColor">
                           {{
                             isAllow(aclDetail.enabled)
-                              ? t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.enabled')
-                              : t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.disabled')
+                              ? t(
+                                  'iot.link.operationMaintenance.accessControl.deviceAclRule.status.enabled',
+                                )
+                              : t(
+                                  'iot.link.operationMaintenance.accessControl.deviceAclRule.status.disabled',
+                                )
                           }}
                         </Tag>
                       </a-descriptions-item>
@@ -139,25 +187,55 @@
                     <template #title>
                       <div class="section-title">
                         <FilterOutlined />
-                        <span>{{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.section.scope') }}</span>
+                        <span>{{
+                          t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.section.scope',
+                          )
+                        }}</span>
                       </div>
                     </template>
                     <a-descriptions :column="1" bordered size="small">
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.productIdentification')">
+                      <a-descriptions-item
+                        :label="
+                          t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.productIdentification',
+                          )
+                        "
+                      >
                         <code class="mono-text">{{ aclDetail.productIdentification || '-' }}</code>
                       </a-descriptions-item>
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.deviceIdentification')">
-                        <code class="mono-text" v-if="aclDetail.deviceIdentification">{{ aclDetail.deviceIdentification }}</code>
+                      <a-descriptions-item
+                        :label="
+                          t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.deviceIdentification',
+                          )
+                        "
+                      >
+                        <code class="mono-text" v-if="aclDetail.deviceIdentification">{{
+                          aclDetail.deviceIdentification
+                        }}</code>
                         <span class="text-muted" v-else>{{
-                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.deviceLevelHint')
+                          t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.detail.deviceLevelHint',
+                          )
                         }}</span>
                       </a-descriptions-item>
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.actionType')">
+                      <a-descriptions-item
+                        :label="
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.actionType')
+                        "
+                      >
                         <Tag :color="actionTypeColor">
                           {{ getDictLabel('LINK_ACL_RULE_ACTION_TYPE', aclDetail.actionType, '-') }}
                         </Tag>
                       </a-descriptions-item>
-                      <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.topicPattern')">
+                      <a-descriptions-item
+                        :label="
+                          t(
+                            'iot.link.operationMaintenance.accessControl.deviceAclRule.topicPattern',
+                          )
+                        "
+                      >
                         <code class="mono-text">{{ aclDetail.topicPattern || '-' }}</code>
                       </a-descriptions-item>
                     </a-descriptions>
@@ -170,17 +248,30 @@
                 <template #title>
                   <div class="section-title">
                     <SafetyOutlined />
-                    <span>{{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.section.decision') }}</span>
+                    <span>{{
+                      t(
+                        'iot.link.operationMaintenance.accessControl.deviceAclRule.section.decision',
+                      )
+                    }}</span>
                   </div>
                 </template>
                 <a-row :gutter="16">
                   <a-col :span="8">
                     <div class="decision-display">
                       <div class="decision-label">
-                        {{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.decision') }}
+                        {{
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.decision')
+                        }}
                       </div>
-                      <div class="decision-value" :class="isAllow(aclDetail.decision) ? 'allow' : 'deny'">
-                        <component :is="isAllow(aclDetail.decision) ? CheckCircleOutlined : CloseCircleOutlined" />
+                      <div
+                        class="decision-value"
+                        :class="isAllow(aclDetail.decision) ? 'allow' : 'deny'"
+                      >
+                        <component
+                          :is="
+                            isAllow(aclDetail.decision) ? CheckCircleOutlined : CloseCircleOutlined
+                          "
+                        />
                         {{
                           isAllow(aclDetail.decision)
                             ? t('iot.link.operationMaintenance.accessControl.deviceAclRule.allow')
@@ -193,7 +284,9 @@
                     <div class="ip-list-display">
                       <div class="ip-label">
                         <GlobalOutlined />
-                        {{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.ipWhitelist') }}
+                        {{
+                          t('iot.link.operationMaintenance.accessControl.deviceAclRule.ipWhitelist')
+                        }}
                       </div>
                       <div class="ip-tags" v-if="ipList.length">
                         <Tag v-for="(ip, idx) in ipList" :key="idx" color="blue">
@@ -207,11 +300,17 @@
               </Card>
 
               <!-- 备注 -->
-              <Card :bordered="false" class="section-card section-row-single" v-if="aclDetail.remark">
+              <Card
+                :bordered="false"
+                class="section-card section-row-single"
+                v-if="aclDetail.remark"
+              >
                 <template #title>
                   <div class="section-title">
                     <FileTextOutlined />
-                    <span>{{ t('iot.link.operationMaintenance.accessControl.deviceAclRule.remark') }}</span>
+                    <span>{{
+                      t('iot.link.operationMaintenance.accessControl.deviceAclRule.remark')
+                    }}</span>
                   </div>
                 </template>
                 <p class="remark-text">{{ aclDetail.remark }}</p>
@@ -219,7 +318,10 @@
             </a-tab-pane>
 
             <!-- Tab 2:审计信息 -->
-            <a-tab-pane key="audit" :tab="t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.tabAudit')">
+            <a-tab-pane
+              key="audit"
+              :tab="t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.tabAudit')"
+            >
               <Card :bordered="false" class="section-card">
                 <a-descriptions :column="2" bordered size="small">
                   <a-descriptions-item :label="t('thinglinks.common.createBy')">
@@ -234,10 +336,16 @@
                   <a-descriptions-item :label="t('thinglinks.common.updatedTime')">
                     {{ aclDetail.updatedTime || '-' }}
                   </a-descriptions-item>
-                  <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.createdOrgId')">
+                  <a-descriptions-item
+                    :label="
+                      t('iot.link.operationMaintenance.accessControl.deviceAclRule.createdOrgId')
+                    "
+                  >
                     {{ echoMapText(aclDetail, 'createdOrgId') }}
                   </a-descriptions-item>
-                  <a-descriptions-item :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.id')">
+                  <a-descriptions-item
+                    :label="t('iot.link.operationMaintenance.accessControl.deviceAclRule.id')"
+                  >
                     <code class="mono-text">{{ aclDetail.id || '-' }}</code>
                   </a-descriptions-item>
                 </a-descriptions>
@@ -333,13 +441,19 @@
     let level = 'normal';
     if (v >= 0 && v <= 100) {
       color = '#f5222d';
-      level = t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.priorityLevel.high');
+      level = t(
+        'iot.link.operationMaintenance.accessControl.deviceAclRule.detail.priorityLevel.high',
+      );
     } else if (v <= 500) {
       color = '#1890ff';
-      level = t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.priorityLevel.normal');
+      level = t(
+        'iot.link.operationMaintenance.accessControl.deviceAclRule.detail.priorityLevel.normal',
+      );
     } else {
       color = '#52c41a';
-      level = t('iot.link.operationMaintenance.accessControl.deviceAclRule.detail.priorityLevel.low');
+      level = t(
+        'iot.link.operationMaintenance.accessControl.deviceAclRule.detail.priorityLevel.low',
+      );
     }
     return h('span', { class: 'priority-badge' }, [
       h('span', { class: 'priority-num', style: { color } }, String(v)),
@@ -349,6 +463,7 @@
 
   // ============================== Actions ==============================
   function handleBack() {
+    // i18n-ignore: 路由名称(菜单定义),不是界面文字
     history.length > 1 ? history.back() : push({ name: 'ACL规则' });
   }
 

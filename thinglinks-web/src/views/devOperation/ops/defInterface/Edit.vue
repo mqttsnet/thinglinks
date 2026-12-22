@@ -16,7 +16,7 @@
           :indent-with-tab="true"
           :style="{ height: '200px' }"
           :tab-size="2"
-          placeholder="groovy 脚本"
+          :placeholder="t('devOperation.ops.defInterface.scriptPlaceholder')"
         />
       </template>
     </BasicForm>

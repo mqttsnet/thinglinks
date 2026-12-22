@@ -1,4 +1,23 @@
 export default {
+  about: {
+    title: '关于',
+    intro:
+      '是一个基于Vue3.x、Vite、 Ant-Design-Vue 2.x 、TypeScript 的中后台解决方案，目标是为中大型项目开发,提供现成的开箱解决方案及丰富的示例。',
+    version: '版本',
+    lastBuildTime: '最后编译时间',
+    docUrl: '文档地址',
+    previewUrl: '预览地址',
+    dependencies: '生产环境依赖',
+    devDependencies: '开发环境依赖',
+    projectInfo: '项目信息',
+  },
+  validate: {
+    invalid: '输入不符合规则',
+    number: '{field}必须是数字',
+    array: '{field}必须是数组',
+    boolean: '{field}必须是布尔类型',
+    serviceConfig: 'ServicePrefixEnum枚举类未正确配置！',
+  },
   api: {
     operationSuccess: '操作成功',
     operationFailed: '操作失败',
@@ -53,6 +72,15 @@ export default {
     networkErrorSubTitle: '抱歉，您的网络连接已断开，请检查您的网络！',
   },
   lock: {
+    weekdays: {
+      sun: '星期日',
+      mon: '星期一',
+      tue: '星期二',
+      wed: '星期三',
+      thu: '星期四',
+      fri: '星期五',
+      sat: '星期六',
+    },
     unlock: '点击解锁',
     alert: '锁屏密码错误',
     backToLogin: '返回登录',
@@ -60,6 +88,13 @@ export default {
     placeholder: '请输入锁屏密码或者用户密码',
   },
   login: {
+    codeRequired: '请填写验证码',
+    emailRequired: '请填写邮箱',
+    passwordRequired: '请填写密码',
+    confirmPasswordRequired: '请填写确认密码',
+    policyRequired: '请勾选隐私政策',
+    registerSuccess: '注册成功,请使用{username}登录系统',
+    registerFail: '注册失败',
     backSignIn: '返回',
     signInFormTitle: 'thinglinks',
     mobileSignInFormTitle: '手机登录',

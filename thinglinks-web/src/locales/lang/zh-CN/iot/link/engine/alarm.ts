@@ -1,5 +1,5 @@
 export default {
-  table: { title: '告警规则列表' },
+  table: { title: '告警规则列表', cardTitle: '列表' },
   id: '告警id',
   alarmName: '告警名称',
   alarmIdentification: '告警规则编码',

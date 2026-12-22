@@ -21,16 +21,19 @@
           <TableAction
             :actions="[
               {
+                /* i18n-ignore: 未使用的 activiti 页面 */
                 label: '转换模型',
                 auth: RoleEnum.BASIC_FLOW_ACTIVITI_DEPLOYMENT_TRAN,
                 onClick: handleTrans.bind(null, record),
               },
               {
+                /* i18n-ignore: 未使用的 activiti 页面 */
                 label: record.suspensionState === 2 ? '激活' : '挂起',
                 auth: RoleEnum.BASIC_FLOW_ACTIVITI_DEPLOYMENT_STATE,
                 onClick: handleStatus.bind(null, record),
               },
               {
+                /* i18n-ignore: 未使用的 activiti 页面 */
                 label: '流程图',
                 auth: RoleEnum.BASIC_FLOW_ACTIVITI_DEPLOYMENT_DRAW,
                 onClick: handleDraw.bind(null, record),
@@ -85,6 +88,7 @@
 
       // 表格1
       const [registerTable, { reload, getSelectRows }] = useTable({
+        // i18n-ignore: 未使用的 activiti 页面
         title: '流程管理',
         api: page,
         columns,
@@ -129,6 +133,7 @@
         openFullLoading();
         try {
           await saveModelByPro(record.id);
+          // i18n-ignore: 未使用的 activiti 页面
           createMessage.success('转换成功');
           handleSuccess();
         } finally {
@@ -146,6 +151,7 @@
             createMessage.success(t('common.tips.updateSuccess'));
             handleSuccess();
           } else {
+            // i18n-ignore: 未使用的 activiti 页面
             createMessage.success(t('common.tips.updateFail'));
           }
         } finally {

@@ -21,12 +21,12 @@
                 onClick: handleView.bind(null, record),
               },
               {
-                tooltip: '重试',
+                tooltip: t('devOperation.sop.sopNotifyInfo.retry'),
                 icon: 'ant-design:redo-outlined',
                 onClick: handlePush.bind(null, record),
               },
               {
-                tooltip: '结束推送',
+                tooltip: t('devOperation.sop.sopNotifyInfo.endPush'),
                 icon: 'ant-design:send-outlined',
                 ifShow: () => {
                   return record?.notifyStatus === '2';
@@ -115,12 +115,12 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '是否确认要结束重试',
+          content: t('devOperation.sop.sopNotifyInfo.confirmEnd'),
           onOk: async () => {
             await end({
               id: record.id as string,
             });
-            createMessage.success('结束成功');
+            createMessage.success(t('devOperation.sop.sopNotifyInfo.endSuccess'));
             reload();
           },
         });
@@ -129,10 +129,10 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '是否确认要推送吗？',
+          content: t('devOperation.sop.sopNotifyInfo.confirmPush'),
           onOk: async () => {
             await push(record.id as string);
-            createMessage.success('推送成功');
+            createMessage.success(t('devOperation.sop.sopNotifyInfo.pushSuccess'));
             reload();
           },
         });

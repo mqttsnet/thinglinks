@@ -121,9 +121,9 @@
           dataIndex: 'action',
         },
         titleHelpMessage: [
-          '1. 个性参数不能新增，只能导入系统参数，并对系统参数进行个性化调整',
-          '2. 个性参数不存在，则使用系统参数',
-          '3. 个性参数存在，则使用个性参数',
+          t('basic.base.baseParameter.titleHelp1'),
+          t('basic.base.baseParameter.titleHelp2'),
+          t('basic.base.baseParameter.titleHelp3'),
         ],
       });
 

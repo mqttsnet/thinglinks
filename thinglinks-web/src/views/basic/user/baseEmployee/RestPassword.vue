@@ -65,7 +65,7 @@
 
           await resetPassword(params);
 
-          createMessage.success('重置密码成功');
+          createMessage.success(t('basic.user.baseEmployee.resetPasswordSuccess'));
 
           closeModal();
           emit('success');

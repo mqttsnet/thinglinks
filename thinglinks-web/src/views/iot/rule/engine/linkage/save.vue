@@ -44,20 +44,26 @@
             <div class="header-hint">{{ t('iot.link.engine.linkage.detailTitle') }}</div>
             <div class="header-meta">
               <span class="meta-item">
-                <span class="meta-label">规则标识</span>
+                <span class="meta-label">{{
+                  t('iot.link.engine.executionLog.ruleIdentification')
+                }}</span>
                 <span class="meta-value">{{ conditionDetails.ruleIdentification || '-' }}</span>
               </span>
               <span class="meta-item">
-                <span class="meta-label">条件组</span>
+                <span class="meta-label">{{ t('iot.link.engine.linkage.conditionGroup') }}</span>
                 <span class="meta-value">{{ conditionGroupCount }}</span>
               </span>
               <span class="meta-item">
-                <span class="meta-label">动作数</span>
+                <span class="meta-label">{{ t('iot.link.engine.executionLog.actionCount') }}</span>
                 <span class="meta-value">{{ actionCount }}</span>
               </span>
               <span class="meta-item" :class="{ muted: conditionType === 1 }">
-                <span class="meta-label">防抖</span>
-                <span class="meta-value">{{ antiShake === 0 ? '开启' : '关闭' }}</span>
+                <span class="meta-label">{{ t('iot.link.engine.linkage.antiShake') }}</span>
+                <span class="meta-value">{{
+                  antiShake === 0
+                    ? t('iot.link.engine.linkage.antiShakeOn')
+                    : t('iot.link.engine.linkage.antiShakeOff')
+                }}</span>
               </span>
             </div>
           </div>
@@ -156,7 +162,7 @@
           </div>
           <a-textarea
             v-model:value="remark"
-            placeholder="请输入说明"
+            :placeholder="t('iot.link.engine.linkage.remarkPlaceholder')"
             :disabled="readonlyMode"
             :auto-size="{ minRows: 2, maxRows: 5 }"
           />
@@ -530,7 +536,10 @@
             if (errorAttribute.length) {
               const { parentIndex, childIndex } = errorAttribute[0];
               createMessage.warning(
-                `第${parentIndex + 1}条件组中第${childIndex + 1}项条件填写不完全`,
+                t('iot.link.engine.linkage.incompleteCondition', {
+                  group: parentIndex + 1,
+                  item: childIndex + 1,
+                }),
               );
               return false;
             }
@@ -541,7 +550,10 @@
             if (errorStatus.length) {
               const { parentIndex, childIndex } = errorStatus[0];
               createMessage.warning(
-                `第${parentIndex + 1}条件组中第${childIndex + 1}项条件填写不完全`,
+                t('iot.link.engine.linkage.incompleteCondition', {
+                  group: parentIndex + 1,
+                  item: childIndex + 1,
+                }),
               );
               return false;
             }
@@ -677,10 +689,11 @@
       const submitHandle = async () => {
         createConfirm({
           iconType: 'info',
-          content: `当前触发类型为：⌈${
-            state.conditionTypeList?.find((item: any) => item.value === String(state.conditionType))
-              ?.name
-          }⌋， 确认保存吗?`,
+          content: t('iot.link.engine.linkage.confirmSaveTriggerType', {
+            type: state.conditionTypeList?.find(
+              (item: any) => item.value === String(state.conditionType),
+            )?.name,
+          }),
           onOk: async () => {
             try {
               const res = await handleSaveRuleConditionAction();
@@ -688,7 +701,7 @@
                 createMessage.success(t('common.tips.saveSuccess'));
               }
             } catch (error) {
-              throw new Error('保存失败');
+              throw new Error(t('iot.link.engine.linkage.saveFailed'));
             }
           },
         });

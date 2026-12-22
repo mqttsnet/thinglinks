@@ -85,11 +85,11 @@
           emit('done', name, fileId);
           uploading = false;
         } else if (status === 'error') {
-          createMessage.error('文件服务异常，上传图片失败!');
+          createMessage.error(t('component.upload.imgUploadServiceError'));
           emit('error');
           uploading = false;
         } else if (file?.response && !isSuccess) {
-          createMessage.error('上传图片失败!');
+          createMessage.error(t('component.upload.imgUploadFailed'));
           emit('error');
           uploading = false;
         }

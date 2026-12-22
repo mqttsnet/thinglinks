@@ -29,7 +29,7 @@ export const kafkaProtocol: ProtocolModule = {
         component: 'Input',
         required: true,
         componentProps: { placeholder: tk('topic.placeholder') },
-        helpMessage: '数据投递到的 topic 名称。支持模板变量 ${tenantId} ${productId}',
+        helpMessage: tk('topic.help'),
       },
       {
         label: tk('clientId.label'),
@@ -71,9 +71,18 @@ export const kafkaProtocol: ProtocolModule = {
         defaultValue: 'SCRAM-SHA-256',
         componentProps: {
           options: [
-            { label: t('iot.rule.integration.protocols.common.saslMechanism_PLAIN'), value: 'PLAIN' },
-            { label: t('iot.rule.integration.protocols.common.saslMechanism_SCRAM_256'), value: 'SCRAM-SHA-256' },
-            { label: t('iot.rule.integration.protocols.common.saslMechanism_SCRAM_512'), value: 'SCRAM-SHA-512' },
+            {
+              label: t('iot.rule.integration.protocols.common.saslMechanism_PLAIN'),
+              value: 'PLAIN',
+            },
+            {
+              label: t('iot.rule.integration.protocols.common.saslMechanism_SCRAM_256'),
+              value: 'SCRAM-SHA-256',
+            },
+            {
+              label: t('iot.rule.integration.protocols.common.saslMechanism_SCRAM_512'),
+              value: 'SCRAM-SHA-512',
+            },
           ],
         },
       },

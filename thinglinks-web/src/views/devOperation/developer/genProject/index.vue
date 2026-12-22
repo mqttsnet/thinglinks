@@ -197,7 +197,7 @@
             downloadFile(response);
             createMessage.success(t('common.tips.downloadSuccess'));
           } else {
-            createMessage.error('下载失败，请认真检查【生成信息】是否填写完整并保存成功！');
+            createMessage.error(t('devOperation.developer.genProject.downloadFailed'));
           }
         } catch (e: any) {
           const obj = (await blobToObj(e?.response?.data)) as any;

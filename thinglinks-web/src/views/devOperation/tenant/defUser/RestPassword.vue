@@ -65,7 +65,7 @@
 
           await resetPassword(params);
 
-          createMessage.success('重置密码成功');
+          createMessage.success(t('devOperation.tenant.defUser.resetPasswordSuccess'));
 
           closeModal();
           emit('success');

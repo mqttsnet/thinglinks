@@ -28,7 +28,7 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
     },
     {
       field: 'parentName',
-      label: 'parentName',
+      label: t('devOperation.developer.defGenTestTree.parentName'),
       component: 'Input',
       show: true,
     },

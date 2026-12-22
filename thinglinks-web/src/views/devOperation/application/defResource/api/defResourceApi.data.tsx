@@ -39,13 +39,13 @@ export const resourceApiColumns: BasicColumn[] = [
 export const editResourceApiFormSchema = (): FormSchema[] => {
   return [
     {
-      label: '是否手动录入',
+      label: t('devOperation.application.defResourceApi.isInput'),
       field: 'isInput',
       component: 'RadioGroup',
       show: false,
     },
     {
-      label: '临时id',
+      label: t('devOperation.application.defResourceApi.tempId'),
       field: 'tempId',
       component: 'Input',
       show: false,
@@ -119,8 +119,8 @@ export const selectResourceApiFormSchema = (
       field: 'service',
       component: 'ApiSelect',
       helpMessage: [
-        'thinglinks-cloud: 自动查询后台已经正常启动并注册到nacos中的服务',
-        'thinglinks-boot: 后台写死thinglinks-boot-server返回即可',
+        t('devOperation.application.defResource.springApplicationNameHelpMsg[0]'),
+        t('devOperation.application.defResource.springApplicationNameHelpMsg[1]'),
       ],
       componentProps: () => {
         return {

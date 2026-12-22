@@ -34,6 +34,7 @@ export default {
   importTitle: '証明書インポート',
   caCertPem: 'CA 証明書 PEM',
   thumbprint: 'フィンガープリント (SHA-256)',
+  remainingValidity: '残り有効期間',
   validityRemaining: '残り {days} 日',
   expired: '失効済み',
   boundDeviceCount: '紐付けデバイス数',
@@ -131,4 +132,5 @@ export default {
     devices: '紐付けデバイス',
     audit: '監査',
   },
+  list: '一覧',
 };

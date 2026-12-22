@@ -150,10 +150,9 @@
       const [registerRestPwdModal, { openModal: openRestPwdModal }] = useModal();
       const [registerInvitationModal, { openModal: openInvitationModal }] = useModal();
       const getTitle = computed(() => {
-        return (
-          (currentOrg.value?.name ? `【${currentOrg.value?.name}】的` : '') +
-          t('basic.user.baseEmployee.table.title')
-        );
+        return currentOrg.value?.name
+          ? t('basic.user.baseEmployee.tableTitleOf', { name: currentOrg.value.name })
+          : t('basic.user.baseEmployee.table.title');
       });
 
       // 表格
@@ -185,9 +184,9 @@
         },
         searchInfo,
         titleHelpMessage: [
-          '1. 新增员工，会同时新增一条def_user表数据',
-          '2. 初始密码统一为：123456',
-          '3. 可以使用用户名、手机、邮箱、身份证登录',
+          t('basic.user.baseEmployee.titleHelp1'),
+          t('basic.user.baseEmployee.titleHelp2'),
+          t('basic.user.baseEmployee.titleHelp3'),
         ],
         actionColumn: {
           width: 220,

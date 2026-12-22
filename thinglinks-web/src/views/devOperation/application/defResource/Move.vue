@@ -88,14 +88,16 @@
               item.id === unref(current).id ||
               item.treePath.includes('/' + unref(current).id + '/');
             if (item.id === unref(current).parentId) {
-              item.title = item.name + t('devOperation.application.defResource.cannotMoveToParent');
+              item.title =
+                t(item.name) + t('devOperation.application.defResource.cannotMoveToParent');
             } else if (item.id === unref(current).id) {
-              item.title = item.name + t('devOperation.application.defResource.cannotMoveToSelf');
+              item.title =
+                t(item.name) + t('devOperation.application.defResource.cannotMoveToSelf');
             } else if (item.treePath.includes('/' + unref(current).id + '/')) {
               item.title =
-                item.name + t('devOperation.application.defResource.cannotMoveToDescendant');
+                t(item.name) + t('devOperation.application.defResource.cannotMoveToDescendant');
             } else {
-              item.title = item.name;
+              item.title = t(item.name);
             }
 
             item.slots = { titleBefore: 'titleBefore' };
@@ -128,15 +130,15 @@
             const targetName = node
               ? node?.name
               : t('devOperation.application.defResource.rootNode');
-            title = t('devOperation.application.defResource.confirmMoveToNode')
-              .replace('{name}', unref(current).name)
-              .replace('{targetName}', targetName);
+            title = t('devOperation.application.defResource.confirmMoveToNode', {
+              name: unref(current).name,
+              targetName,
+            });
           } else {
             parentId = '';
-            title = t('devOperation.application.defResource.confirmMoveToRoot').replace(
-              '{name}',
-              unref(current).name,
-            );
+            title = t('devOperation.application.defResource.confirmMoveToRoot', {
+              name: unref(current).name,
+            });
           }
 
           createConfirm({

@@ -37,4 +37,15 @@ export default {
   confirmSync: '确认同步吗？',
   syncSuccess: '同步成功',
   notExist: '该表不存在',
+  columnList: '字段',
+  sync: '同步',
+  syncConfirm: '同步字段会重新读取数据库中字段信息，覆盖已修改的配置，确定同步该字段吗？',
+  save: '保存',
+  cancel: '取消',
+  cancelEdit: '是否取消编辑',
+  saving: '正在保存...',
+  saved: '数据已保存',
+  invalidData: '请填写正确的数据',
+  batchUnsupported:
+    '批量操作暂不支持修改字段，如果确实需要个性化修改字典配置，请单个修改后在生成！',
 };

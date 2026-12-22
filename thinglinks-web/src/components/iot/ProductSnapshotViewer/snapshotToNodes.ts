@@ -4,6 +4,7 @@ import type {
   ProductSnapshotPropertyVO,
   ProductSnapshotCommandVO,
 } from '/@/api/iot/link/productVersion/model/productVersionModel';
+import { useI18n } from '/@/hooks/web/useI18n';
 
 /**
  * 快照层级节点 —— 与 {@code ProductVersionDiffNode} 同构,
@@ -54,8 +55,8 @@ function L(t: T, field: string): string {
 
 /** 把布尔型 required / 必填类字段做"是 / 否"展示。 */
 function fmtRequired(v: any): string {
-  if (v === 1 || v === true || v === '1') return '是';
-  return '否';
+  const { t } = useI18n();
+  return v === 1 || v === true || v === '1' ? t('common.yes') : t('common.no');
 }
 
 /** 把数据库存的 enum json 字符串美化(失败时原样回退)。 */

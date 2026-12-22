@@ -367,7 +367,7 @@
       border: 1px solid @border-color-base;
       border-radius: 8px;
       white-space: pre-wrap;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 

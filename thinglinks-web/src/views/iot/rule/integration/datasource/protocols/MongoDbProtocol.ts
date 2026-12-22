@@ -36,7 +36,7 @@ export const mongoDbProtocol: ProtocolModule = {
         component: 'Input',
         required: true,
         componentProps: { placeholder: tk('collection.placeholder') },
-        helpMessage: '集合名；支持模板 ${productId}',
+        helpMessage: tk('collection.help'),
       },
       {
         label: tk('writeMode.label'),
@@ -76,9 +76,24 @@ export const mongoDbProtocol: ProtocolModule = {
 
   credentialFields(): FormSchema[] {
     return [
-      { label: tk('username.label'), field: 'username', component: 'Input', helpMessage: tk('username.help') },
-      { label: tk('password.label'), field: 'password', component: 'InputPassword', helpMessage: tk('password.help') },
-      { label: tk('authDatabase.label'), field: 'authDatabase', component: 'Input', defaultValue: 'admin' },
+      {
+        label: tk('username.label'),
+        field: 'username',
+        component: 'Input',
+        helpMessage: tk('username.help'),
+      },
+      {
+        label: tk('password.label'),
+        field: 'password',
+        component: 'InputPassword',
+        helpMessage: tk('password.help'),
+      },
+      {
+        label: tk('authDatabase.label'),
+        field: 'authDatabase',
+        component: 'Input',
+        defaultValue: 'admin',
+      },
     ];
   },
 

@@ -1,10 +1,6 @@
 <template>
   <PageWrapper dense contentFullHeight>
-    <BasicTable
-      @register="registerTable"
-      :switchFlag="switchFlag"
-      @switch-change="getSwitchChange"
-    >
+    <BasicTable @register="registerTable" :switchFlag="switchFlag" @switch-change="getSwitchChange">
       <!-- 卡片视图 -->
       <template #cardView="{ searchData, title }">
         <BusinessCardList
@@ -14,16 +10,22 @@
           :title="title"
           :searchData="searchData"
           nameField="ruleName"
-          :nameFallback="t('iot.link.operationMaintenance.accessControl.deviceAclRule.card.nameFallback')"
+          :nameFallback="
+            t('iot.link.operationMaintenance.accessControl.deviceAclRule.card.nameFallback')
+          "
           :fields="cardFields"
           statusField="enabled"
           :statusOnlineValue="true"
-          :statusOnlineLabel="t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.enabled')"
-          :statusOfflineLabel="t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.disabled')"
+          :statusOnlineLabel="
+            t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.enabled')
+          "
+          :statusOfflineLabel="
+            t('iot.link.operationMaintenance.accessControl.deviceAclRule.status.disabled')
+          "
           badgeField="ruleLevel"
           :badgeDictType="DictEnum.LINK_ACL_RULE_LEVEL"
           :permissions="cardPermissions"
-          detailRouteName="ACL规则详情"
+          :detailRouteName="'ACL规则详情' /* i18n-ignore: 路由名称 */"
           :editModal="EditModal"
           :extraActions="cardExtraActions"
           @input="handleSwitchByCard"
@@ -254,6 +256,7 @@
 
   function handleView(record: Recordable, e: Event) {
     e?.stopPropagation();
+    // i18n-ignore: 路由名称(菜单定义),不是界面文字
     push({ name: 'ACL规则详情', params: { id: record.id } });
   }
 

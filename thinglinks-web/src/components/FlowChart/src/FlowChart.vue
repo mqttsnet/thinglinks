@@ -2,7 +2,7 @@
   <div class="h-full" :class="prefixCls">
     <FlowChartToolbar :prefixCls="prefixCls" v-if="toolbar" @view-data="handlePreview" />
     <div ref="lfElRef" class="h-full"></div>
-    <BasicModal @register="register" title="流程数据" width="50%">
+    <BasicModal @register="register" :title="t('component.flowChart.dataTitle')" width="50%">
       <JsonPreview :data="graphData" />
     </BasicModal>
   </div>
@@ -23,6 +23,7 @@
   import { configDefaultDndPanel } from './config';
   import '@logicflow/core/dist/style/index.css';
   import '@logicflow/extension/lib/style/index.css';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   export default defineComponent({
     name: 'FlowChart',
@@ -47,6 +48,7 @@
       },
     },
     setup(props) {
+      const { t } = useI18n();
       const lfElRef = ref(null);
       const graphData = ref({});
 
@@ -152,6 +154,7 @@
         lfElRef,
         handlePreview,
         graphData,
+        t,
       };
     },
   });

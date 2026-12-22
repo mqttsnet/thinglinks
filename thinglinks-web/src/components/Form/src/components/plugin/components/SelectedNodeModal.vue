@@ -34,7 +34,7 @@
               <div class="left_info">
                 <div class="item">
                   <div class="name ellipsis" :title="record.instanceId">{{
-                    record.instanceId || '未命名'
+                    record.instanceId || t('component.cardList.unnamed')
                   }}</div>
                 </div>
                 <a-row :gutter="[4, 0]">

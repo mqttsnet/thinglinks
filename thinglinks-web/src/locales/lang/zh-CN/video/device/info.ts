@@ -132,4 +132,5 @@ export default {
     errCode: '证书无效原因码',
     endTime: '证书有效期',
   },
+  ip: 'IP地址',
 };

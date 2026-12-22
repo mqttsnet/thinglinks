@@ -173,7 +173,7 @@ export const customFormSchemaRules = (
             }
             const model = await getFieldsValue();
             if (value && (await check(value, model?.parentId, model?.id))) {
-              return Promise.reject(t('basic.base.baseDict.key') + '已经存在');
+              return Promise.reject(t('basic.base.baseDict.keyExists'));
             }
             return Promise.resolve();
           },
@@ -197,7 +197,7 @@ export const customFormSchemaRules = (
             // return Promise.resolve();
 
             if (isNullOrUnDef(value) || isEmpty(value)) {
-              return Promise.reject('请填写国际化配置');
+              return Promise.reject(t('basic.base.baseDictItem.i18nRequired'));
             }
             try {
               const obj = JSON.parse(value);
@@ -209,11 +209,11 @@ export const customFormSchemaRules = (
                 }
               }
               if (list.length > 0) {
-                return Promise.reject(`请填写国际化配置`);
+                return Promise.reject(t('basic.base.baseDictItem.i18nRequired'));
               }
               return Promise.resolve();
             } catch {}
-            return Promise.reject('国际化配置格式不正确');
+            return Promise.reject(t('basic.base.baseDictItem.i18nInvalid'));
           },
         },
       ],

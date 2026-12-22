@@ -113,7 +113,7 @@
           <div class="result-stats">
             <span>
               <ClockCircleOutlined />
-              {{ t('iot.rule.groovy.ruleGroovyScript.details.latency') }}：
+              {{ t('iot.rule.groovy.ruleGroovyScript.details.latency') }}{{ t('common.colon') }}
               <strong>{{ compileData.latencyMs ?? '-' }}</strong>
               {{ t('iot.rule.groovy.ruleGroovyScript.details.latencyMs') }}
             </span>
@@ -879,7 +879,7 @@
 
     .hf-val {
       color: #2a3547;
-      word-break: break-all;
+      word-break: break-word;
 
       &.mono {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -897,7 +897,7 @@
       font-size: 12px;
       color: #2a3547;
       white-space: pre-wrap;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 </style>

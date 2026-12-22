@@ -74,4 +74,15 @@ export default {
     used: '已经使用量',
     usage: '资源的使用率',
   },
+  unnamed: '未命名',
+  portRangeRequired: '请输入完整的端口号区间',
+  portRangeOrder: '起始端口号必须小于结束端口号',
+  portStartRange: '起始端口号必须在0到65535之间。',
+  portEndRange: '结束端口号必须在0到65535之间。',
+  chart: {
+    cpu: 'cpu使用率',
+    user: '用户使用率',
+    idle: '当前空闲率',
+    usage: '使用率',
+  },
 };

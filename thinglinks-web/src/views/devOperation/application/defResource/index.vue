@@ -14,7 +14,7 @@
       ref="resizerRef"
       class="resource-resizer"
       :class="{ 'is-resizing': resizing }"
-      title="拖拽调整资源树宽度"
+      :title="t('devOperation.application.defResource.dragToResize')"
       @mousedown="onResizeStart"
     />
     <Edit ref="editRef" class="resource-edit-pane overflow-y-auto" @success="handleEditSuccess" />
@@ -28,6 +28,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import Edit from './Edit.vue';
   import { ResourceTypeEnum } from '/@/enums/biz/tenant';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   /** 资源树面板宽度本地缓存键。 */
   const WIDTH_KEY = 'def-resource-tree-width';
@@ -43,6 +44,7 @@
       const editRef = ref<any>(null);
       const treeRef = ref<any>(null);
       const { createMessage } = useMessage();
+      const { t } = useI18n();
 
       // ── 左侧资源树面板宽度:中间分隔条可拖拽调整,记忆到 localStorage ──
       const leftWidth = ref<number>(340);
@@ -131,7 +133,9 @@
       // 点击树的新增按钮
       function handleTreeAdd(parent = {} as { resourceType: string }, record = {}) {
         if (parent?.resourceType === ResourceTypeEnum.FIELD) {
-          createMessage.warn('字段下不能添加子资源');
+          createMessage.warn(
+            t('devOperation.application.defResource.resourceTypeValidatorRule.validateRule6'),
+          );
           getEditRef().resetForm(record);
         } else {
           getEditRef().setData({ type: ActionEnum.ADD, parent, record });
@@ -142,6 +146,7 @@
         getEditRef().resetForm({ applicationId, applicationName });
       }
       return {
+        t,
         editRef,
         treeRef,
         leftWidth,

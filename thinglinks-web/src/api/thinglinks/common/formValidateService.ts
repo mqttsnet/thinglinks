@@ -1,3 +1,4 @@
+import { useI18n } from '/@/hooks/web/useI18n';
 import { dateUtil } from '/@/utils/dateUtil';
 import { RuleObject } from 'ant-design-vue/lib/form/interface';
 import type { ConstraintInfo, FieldValidatorDesc } from './model/formValidateModel';
@@ -64,7 +65,7 @@ function getMessage(attrs: Recordable) {
     }
     return message;
   }
-  return '输入不符合规则';
+  return useI18n().t('sys.validate.invalid');
 }
 
 /**
@@ -274,17 +275,17 @@ function transformationRules(data: FieldValidatorDesc[]): Partial<FormSchema>[] 
         validator: (_r: any, v: any) =>
           v === null || v === undefined || v === '' || !Number.isNaN(parseFloat(v))
             ? Promise.resolve()
-            : Promise.reject(`${field}必须是数字`),
+            : Promise.reject(useI18n().t('sys.validate.number', { field })),
       });
     } else if (fieldType === 'Array') {
       rules.push({
         type: 'array',
-        message: `${field}必须是数组`,
+        message: useI18n().t('sys.validate.array', { field }),
       });
     } else if (fieldType === 'Boolean') {
       rules.push({
         type: 'boolean',
-        message: `${field}必须是布尔类型`,
+        message: useI18n().t('sys.validate.boolean', { field }),
       });
     } else if (fieldType === 'Date') {
       // rules.push({
@@ -336,7 +337,6 @@ function enhanceCustomRules(
 const ruleMap = new Map();
 const ruleObjMap = new Map();
 
-
 /**
  * 从后端获取某个接口基于 Hibernate Validator 注解生成的参数校验规则
  * @param Api url和method
@@ -360,7 +360,7 @@ export const getValidateRules = async (
     }
     try {
       if (!formValidateApi.url) {
-        createMessage.error('ServicePrefixEnum枚举类未正确配置！');
+        createMessage.error(useI18n().t('sys.validate.serviceConfig'));
         return resolve([]);
       }
 
@@ -405,7 +405,7 @@ export const getValidateRuleObj = async (
     }
     try {
       if (!formValidateApi.url) {
-        createMessage.error('ServicePrefixEnum枚举类未正确配置！');
+        createMessage.error(useI18n().t('sys.validate.serviceConfig'));
         return resolve([]);
       }
 

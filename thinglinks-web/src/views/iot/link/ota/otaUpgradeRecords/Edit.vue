@@ -2,7 +2,7 @@
   <BasicModal
     v-bind="$attrs"
     @register="registerModel"
-    title="查看详情"
+    :title="t('iot.link.ota.otaUpgradeRecords.viewDetail')"
     :maskClosable="false"
     @ok="handleOk"
     @cancel="handleCancel"
@@ -13,13 +13,17 @@
     <div class="container">
       <a-progress :percent="dataSource.progress" />
       <a-tabs v-model:activeKey="activeKey">
-        <a-tab-pane key="baseInfo" tab="基本信息">
+        <a-tab-pane key="baseInfo" :tab="t('iot.link.ota.otaUpgradeRecords.tabBaseInfo')">
           <BasicForm @register="registerForm" />
         </a-tab-pane>
-        <a-tab-pane key="upgrade" tab="升级日志">
+        <a-tab-pane key="upgrade" :tab="t('iot.link.ota.otaUpgradeRecords.upgradeLog')">
           <a-collapse v-model:activeKey="collapseActiveKey">
             <a-collapse-panel key="upgradeStatus" :showArrow="false" :disabled="true">
-              <template #header> <div class="collapse_title">升级状态</div> </template>
+              <template #header>
+                <div class="collapse_title">{{
+                  t('iot.link.ota.otaUpgradeRecords.upgradeStatusPanel')
+                }}</div>
+              </template>
 
               <template #extra>
                 <span class="upgrade_icon">{{
@@ -27,26 +31,44 @@
                 }}</span>
                 <SvgIcon name="iot-link-ota-upgradeWait" v-if="dataSource.upgradeStatus === 0" />
                 <SvgIcon name="iot-link-ota-upgrading" v-else-if="dataSource.upgradeStatus === 1" />
-                <SvgIcon name="iot-link-ota-upgradeSuccess" v-else-if="dataSource.upgradeStatus === 2" />
-                <SvgIcon name="iot-link-ota-upgradeFail" v-else-if="dataSource.upgradeStatus === 3" />
+                <SvgIcon
+                  name="iot-link-ota-upgradeSuccess"
+                  v-else-if="dataSource.upgradeStatus === 2"
+                />
+                <SvgIcon
+                  name="iot-link-ota-upgradeFail"
+                  v-else-if="dataSource.upgradeStatus === 3"
+                />
               </template>
             </a-collapse-panel>
             <a-collapse-panel key="successDetails" :disabled="!dataSource.successDetails">
-              <template #header> <div class="collapse_title">成功信息</div> </template>
+              <template #header>
+                <div class="collapse_title">{{
+                  t('iot.link.ota.otaUpgradeRecords.successInfo')
+                }}</div>
+              </template>
               <template #extra>
                 <SvgIcon name="iot-link-ota-upgradeSuccess" />
               </template>
               <p>{{ dataSource.successDetails }}</p>
             </a-collapse-panel>
             <a-collapse-panel key="failureDetails" :disabled="!dataSource.failureDetails">
-              <template #header> <div class="collapse_title">失败信息</div> </template>
+              <template #header>
+                <div class="collapse_title">{{
+                  t('iot.link.ota.otaUpgradeRecords.failureInfo')
+                }}</div>
+              </template>
               <template #extra>
                 <SvgIcon name="iot-link-ota-upgradeFail" />
               </template>
               <p>{{ dataSource.failureDetails }}</p>
             </a-collapse-panel>
             <a-collapse-panel key="logDetails" :disabled="!dataSource.logDetails">
-              <template #header> <div class="collapse_title">升级日志</div> </template>
+              <template #header>
+                <div class="collapse_title">{{
+                  t('iot.link.ota.otaUpgradeRecords.upgradeLog')
+                }}</div>
+              </template>
               <template #extra>
                 <SvgIcon name="iot-link-ota-upgradeLog" />
               </template>
@@ -61,6 +83,7 @@
 
 <script setup>
   import { ref } from 'vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicForm, useForm } from '/@/components/Form';
   import { ActionEnum } from '/@/enums/commonEnum';
@@ -69,6 +92,7 @@
   import { DictEnum } from '/@/enums/commonEnum';
   import SvgIcon from '/@/components/Icon/src/SvgIcon.vue';
 
+  const { t } = useI18n();
   const { getDictLabel } = useDict();
   const activeKey = ref('baseInfo');
   const collapseActiveKey = ref(['1']);

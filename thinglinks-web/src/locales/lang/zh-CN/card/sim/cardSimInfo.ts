@@ -68,4 +68,5 @@ export default {
   onLine: '在线',
   offLine: '离线',
   ununited: '未连接',
+  pendingActivation: '待激活',
 };

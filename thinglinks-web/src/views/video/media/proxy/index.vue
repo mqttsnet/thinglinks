@@ -1,10 +1,6 @@
 <template>
   <PageWrapper dense contentFullHeight>
-    <BasicTable
-      @register="registerTable"
-      :switchFlag="switchFlag"
-      @switch-change="getSwitchChange"
-    >
+    <BasicTable @register="registerTable" :switchFlag="switchFlag" @switch-change="getSwitchChange">
       <template #cardView="{ searchData, title }">
         <BusinessCardList
           ref="cardListRef"
@@ -13,7 +9,7 @@
           :title="title"
           :searchData="searchData"
           nameField="proxyName"
-          :nameFallback="t('common.undefinedText')"
+          :nameFallback="t('component.cardList.unnamed')"
           :fields="cardFields"
           statusField="status"
           :statusOnlineLabel="t('video.media.proxy.statusEnabled')"
@@ -141,8 +137,18 @@
       const cardListRef = ref<any>(null);
 
       const cardFields: CardField[] = [
-        { label: t('video.media.proxy.appId'), field: 'appId', dictType: DictEnum.VIDEO_APPLICATION_SCENARIO, span: 12 },
-        { label: t('video.media.proxy.proxyType'), field: 'proxyType', dictType: DictEnum.VIDEO_MEDIA_STREAM_PROXY_TYPE, span: 12 },
+        {
+          label: t('video.media.proxy.appId'),
+          field: 'appId',
+          dictType: DictEnum.VIDEO_APPLICATION_SCENARIO,
+          span: 12,
+        },
+        {
+          label: t('video.media.proxy.proxyType'),
+          field: 'proxyType',
+          dictType: DictEnum.VIDEO_MEDIA_STREAM_PROXY_TYPE,
+          span: 12,
+        },
         { label: t('video.media.proxy.createdTime'), field: 'createdTime' },
         { label: t('video.media.proxy.mediaIdentification'), field: 'mediaIdentification' },
       ];
@@ -155,7 +161,12 @@
       };
 
       const cardExtraActions: CardAction[] = [
-        { tooltip: t('video.media.proxy.play'), icon: 'ant-design:play-circle-outlined', event: 'play', permission: 'video:media:proxy:play' },
+        {
+          tooltip: t('video.media.proxy.play'),
+          icon: 'ant-design:play-circle-outlined',
+          event: 'play',
+          permission: 'video:media:proxy:play',
+        },
       ];
 
       const handleCardExtraAction = ({ event, record }: { event: string; record: any }) => {

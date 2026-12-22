@@ -3,7 +3,7 @@
     v-bind="$attrs"
     width="70%"
     @register="registerModal"
-    title="Token列表"
+    :title="t('devOperation.system.online.tokenList')"
     :maskClosable="false"
     @ok="handleSubmit"
     :keyboard="true"
@@ -25,12 +25,12 @@
           <TableAction
             :actions="[
               {
-                label: '踢下线',
+                label: t('devOperation.tenant.defUser.kickOff'),
                 onClick: handleKickout.bind(null, record),
                 auth: RoleEnum.TENANT_SYSTEM_ONLINE_KICKOUT,
               },
               {
-                label: '强制注销',
+                label: t('devOperation.tenant.defUser.logout'),
                 onClick: handleLogout.bind(null, record),
                 auth: RoleEnum.TENANT_SYSTEM_ONLINE_LOGOUT,
               },
@@ -62,7 +62,7 @@
       const sessionId = ref<string>('');
       // 表格
       const [registerTable, { reload }] = useTable({
-        title: 'Token列表',
+        title: t('devOperation.system.online.tokenList'),
         api: getTokenSignList,
         columns: tokenListColumns(),
         beforeFetch: handleFetchParams,
@@ -95,7 +95,7 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '确定将该用户踢下线吗？',
+          content: t('devOperation.system.online.confirmKickOff'),
           onOk: async () => {
             await kickout(undefined, record.value);
             reload();
@@ -107,7 +107,7 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '确定将该用户强制注销吗？',
+          content: t('devOperation.system.online.confirmLogout'),
           onOk: async () => {
             await logout(undefined, record.value);
             reload();

@@ -175,6 +175,7 @@ export function parseTime(time, cFormat) {
     let value = formatObj[key];
     // Note: getDay() returns 0 on Sunday
     if (key === 'a') {
+      // i18n-ignore: parseTime 无引用
       return ['日', '一', '二', '三', '四', '五', '六'][value];
     }
     if (result.length > 0 && value < 10) {

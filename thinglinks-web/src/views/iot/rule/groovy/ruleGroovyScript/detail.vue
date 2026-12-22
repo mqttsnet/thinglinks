@@ -171,7 +171,8 @@
           <template #extra>
             <a-space>
               <span class="lang-label">
-                {{ t('iot.rule.groovy.ruleGroovyScript.details.scriptingLanguage') }}：
+                {{ t('iot.rule.groovy.ruleGroovyScript.details.scriptingLanguage')
+                }}{{ t('common.colon') }}
               </span>
               <a-select v-model:value="language" style="width: 110px">
                 <a-select-option value="Groovy">Groovy</a-select-option>

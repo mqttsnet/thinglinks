@@ -12,7 +12,7 @@
         >
           {{ t('common.saveText') }}
         </a-button>
-        <span v-else>{{t('basic.system.baseRole.allResources')}}</span>
+        <span v-else>{{ t('basic.system.baseRole.allResources') }}</span>
       </template>
 
       <ApplicationTab
@@ -95,7 +95,7 @@
         if (role && role.id) {
           state.showSaveBtn = DataTypeEnum.SYSTEM !== role.type;
           if (formData.roleId !== (role?.id as string)) {
-            state.title = t('basic.system.baseRole.ownedResources', {name: role.name});
+            state.title = t('basic.system.baseRole.ownedResources', { name: role.name });
 
             formData.roleId = role.id;
 
@@ -120,7 +120,7 @@
           if (state.showSaveBtn) {
             await saveRoleResource(params);
 
-            createMessage.success('配置成功');
+            createMessage.success(t('basic.system.baseRole.configSuccess'));
           } else {
             createMessage.warn(t('common.rules.role'));
           }

@@ -106,7 +106,7 @@ export default defineComponent({
         <>
           <TypePicker
             menuTypeList={menuTypeList}
-            handler={(item: typeof menuTypeList[0]) => {
+            handler={(item: (typeof menuTypeList)[0]) => {
               baseHandler(HandlerEnum.CHANGE_LAYOUT, {
                 mode: item.mode,
                 type: item.type,
@@ -378,7 +378,7 @@ export default defineComponent({
             title={t('layout.setting.backgroundWatermark')}
             max={600}
             min={100}
-            defaultValue={'涉密不上网'}
+            defaultValue={t('layout.setting.defaultWatermark')}
             blurHandler={(item) => {
               if (item.target.value) {
                 setWatermark(item.target.value);

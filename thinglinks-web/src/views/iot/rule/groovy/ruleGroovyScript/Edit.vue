@@ -88,7 +88,7 @@
             :indent-with-tab="true"
             :style="{ height: '600px' }"
             :tab-size="2"
-            placeholder="groovy 脚本"
+            :placeholder="t('iot.rule.groovy.ruleGroovyScript.scriptPlaceholder')"
           />
         </div> </template
     ></BasicForm>

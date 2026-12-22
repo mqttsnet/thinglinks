@@ -7,8 +7,10 @@
         :indeterminate="indeterminate"
         v-model:checked="checkAll"
       >
-        <Tag color="error">应用</Tag>
-        {{ application.name }}
+        <Tag color="error">{{
+          t('devOperation.application.defTenantApplicationRel.applicationId')
+        }}</Tag>
+        {{ t(application.name) }}
       </Checkbox>
     </template>
     <BasicTree
@@ -30,14 +32,18 @@
             >{{ item.echoMap?.resourceType }}
           </Tag>
         </template>
-        {{ item.name }}
+        {{ t(item.name) }}
         <span>
           <a
             v-if="item.children && item.children.length"
             @click="selectAll(item.id, $event)"
             style="margin-left: 30px"
           >
-            {{ isAllCheckedByKey(item.id) ? '取消全选' : '全选' }}
+            {{
+              isAllCheckedByKey(item.id)
+                ? t('devOperation.application.defTenantApplicationRel.unselectAll')
+                : t('devOperation.application.defTenantApplicationRel.selectAll')
+            }}
           </a>
         </span>
       </template>
@@ -110,7 +116,7 @@
           (item, parent) => {
             keys.push(item.id);
             item.key = item.id;
-            item.title = item.name;
+            item.title = t(item.name);
             item.keyLinks = [...(parent.keyLinks || []), item.id];
             item.slots = { title: 'title' };
             return item;

@@ -14,7 +14,7 @@
             ><slot name="header"></slot>
             <Tooltip>
               <template #title>
-                <div class="w-50">每行显示数量</div
+                <div class="w-50">{{ t('component.cardList.perRow') }}</div
                 ><Slider
                   id="slider"
                   v-bind="sliderProp"
@@ -24,7 +24,7 @@
               <Button><TableOutlined /></Button>
             </Tooltip>
             <Tooltip @click="fetch">
-              <template #title>刷新</template>
+              <template #title>{{ t('component.cardList.refresh') }}</template>
               <Button><RedoOutlined /></Button>
             </Tooltip>
           </div>
@@ -45,10 +45,10 @@
                   :trigger="['hover']"
                   :dropMenuList="[
                     {
-                      text: '删除',
+                      text: t('component.cardList.delete'),
                       event: '1',
                       popConfirm: {
-                        title: '是否确认删除',
+                        title: t('component.cardList.confirmDelete'),
                         confirm: handleDelete.bind(null, item.id),
                       },
                     },
@@ -89,7 +89,9 @@
   import { propTypes } from '/@/utils/propTypes';
   import { Button } from '/@/components/Button';
   import { isFunction } from '/@/utils/is';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { useSlider, grid } from './data';
+  const { t } = useI18n();
   const ListItem = List.Item;
   const CardMeta = Card.Meta;
   const TypographyText = Typography.Text;
@@ -115,7 +117,7 @@
   });
   //表单
   const [registerForm, { validate }] = useForm({
-    schemas: [{ field: 'type', component: 'Input', label: '类型' }],
+    schemas: [{ field: 'type', component: 'Input', label: t('component.cardList.type') }],
     labelWidth: 80,
     baseColProps: { span: 6 },
     actionColOptions: { span: 24 },
@@ -156,7 +158,7 @@
     pageSize,
     current: page,
     total,
-    showTotal: (total) => `总 ${total} 条`,
+    showTotal: (total) => t('component.cardList.total', { total }),
     onChange: pageChange,
     onShowSizeChange: pageSizeChange,
   });

@@ -20,7 +20,7 @@
         statusField="upgradeStatus"
         :statusResolver="recordStatusResolver"
         :permissions="cardPermissions"
-        detailRouteName="OTA升级任务记录详情"
+        :detailRouteName="'OTA升级任务记录详情' /* i18n-ignore: 路由名称 */"
         :extraActions="cardExtraActions"
         @input="getSwitchChange"
         @extraAction="handleCardExtraAction"
@@ -217,6 +217,7 @@
       function handleViewDetail(record: Recordable, e: Event) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: 'OTA升级任务记录详情',
           params: { id: record.id },
         });

@@ -1,6 +1,8 @@
 <template>
+  <!-- i18n-ignore: 未引用的模板示例组件 -->
   <Card title="项目" v-bind="$attrs">
     <template #extra>
+      <!-- i18n-ignore: 未引用的模板示例组件 -->
       <a-button type="link" size="small">更多</a-button>
     </template>
 

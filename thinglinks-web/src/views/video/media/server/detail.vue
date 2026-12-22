@@ -16,13 +16,13 @@
             <Tag v-if="videoNodeDetail.defaultServer" color="orange">{{ t('video.media.server.defaultNode') }}</Tag>
           </div>
           <div class="header-meta">
-            <span>{{ t('video.media.server.appId') }}：<Tag v-if="videoNodeDetail.appId" color="blue">{{ videoNodeDetail.appId }}</Tag>{{ getDictLabel(DictEnum.VIDEO_APPLICATION_SCENARIO, videoNodeDetail.appId) || '' }}</span>
+            <span>{{ t('video.media.server.appId') }}{{ t('common.colon') }}<Tag v-if="videoNodeDetail.appId" color="blue">{{ videoNodeDetail.appId }}</Tag>{{ getDictLabel(DictEnum.VIDEO_APPLICATION_SCENARIO, videoNodeDetail.appId) || '' }}</span>
             <a-divider type="vertical" />
-            <span>{{ t('video.media.server.mediaIdentification') }}：{{ displayVal(videoNodeDetail.mediaIdentification) }}</span>
+            <span>{{ t('video.media.server.mediaIdentification') }}{{ t('common.colon') }}{{ displayVal(videoNodeDetail.mediaIdentification) }}</span>
             <a-divider type="vertical" />
-            <span>{{ t('video.media.server.host') }}：{{ displayVal(videoNodeDetail.host) }}</span>
+            <span>{{ t('video.media.server.host') }}{{ t('common.colon') }}{{ displayVal(videoNodeDetail.host) }}</span>
             <a-divider type="vertical" />
-            <span>{{ t('video.media.server.lastAliveTime') }}：{{ displayVal(videoNodeDetail.lastAliveTime) }}</span>
+            <span>{{ t('video.media.server.lastAliveTime') }}{{ t('common.colon') }}{{ displayVal(videoNodeDetail.lastAliveTime) }}</span>
           </div>
         </div>
         <a-space>

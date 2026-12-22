@@ -6,7 +6,7 @@ export default {
   selectVersion: 'Version',
   versionPlaceholder: 'Select a version to view',
   noVersion: 'This product has no version yet',
-  detail: 'Detail',
+  detail: 'Details',
   collapse: 'Collapse',
   changeCount: 'change(s)',
   copyVersion: 'Copy version',

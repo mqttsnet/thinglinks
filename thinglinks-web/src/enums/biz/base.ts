@@ -22,9 +22,10 @@ export const ORG_TYPE_TAG_MAP = new Map();
 ORG_TYPE_TAG_MAP.set(OrgTypeEnum.COMPANY, 'success');
 ORG_TYPE_TAG_MAP.set(OrgTypeEnum.DEPT, 'info');
 
+// 值是语言包键，显示时用 t() 翻译
 export const ORG_TYPE_MAP = new Map();
-ORG_TYPE_MAP.set(OrgTypeEnum.COMPANY, '单位');
-ORG_TYPE_MAP.set(OrgTypeEnum.DEPT, '部门');
+ORG_TYPE_MAP.set(OrgTypeEnum.COMPANY, 'layout.header.orgTypeCompany');
+ORG_TYPE_MAP.set(OrgTypeEnum.DEPT, 'layout.header.orgTypeDept');
 
 // 角色类别
 export enum RoleCategoryEnum {

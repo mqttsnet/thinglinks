@@ -1,4 +1,23 @@
 export default {
+  about: {
+    title: '概要',
+    intro:
+      'は Vue 3、Vite、Ant Design Vue 2.x、TypeScript で構築された管理画面ソリューションです。中・大規模プロジェクト向けに、すぐに使える基盤と豊富なサンプルを提供します。',
+    version: 'バージョン',
+    lastBuildTime: '最終ビルド日時',
+    docUrl: 'ドキュメント',
+    previewUrl: 'プレビュー',
+    dependencies: '本番依存パッケージ',
+    devDependencies: '開発依存パッケージ',
+    projectInfo: 'プロジェクト情報',
+  },
+  validate: {
+    invalid: '入力がルールに合っていません',
+    number: '{field}は数値である必要があります',
+    array: '{field}は配列である必要があります',
+    boolean: '{field}は真偽値である必要があります',
+    serviceConfig: 'ServicePrefixEnum が正しく設定されていません',
+  },
   api: {
     operationSuccess: '操作成功',
     operationFailed: '操作失敗',
@@ -6,8 +25,7 @@ export default {
     successTip: '成功提示',
     errorMessage: '操作失敗,システム例外!',
     timeoutMessage: 'ログインタイムアウト,请重新ログイン!',
-    apiTimeoutMessage:
-      'インターフェース请求タイムアウト,请リフレッシュ页面リトライ!',
+    apiTimeoutMessage: 'インターフェース请求タイムアウト,请リフレッシュ页面リトライ!',
     apiRequestFailed: '请求出错，请稍候リトライ',
     networkException: '网络例外',
     networkExceptionMsg: '网络例外，请检查您的网络接続はいいいえ正常!',
@@ -40,8 +58,7 @@ export default {
     fireVueError: '点击トリガーvueエラー',
     fireResourceError: '点击トリガーリソース加载エラー',
     fireAjaxError: '点击トリガーajaxエラー',
-    enableMessage:
-      '只在`/src/settings/projectSetting.ts` 内的useErrorHandle=true时生效.',
+    enableMessage: '只在`/src/settings/projectSetting.ts` 内的useErrorHandle=true时生效.',
   },
   exception: {
     backLogin: '戻るログイン',
@@ -54,6 +71,15 @@ export default {
     networkErrorSubTitle: '抱歉，您的网络接続已切断，请检查您的网络！',
   },
   lock: {
+    weekdays: {
+      sun: '日曜日',
+      mon: '月曜日',
+      tue: '火曜日',
+      wed: '水曜日',
+      thu: '木曜日',
+      fri: '金曜日',
+      sat: '土曜日',
+    },
     unlock: '点击ロック解除',
     alert: 'ロック屏パスワードエラー',
     backToLogin: '戻るログイン',
@@ -61,6 +87,13 @@ export default {
     placeholder: '请输入ロック屏パスワード或者ユーザーパスワード',
   },
   login: {
+    codeRequired: '認証コードを入力してください',
+    emailRequired: 'メールアドレスを入力してください',
+    passwordRequired: 'パスワードを入力してください',
+    confirmPasswordRequired: '確認用パスワードを入力してください',
+    policyRequired: 'プライバシーポリシーに同意してください',
+    registerSuccess: '登録しました。{username} でログインしてください',
+    registerFail: '登録に失敗しました',
     backSignIn: '戻る',
     signInFormTitle: 'thinglinks',
     mobileSignInFormTitle: '手机ログイン',

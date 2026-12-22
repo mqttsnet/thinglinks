@@ -4,7 +4,7 @@ export default {
   gotoDetail: 'Versions',
   col: {
     productName: 'Product name',
-    productIdentification: 'Product ID',
+    productIdentification: 'Product Identifier',
     currentVersion: 'Current ID',
     previousFullVersionNo: 'Previous full ID',
     productStatus: 'Status',

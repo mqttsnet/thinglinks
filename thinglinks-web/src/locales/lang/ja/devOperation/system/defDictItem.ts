@@ -16,4 +16,8 @@ export default {
   cssStyle: 'css样式',
   cssClass: 'css类元素',
   i18nJson: '国际化設定',
+  propType: 'コンポーネント属性',
+  createDictFirst: '先に辞書を作成してください',
+  i18nJsonRequired: '国際化設定を入力してください',
+  i18nJsonInvalid: '国際化設定の形式が正しくありません',
 };

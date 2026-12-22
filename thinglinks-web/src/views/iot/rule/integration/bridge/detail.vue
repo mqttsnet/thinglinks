@@ -28,12 +28,12 @@
             <div class="meta-line">
               <span>
                 <NumberOutlined />
-                {{ t('iot.rule.integration.bridge.ruleCode') }}：{{ detailData.ruleCode || '-' }}
+                {{ t('iot.rule.integration.bridge.ruleCode') }}{{ t('common.colon') }}{{ detailData.ruleCode || '-' }}
               </span>
               <a-divider type="vertical" />
               <span>
                 <DatabaseOutlined />
-                {{ t('iot.rule.integration.bridge.dataSourceId') }}：
+                {{ t('iot.rule.integration.bridge.dataSourceId') }}{{ t('common.colon') }}
                 {{ detailData.dataSourceCode || detailData.dataSourceId || '-' }}
                 <span v-if="detailData.dataSourceName" class="ds-name-secondary">
                   ({{ detailData.dataSourceName }})
@@ -718,6 +718,12 @@
 
     .sub-val {
       color: #6b7280;
+    }
+
+    /* 英文的字段名较长,放不下时换行显示 */
+    &:lang(en) {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 

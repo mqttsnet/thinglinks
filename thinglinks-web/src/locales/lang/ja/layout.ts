@@ -4,6 +4,25 @@ export default {
     onlineDocument: 'オンライン文档',
   },
   header: {
+    switchOrgTips: {
+      title: '注意事項',
+      user: '1.【ユーザー】：アカウントのことです。携帯電話番号、身分証明書、ログインアカウントなどの一意な情報で識別されます。',
+      employee: '2.【従業員】：ユーザーの業務項目を保持します。',
+      unit: '3.【単位】：従業員は企業内の複数の単位または部門に所属できます。部門のみを割り当てた場合は、その上位の単位が表示されます。',
+      department:
+        '4.【部門】：部門は単位の下に配置してください。ルートノードには配置しないでください。',
+    },
+    orgTypeCompany: '単位',
+    orgTypeDept: '部門',
+    noEnterprise: '企業がありません',
+    setDefaultConfirm: '【{value}】をデフォルトの企業に設定しますか？',
+    setDefaultConfirmContent: '次回ログイン時にこの企業に入ります！',
+    noticeDate: '日付：{value}',
+    noticePublisher: '発行者：{value}',
+    switchOrg: '機関の切り替え',
+    switchOrgConfirm: '機関を切り替えますか？',
+    unit: '単位',
+    department: '部門',
     registeredEnterprise: '登録企業',
     dropdownItemDoc: '文档',
     dropdownItemDocFrontEnd: '前端文档',
@@ -54,6 +73,7 @@ export default {
     closeAll: '閉じるすべて标签页',
   },
   setting: {
+    defaultWatermark: '社外秘',
     contentModeFull: '流式',
     contentModeFixed: '定宽',
     topMenuAlignLeft: '居左',

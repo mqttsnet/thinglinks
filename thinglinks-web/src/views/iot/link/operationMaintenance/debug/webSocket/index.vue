@@ -769,7 +769,7 @@
     flex: 1;
     margin: 0;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     color: #2a3547;

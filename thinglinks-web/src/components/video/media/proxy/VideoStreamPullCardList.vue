@@ -34,8 +34,11 @@
           <div class="card_wrap">
             <div class="left_info">
               <div class="item">
-                <a-tooltip placement="top" :title="record.proxyName || '未命名'">
-                  <div class="name">{{ record.proxyName || '未命名' }}</div>
+                <a-tooltip
+                  placement="top"
+                  :title="record.proxyName || t('component.cardList.unnamed')"
+                >
+                  <div class="name">{{ record.proxyName || t('component.cardList.unnamed') }}</div>
                 </a-tooltip>
               </div>
               <a-row :gutter="[4, 0]">

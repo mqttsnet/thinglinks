@@ -222,7 +222,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
               return Promise.resolve();
             }
             if (value < 0 || value > 65535) {
-              return Promise.reject('起始端口号必须在0到65535之间。');
+              return Promise.reject(t('iot.rule.plugin.pluginInstance.portStartRange'));
             }
             return Promise.resolve();
           },
@@ -237,7 +237,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
           trigger: ['change', 'blur'],
           validator: async (_, value) => {
             if (value < 0 || value > 65535) {
-              return '结束端口号必须在0到65535之间。';
+              return t('iot.rule.plugin.pluginInstance.portEndRange');
             }
             return Promise.resolve();
           },

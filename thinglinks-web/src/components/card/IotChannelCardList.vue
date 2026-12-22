@@ -27,17 +27,8 @@
     </div>
     <!-- 卡片列表 -->
     <div style="padding: 0 23px">
-      <a-row :gutter="[24, 12]" v-if="cardList.length">
-        <a-col
-          v-for="record in cardList"
-          :key="record.id"
-          :xs="isSelect ? 12 : 24"
-          :sm="isSelect ? 12 : 24"
-          :md="12"
-          :lg="12"
-          :xl="isSelect ? 12 : 8"
-          :xxl="isSelect ? 12 : 6"
-        >
+      <div class="card-grid" :class="{ 'card-grid--select': isSelect }" v-if="cardList.length">
+        <div v-for="record in cardList" :key="record.id">
           <div :class="isSelect ? 'isSelect' : ''">
             <!-- 容器 -->
             <div
@@ -146,8 +137,8 @@
               </div>
             </div>
           </div>
-        </a-col>
-      </a-row>
+        </div>
+      </div>
       <a-empty v-else />
       <div class="tr">
         <a-pagination
@@ -156,7 +147,7 @@
           v-model:current="current"
           v-model:pageSize="size"
           :total="total"
-          :show-total="(total) => `共 ${total} 条数据`"
+          :show-total="(total) => t('component.table.total', { total })"
           show-size-changer
           show-quick-jumper
           :page-size-options="pageSizeOptions"
@@ -178,7 +169,7 @@
   import type { CardChannelInfoResultVO } from '/@/api/card/channel/model/cardChannelInfoModel';
   import { page, deleteSingle } from '/@/api/card/channel/cardChannelInfo';
   // components
-  import { Card, Row, Col, Spin, Divider, Tooltip, Pagination } from 'ant-design-vue';
+  import { Card, Spin, Divider, Tooltip, Pagination } from 'ant-design-vue';
   import { useRouter } from 'vue-router';
   import { useDict } from '/@/components/Dict';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -191,8 +182,6 @@
     name: 'IotChannelCardList',
     components: {
       ACard: Card,
-      ARow: Row,
-      ACol: Col,
       ASpin: Spin,
       ADivider: Divider,
       ATooltip: Tooltip,
@@ -202,7 +191,7 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () => useI18n().t('component.cardList.listTitle'),
       },
       isSelect: {
         type: Boolean,
@@ -273,6 +262,7 @@
           // selectDeviceCard(record);
         } else {
           push({
+            // i18n-ignore: 路由名称
             name: '渠道详情',
             params: { id: record.id },
           });
@@ -401,6 +391,17 @@
     }
   }
 
+  // 列数按列表自身宽度计算，侧边栏展开时卡片不会被压得过窄
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+    gap: 12px 24px;
+
+    &--select {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   .isSelect {
     .device-item {
       .device-info {
@@ -455,7 +456,9 @@
     border: 2px solid transparent;
 
     .info {
-      max-width: 100%;
+      flex: 1;
+      min-width: 0;
+      padding-top: 10px;
     }
 
     &.active {
@@ -474,11 +477,14 @@
       display: flex;
       flex-direction: row;
       align-items: center;
-      max-width: calc(100% - 140px);
+      min-width: 0;
+      padding: 0 8px;
 
       img {
-        width: 120px;
-        height: 120px;
+        flex-shrink: 0;
+        width: 92px;
+        height: 92px;
+        margin-right: 8px;
       }
 
       // }
@@ -504,6 +510,7 @@
         }
 
         .label {
+          flex-shrink: 0;
           width: 50px;
           text-align: left;
           font-size: 12px;
@@ -512,20 +519,20 @@
         }
 
         .value {
-          width: calc(100% - 46px);
+          flex: 1;
+          min-width: 0;
           font-size: 14px;
           font-weight: 500;
           color: #2a2a2a;
           padding-left: 8px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          overflow-wrap: break-word;
         }
       }
     }
 
     .device-btns {
-      width: 148px;
+      flex-shrink: 0;
+      width: 116px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -540,7 +547,7 @@
         align-items: center;
 
         .label {
-          width: 50px;
+          margin-right: 6px;
           text-align: left;
           font-size: 12px;
           font-weight: 500;

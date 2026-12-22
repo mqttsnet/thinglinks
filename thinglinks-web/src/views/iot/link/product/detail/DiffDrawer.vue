@@ -181,7 +181,7 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 13px;
         font-weight: 500;
-        word-break: break-all;
+        word-break: break-word;
         background: #fff;
         border: 1px solid #e8ecf2;
 

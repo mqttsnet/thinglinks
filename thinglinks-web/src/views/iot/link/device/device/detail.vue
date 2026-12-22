@@ -13,7 +13,7 @@
               <renderQrcode
                 v-if="deviceDetail?.deviceIdentification"
                 :deviceIdentification="deviceDetail.deviceIdentification"
-                :deviceName="deviceDetail.deviceName || '未知设备'"
+                :deviceName="deviceDetail.deviceName || t('iot.link.device.device.unknownDevice')"
               />
               <!-- 连接状态 chip -->
               <a-tag
@@ -441,11 +441,11 @@
         e?.stopPropagation();
         createConfirm({
           iconType: 'warning',
-          content: '是否确定断开连接？',
+          content: t('iot.link.device.device.disconnectConfirm'),
           onOk: async () => {
             try {
               await disconnect(deviceDetail.deviceIdentification || '');
-              createMessage.success('断开连接成功！');
+              createMessage.success(t('iot.link.device.device.disconnectSuccess'));
               load();
             } catch (e) {}
           },
@@ -467,6 +467,7 @@
       const handleGoToProductDetail = () => {
         if (!deviceDetail.productResultVO?.id) return;
         router.replace({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '产品详情',
           params: { id: deviceDetail.productResultVO.id },
         });
@@ -791,7 +792,7 @@
     color: #2a3547;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
-    /* 单行 ellipsis,防止长产品名 / 长版本号撑高卡片;原 word-break: break-all 是元凶 */
+    /* 单行 ellipsis,防止长产品名 / 长版本号撑高卡片;原 word-break: break-word 是元凶 */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -841,6 +842,16 @@
       min-width: 0;
       flex: 1;
     }
+
+    /* 英文的字段名较长,放不下时把值换到下一行,避免值被挤没 */
+    &:lang(en) {
+      flex-wrap: wrap;
+
+      .sub-val {
+        flex: 1 1 auto;
+        max-width: 100%;
+      }
+    }
   }
 
   /* 版本兼容性网格:固件 / 软件 / SDK 三版本统一 key + chip 呈现,语义一致、空值降级 */
@@ -883,6 +894,22 @@
           color: #b6bdc8;
           font-weight: 400;
           background: #f7f8fa;
+        }
+      }
+
+      /* 英文的字段名较长,优先完整显示版本号,字段名超出时省略 */
+      &:lang(en) {
+        .ver-key {
+          flex: 0 1 auto;
+          width: auto;
+          min-width: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .ver-chip {
+          flex: 1 0 auto;
         }
       }
     }

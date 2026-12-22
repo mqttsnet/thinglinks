@@ -53,7 +53,7 @@
         const record = { ...data?.record };
 
         if (!record.parentId) {
-          createMessage.warn('请先创建字典');
+          createMessage.warn(t('devOperation.system.defDictItem.createDictFirst'));
           return;
         } else {
           const parent = await get(record.parentId);

@@ -333,7 +333,11 @@ export const customFormSchemaRules = (
           async validator(_, value) {
             const model = await getFieldsValue();
             if (value && (await check(value, model?.id))) {
-              return Promise.reject(t('devOperation.ops.defInterface.code') + '已经存在');
+              return Promise.reject(
+                t('iot.rule.groovy.ruleGroovyScript.codeExists', {
+                  label: t('devOperation.ops.defInterface.code'),
+                }),
+              );
             }
             return Promise.resolve();
           },

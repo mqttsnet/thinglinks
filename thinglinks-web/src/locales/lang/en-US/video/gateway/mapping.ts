@@ -9,10 +9,10 @@ export default {
   enable: 'Enable',
   autoPush: 'Auto Push',
   mappingConfig: 'Mapping Config',
-  remark: 'Remark',
-  createdTime: 'Created Time',
+  remark: 'Remarks',
+  createdTime: 'Created At',
   createdBy: 'Created By',
-  updatedTime: 'Updated Time',
+  updatedTime: 'Updated At',
   updatedBy: 'Updated By',
   // detail page
   enabled: 'Enabled',
@@ -25,7 +25,8 @@ export default {
   helpMessage: {
     srcProtocol: 'Protocol type of the source device, e.g. RTSP, RTMP, GB28181',
     srcDeviceIdentification: 'Unique identifier of the source device',
-    srcChannelIdentification: 'Channel identifier of the source device, leave empty for the device itself',
+    srcChannelIdentification:
+      'Channel identifier of the source device, leave empty for the device itself',
     gbDeviceId: 'Mapped GB device ID, 20-digit number',
     gbChannelId: 'Mapped GB channel ID, 20-digit number',
     gbPlatformId: 'Associated GB platform ID',

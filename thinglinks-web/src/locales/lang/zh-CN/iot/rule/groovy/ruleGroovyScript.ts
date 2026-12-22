@@ -1,5 +1,5 @@
 export default {
-  table: { title: '规则脚本列表' },
+  table: { title: '规则脚本列表', cardTitle: '列表' },
   id: '主键',
   appId: '应用场景',
   name: '脚本名称',
@@ -61,6 +61,9 @@ export default {
     overwriteConfirm: '脚本内容已有内容，确认用模板覆盖吗？',
     confirmTitle: '覆盖脚本内容',
     filled: '已填充脚本模板',
+    dataReport: '数据上报(完整示例)',
+    minimal: '最小骨架',
+    nonJson: '非JSON(文本/十六进制)',
   },
   // 设备上行转换脚本(productCode === topicInboundTransform)专用标签
   topicInbound: {
@@ -189,4 +192,6 @@ export default {
       colValue: '实际值',
     },
   },
+  scriptPlaceholder: 'groovy 脚本',
+  codeExists: '{label}已经存在',
 };

@@ -843,6 +843,10 @@
       &::after {
         content: '：';
       }
+
+      &:lang(en)::after {
+        content: ':\00a0';
+      }
     }
     .card-value {
       flex: 1;

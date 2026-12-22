@@ -7,7 +7,7 @@ export const editFormSchema = (): FormSchema[] => {
   return [
     {
       field: 'code',
-      label: '模板标识',
+      label: t('devOperation.ops.defMsgTemplate.code'),
       component: 'Input',
       show: false,
     },
@@ -18,38 +18,38 @@ export const editFormSchema = (): FormSchema[] => {
       show: false,
     },
     {
-      label: '标题',
+      label: t('devOperation.ops.defMsgTemplate.title'),
       field: 'title',
       component: 'Input',
       dynamicReadonly: true,
       colProps: { span: 12 },
     },
     {
-      label: '模版名称',
+      label: t('devOperation.ops.defMsgTemplate.testName'),
       field: 'name',
       component: 'Input',
       dynamicReadonly: true,
       colProps: { span: 12 },
     },
     {
-      label: '业务id',
+      label: t('devOperation.ops.defMsgTemplate.bizId'),
       field: 'bizId',
       component: 'Input',
       colProps: { span: 12 },
     },
     {
-      label: '业务类型',
+      label: t('devOperation.ops.defMsgTemplate.bizType'),
       field: 'bizType',
       component: 'Input',
       colProps: { span: 12 },
     },
     {
-      label: '发布人姓名',
+      label: t('devOperation.ops.defMsgTemplate.author'),
       field: 'author',
       component: 'Input',
     },
     {
-      label: '参数',
+      label: t('devOperation.ops.defMsgTemplate.paramList'),
       field: 'paramList',
       component: 'Input',
       slot: 'paramList',

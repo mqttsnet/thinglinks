@@ -11,9 +11,13 @@
   >
     <div class="container">
       <div class="form-item">
-        <div class="label">锚点变量:</div>
+        <div class="label">{{ t('iot.link.engine.linkage.anchorVariable') }}</div>
         <div class="value">
-          <a-select :style="{ width: '100%' }" v-model:value="selectVal" placeholder="请选择">
+          <a-select
+            :style="{ width: '100%' }"
+            v-model:value="selectVal"
+            :placeholder="t('iot.link.engine.linkage.anchorVariablePlaceholder')"
+          >
             <a-select-option :value="item.value" v-for="item in optionList" :key="item.value">{{
               item.label
             }}</a-select-option>

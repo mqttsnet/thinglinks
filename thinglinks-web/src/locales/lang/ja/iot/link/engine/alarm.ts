@@ -1,6 +1,7 @@
 export default {
   table: {
     title: 'アラームルールリスト',
+    cardTitle: '一覧',
   },
   id: 'アラームid',
   alarmName: 'アラーム名称',

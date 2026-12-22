@@ -5,14 +5,15 @@ import {
   createFormItemRender,
   createExportMethod,
 } from './common';
+import { useI18n } from '/@/hooks/web/useI18n';
 
 export default {
   renderEdit: createEditRender(),
   renderCell: createCellRender(getDatePickerCellValue, () => {
-    return ['YYYY-WW周'];
+    return [useI18n().t('component.picker.weekFormat')];
   }),
   renderItemContent: createFormItemRender(),
   exportMethod: createExportMethod(getDatePickerCellValue, () => {
-    return ['YYYY-WW周'];
+    return [useI18n().t('component.picker.weekFormat')];
   }),
 };

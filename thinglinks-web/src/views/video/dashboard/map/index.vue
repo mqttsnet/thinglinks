@@ -922,7 +922,7 @@
 
   .popup-value {
     color: #333;
-    word-break: break-all;
+    word-break: break-word;
 
     &.mono {
       font-family: 'SFMono-Regular', Consolas, monospace;

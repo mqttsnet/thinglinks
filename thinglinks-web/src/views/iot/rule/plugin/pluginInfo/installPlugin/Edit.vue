@@ -11,18 +11,25 @@
       <a-form-item
         v-for="(item, index) in formState.ports"
         :key="index"
-        :label=" t('iot.rule.plugin.pluginInfo.installationSuccessful', {ind: index + 1})"
+        :label="t('iot.rule.plugin.pluginInfo.installationSuccessful', { ind: index + 1 })"
         :name="`ports[${index}].value`"
         :rules="[
           { required: true, message: t('iot.rule.plugin.pluginInfo.portPlaceholder') },
-          { pattern: /^(?:[1-9]\d{0,4}|65535)$/, message: t('iot.rule.plugin.pluginInfo.portValidation') },
-          { validator: validatePortUniqueness, message: t('iot.rule.plugin.pluginInfo.portDuplicateError'), trigger: 'blur' },
+          {
+            pattern: /^(?:[1-9]\d{0,4}|65535)$/,
+            message: t('iot.rule.plugin.pluginInfo.portValidation'),
+          },
+          {
+            validator: validatePortUniqueness,
+            message: t('iot.rule.plugin.pluginInfo.portDuplicateError'),
+            trigger: 'blur',
+          },
         ]"
       >
         <a-input-group compact style="display: flex">
           <a-input-number
             v-model:value="item.value"
-            placeholder="请输入端口号"
+            :placeholder="t('iot.rule.plugin.pluginInfo.portPlaceholder')"
             style="margin-right: 15px"
           />
           <!-- <a-button @click="removePort(index)" danger>删除 </a-button> -->

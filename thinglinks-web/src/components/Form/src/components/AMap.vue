@@ -14,7 +14,11 @@
       style="width: 300px; margin-bottom: 20px"
       :disabled="!mapReady"
     >
-      <a-input v-model:value="searchTerm" :placeholder="t('component.map.searchPlaceholder')" :disabled="!mapReady" />
+      <a-input
+        v-model:value="searchTerm"
+        :placeholder="t('component.map.searchPlaceholder')"
+        :disabled="!mapReady"
+      />
     </a-auto-complete>
   </div>
 </template>
@@ -186,6 +190,7 @@
 
             mapObj.placeSearch = new AMap.PlaceSearch({ map: mapObj.map });
             mapObj.geoCoder = new AMap.Geocoder();
+            // i18n-ignore: 高德 API 的查询参数
             mapObj.autoComplete = new AMap.AutoComplete({ city: '全国' });
             mapObj.infoWindow = new AMap.InfoWindow({
               isCustom: true,

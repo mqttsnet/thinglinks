@@ -2,10 +2,13 @@
   import { onMounted, ref } from 'vue';
   import Axios from 'axios';
   import MarkdownEditor from '/@/components/open/markdown-editor';
+  import { useLocale } from '/@/locales/useLocale';
 
+  const { getLocale } = useLocale();
   const value = ref('');
   onMounted(() => {
-    Axios.get('/static/md/sign.md').then((resp) => {
+    const file = getLocale.value === 'en-US' ? 'sign.en-US.md' : 'sign.md';
+    Axios.get(`/static/md/${file}`).then((resp) => {
       value.value = resp.data;
     });
   });

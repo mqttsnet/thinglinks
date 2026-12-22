@@ -39,6 +39,7 @@
 
   export default defineComponent({
     // 若需要开启页面缓存，请将此参数跟菜单名保持一致
+    // i18n-ignore: 路由名称(菜单定义),不是界面文字
     name: '设备分组',
     components: {
       PageWrapper,
@@ -93,6 +94,7 @@
       const goGroupView = (record) => {
         const { groupId } = record;
         push({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '设备分组',
           query: { id: groupId },
         });

@@ -93,10 +93,9 @@
       const [registerDrawer, { openDrawer }] = useDrawer();
 
       const getTitle = computed(() => {
-        return (
-          (currentOrg.value?.name ? `【${currentOrg.value?.name}】的` : '') +
-          t('basic.user.basePosition.table.title')
-        );
+        return currentOrg.value?.name
+          ? t('basic.user.basePosition.tableTitleOf', { name: currentOrg.value.name })
+          : t('basic.user.basePosition.table.title');
       });
 
       // 表格

@@ -89,11 +89,15 @@
               errList.forEach((params: any) => {
                 const { rowIndex, column, rules } = params;
                 rules.forEach((rule: any) => {
-                  msgStr += `第 ${rowIndex + 1} 行 ${column.title} 校验错误：${rule.message} <br/>`;
+                  msgStr += `${t('devOperation.system.defDict.rowError', {
+                    row: rowIndex + 1,
+                    column: column.title,
+                    message: rule.message,
+                  })} <br/>`;
                 });
               });
             });
-            createMessage.warning('校验失败');
+            createMessage.warning(t('devOperation.system.defDict.validateFailed'));
             return;
           }
 

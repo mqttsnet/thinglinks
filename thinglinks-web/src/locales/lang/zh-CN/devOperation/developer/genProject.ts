@@ -46,8 +46,12 @@ export default {
   measures: [
     `1. [基础包].[模块名]需要和【代码生成】-【修改代码配置】中[父包名].[模块名]一致，否则生成的服务swagger文档可能无法显示（需要手动调整）`,
     `2. 若需要修改 groupId，需要和项目代码中的groupId中保持一致`,
-    `3. [基础包] 需要与启动类所在的基础包一致，否则需要修改项目中＠ComponentScan和＠MapperScan中的配置`,
+    `3. [基础包] 需要与启动类所在的基础包一致，否则需要修改项目中{'@'}ComponentScan和{'@'}MapperScan中的配置`,
     `4. [本地生成] 适用于开发者本机启动项目后，直接将"代码"生成在开发者所在电脑，部署在测试环境上的系统，无法将代码生成在开发者电脑。`,
     `5. [立即下载] 适用于测试环境启动项目后，开发者将生成的代码下载到开发者的电脑。`,
   ],
+  cloudConfiguration: 'thinglinks-cloud配置',
+  utilConfiguration: '为thinglinks-util 配置',
+  noRootPath: '安全起见，请勿生成在根路径',
+  downloadFailed: '下载失败，请认真检查【生成信息】是否填写完整并保存成功！',
 };

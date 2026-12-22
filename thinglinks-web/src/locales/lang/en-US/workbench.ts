@@ -1,9 +1,12 @@
 export default {
+  weather: {
+    fallbackCity: 'Shanghai',
+  },
   pageTitle: 'Home',
 
   brand: {
     slogan: 'Cloud · Connected · Intelligent',
-    tagline: 'ThingLinks IoT · Multi-tenant SaaS Platform',
+    tagline: 'thinglinks IoT · Multi-tenant SaaS Platform',
   },
 
   system: {
@@ -13,13 +16,13 @@ export default {
   },
 
   greeting: {
-    earlyMorning: 'Good early morning',
+    earlyMorning: 'Good morning',
     morning: 'Good morning',
     forenoon: 'Good morning',
-    noon: 'Good noon',
+    noon: 'Good afternoon',
     afternoon: 'Good afternoon',
     evening: 'Good evening',
-    night: 'Late night',
+    night: 'Working late',
   },
 
   week: {
@@ -52,7 +55,7 @@ export default {
   apps: {
     title: 'My Applications',
     search: 'Search apps',
-    empty: 'No applications available. Please contact administrator.',
+    empty: 'No applications available. Contact your administrator.',
     current: 'Current',
     expireSoon: 'Expiring Soon',
     expired: 'Expired',
@@ -71,13 +74,13 @@ export default {
     remove: 'Remove',
     switchingApp: 'Switching to "{app}"...',
     menuNotInCurrentApp:
-      '"{name}" is not in the current application "{app}". Please use the app switcher in the top-right corner to switch to the right app.',
+      '"{name}" is not in the current application "{app}". Use the app switcher in the top-right corner to switch to the right app.',
     permissionRevoked:
       '"{name}" is currently unavailable. The menu may have been removed or your access has changed.',
     appNotAccessible:
       'Application "{app}" is no longer in your accessible scope. Your administrator may have updated permissions.',
-    appExpired: 'Application "{app}" has expired. Please contact your administrator to renew.',
-    appCheckFailed: 'Failed to verify application status, please try again later',
+    appExpired: 'Application "{app}" has expired. Contact your administrator to renew it.',
+    appCheckFailed: 'Failed to check the application status. Try again later.',
   },
 
   shortcut: {
@@ -112,7 +115,7 @@ export default {
   },
 
   banner: {
-    title: 'Explore ThingLinks Platform',
+    title: 'Explore the thinglinks Platform',
     subtitle: '{count} apps unlocked · click to enter',
     cta: 'Get Started',
   },
@@ -152,6 +155,6 @@ export default {
     title: 'You are not assigned to any organization yet',
     registerTenant: 'Register Organization',
     becomeEmployee: 'Join as Employee',
-    contactAdmin: 'Please contact your administrator to invite you.',
+    contactAdmin: 'Contact your administrator for an invitation.',
   },
 };

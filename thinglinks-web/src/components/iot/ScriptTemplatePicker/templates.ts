@@ -8,6 +8,10 @@
  * @author mqttsnet
  */
 
+import { useI18n } from '/@/hooks/web/useI18n';
+
+const { t } = useI18n();
+
 /** 单个脚本模板项 */
 export interface ScriptTemplateItem {
   /** 模板唯一键(同渠道内唯一) */
@@ -19,6 +23,7 @@ export interface ScriptTemplateItem {
 }
 
 /** 数据上报转换脚本模板(完整示例:解析 + 字段映射 + 平台标准 ThingLinks 信封) */
+// i18n-ignore: 脚本模板内容是数据（写进脚本的代码与注释），保持原样
 const DATA_REPORT_TEMPLATE = `/**
  * 设备上行前置转换脚本模板 —— 数据上报(产出平台标准 ThingLinks 信封)
  *
@@ -88,6 +93,7 @@ return [topic: "/v1/devices/" + deviceId + "/datas", payload: JSON.toJSONString(
 `;
 
 /** 最小骨架模板(快速起步:仅解析 + 改写 topic,payload 按需补全) */
+// i18n-ignore: 脚本模板内容是数据（写进脚本的代码与注释），保持原样
 const MINIMAL_TEMPLATE = `/**
  * 设备上行前置转换 —— 最小骨架(产出平台标准 ThingLinks 信封)
  * 绑定变量:originTopic / originBody / device.* / product.* / productModel / config.* / log(调试日志)
@@ -119,6 +125,7 @@ return [topic: "/v1/devices/" + deviceId + "/datas", payload: JSON.toJSONString(
 `;
 
 /** 非 JSON 报文转换模板(文本 / 十六进制 / 二进制:从 originBodyHex 拿无损原始字节) */
+// i18n-ignore: 脚本模板内容是数据（写进脚本的代码与注释），保持原样
 const NONJSON_TEMPLATE = `/**
  * 设备上行前置转换 —— 非 JSON 报文(文本 / 十六进制 / 二进制)
  *
@@ -162,9 +169,21 @@ return [topic: "/v1/devices/" + deviceId + "/datas", payload: JSON.toJSONString(
  * productModel / config / log,同样产出平台标准 ThingLinks 信封),故 mqtt / webSocket 共用同一份骨架。
  */
 const COMMON_TEMPLATES: ScriptTemplateItem[] = [
-  { key: 'data_report', label: '数据上报(完整示例)', content: DATA_REPORT_TEMPLATE },
-  { key: 'minimal', label: '最小骨架', content: MINIMAL_TEMPLATE },
-  { key: 'nonjson', label: '非JSON(文本/十六进制)', content: NONJSON_TEMPLATE },
+  {
+    key: 'data_report',
+    label: t('iot.rule.groovy.ruleGroovyScript.template.dataReport'),
+    content: DATA_REPORT_TEMPLATE,
+  },
+  {
+    key: 'minimal',
+    label: t('iot.rule.groovy.ruleGroovyScript.template.minimal'),
+    content: MINIMAL_TEMPLATE,
+  },
+  {
+    key: 'nonjson',
+    label: t('iot.rule.groovy.ruleGroovyScript.template.nonJson'),
+    content: NONJSON_TEMPLATE,
+  },
 ];
 
 /**

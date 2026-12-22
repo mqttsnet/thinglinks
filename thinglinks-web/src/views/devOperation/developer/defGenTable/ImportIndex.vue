@@ -89,7 +89,7 @@
         const model = await form.getFieldsValue();
         const dsId = model.dsId;
         if (!dsId) {
-          createMessage.warning('请先选择数据源');
+          createMessage.warning(t('devOperation.developer.defGenTable.selectDataSource'));
           return;
         }
         try {
@@ -101,8 +101,10 @@
             emit('success');
           }
         } catch (e) {
-          if (e?.response?.data?.msg.indexOf('是否继续导入') > -1) {
-            const msg = e?.response?.data?.msg ?? '是否确认导入此表？';
+          // i18n-ignore 与后端返回的提示内容比较，后端会按界面语言返回中文或英文
+          if (/是否继续导入|Continue importing/.test(e?.response?.data?.msg ?? '')) {
+            const msg =
+              e?.response?.data?.msg ?? t('devOperation.developer.defGenTable.confirmImport');
             createConfirm({
               iconType: 'warning',
               content: msg,

@@ -11,7 +11,7 @@ export default {
   priorityFilter: '级别过滤',
   priorityFilterAll: '全部',
   receiverScope: '接收范围',
-  atAll: '＠全部',
+  atAll: "{'@'}全部",
   status: '状态',
   createdTime: '创建时间',
 
@@ -46,7 +46,7 @@ export default {
   priorityFilterHelp: '逗号分隔, 如: 1,2,3,4 (空=全部)',
   recipientIds: '接收人ID',
   recipientIdsHelp: '用户ID, 逗号分隔 (限本部门)',
-  atAllLabel: '＠所有人',
+  atAllLabel: "{'@'}所有人",
   jumpUrlTemplate: '跳转链接模板',
   jumpUrlTemplateHelp: '支持变量: [sys.domain], [bizId] 等',
   msgTemplate: '消息内容模板',

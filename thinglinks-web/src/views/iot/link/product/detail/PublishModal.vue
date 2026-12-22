@@ -112,7 +112,7 @@
               </div>
 
               <div v-if="groupFetching" class="group-preview tone-neutral">
-                <LoadingOutlined /> {{ t('common.loading') }}
+                <LoadingOutlined /> {{ t('common.loadingText') }}
               </div>
               <div
                 v-else-if="selectedGroupIds.length && groupDeviceList.length === 0"

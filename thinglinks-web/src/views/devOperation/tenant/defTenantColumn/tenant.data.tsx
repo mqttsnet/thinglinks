@@ -35,12 +35,12 @@ export const columns: BasicColumn[] = [
   {
     title: t('devOperation.tenant.defTenant.registerType'),
     dataIndex: ['echoMap', 'registerType'],
-    width: 100,
+    width: 140,
   },
   {
     title: t('devOperation.tenant.defTenant.state'),
     dataIndex: 'state',
-    width: 80,
+    width: 110,
     customRender: ({ record }) => {
       if (!Reflect.has(record, 'pendingStatus')) {
         record.pendingStatus = false;
@@ -94,9 +94,11 @@ export const columns: BasicColumn[] = [
         } else if (dateUtil(record.expirationTime).isBefore(dateUtil().add(30, 'days'))) {
           const duration = dateUtil.duration(dateUtil(record.expirationTime).diff(Date.now()));
           if (duration.days() > 0) {
-            return <Tag color="warning">{t('common.expiresInDays', {s: duration.days() + 1})}</Tag>;
+            return (
+              <Tag color="warning">{t('common.expiresInDays', { s: duration.days() + 1 })}</Tag>
+            );
           } else {
-            return <Tag color="warning">{t('common.expiresInHours', {s: duration.hours()})}</Tag>;
+            return <Tag color="warning">{t('common.expiresInHours', { s: duration.hours() })}</Tag>;
           }
         } else {
           return <Tag color="processing">{record.expirationTime}</Tag>;
@@ -324,11 +326,11 @@ export const viewFormSchema = (): DescItem[] => {
     {
       field: 'divider-selects3',
 
-      label: '地区信息',
+      label: t('devOperation.tenant.defTenant.regionInfo'),
     },
     {
       field: 'area',
-      label: '地区',
+      label: t('devOperation.tenant.defTenant.area'),
       render: (_curVal, data) => echoMapText(data, 'area'),
     },
     {
@@ -385,7 +387,7 @@ export const viewFormSchema2: DescItem[] = [
   },
   {
     field: 'area',
-    label: '地区',
+    label: t('devOperation.tenant.defTenant.area'),
   },
   {
     field: 'address',
@@ -440,7 +442,7 @@ export const customFormSchemaRules = (_: Ref<ActionEnum>): Partial<FormSchemaExt
           validator(_, value) {
             if (value) {
               if (value.length > 1) {
-                return Promise.reject('只能上传一个文件');
+                return Promise.reject(t('devOperation.tenant.defTenant.onlyOneFile'));
               } else {
                 return Promise.resolve();
               }
@@ -485,7 +487,7 @@ export const userColumns: BasicColumn[] = [
   {
     title: t('devOperation.tenant.defUser.state'),
     dataIndex: 'state',
-    width: 80,
+    width: 110,
     filters: [...stateFilters()],
     filterMultiple: false,
     format: (text) => {
@@ -558,16 +560,16 @@ export const toExamineFormSchema = (): FormSchema[] => {
     },
     {
       field: 'status',
-      label: '审核状态',
+      label: t('devOperation.tenant.defTenant.status'),
       component: 'RadioGroup',
       componentProps: {
         options: [
           {
-            label: '同意',
+            label: t('devOperation.tenant.defTenant.agree'),
             value: TenantStatusEnum.AGREED,
           },
           {
-            label: '拒绝',
+            label: t('devOperation.tenant.defTenant.refuse'),
             value: TenantStatusEnum.REFUSE,
           },
         ],
@@ -576,7 +578,7 @@ export const toExamineFormSchema = (): FormSchema[] => {
     },
     {
       field: 'reviewComments',
-      label: '审批意见',
+      label: t('devOperation.tenant.defTenant.approvalComments'),
       component: 'InputTextArea',
     },
   ];

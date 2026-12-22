@@ -1,3 +1,4 @@
+import { useI18n } from '/@/hooks/web/useI18n';
 import { openWindow } from '..';
 import { dataURLtoBlob, urlToBase64 } from './base64Conver';
 import { useMessage } from '/@/hooks/web/useMessage';
@@ -129,7 +130,7 @@ export const downloadFile = (response) => {
     reader.readAsText(res);
   } else {
     const disposition = response?.headers?.['content-disposition'];
-    let fileName = '下载文件.zip';
+    let fileName = useI18n().t('common.downloadFileName');
     if (disposition) {
       const respcds = disposition.split(';');
       for (let i = 0; i < respcds.length; i++) {

@@ -13,8 +13,8 @@
     <div ref="wrapEl">
       <BasicTable
         :titleHelpMessage="[
-          '解决某些场景需要给部门分配权限',
-          '给部门绑定初始的角色后，该部门下的员工便拥有此部门的角色权限',
+          t('basic.user.baseOrg.orgRoleHelp1'),
+          t('basic.user.baseOrg.orgRoleHelp2'),
         ]"
         @register="registerTable"
       >
@@ -77,7 +77,7 @@
       const [openWrapLoading, closeWrapLoading] = useLoading({
         target: wrapEl,
         props: {
-          tip: '加载中...',
+          tip: t('common.loadingText'),
           absolute: true,
         },
       });
@@ -191,7 +191,7 @@
         }
         createConfirm({
           iconType: 'warning',
-          content: '确认要批量绑定选中的角色吗?',
+          content: t('basic.user.baseEmployee.bindConfirm'),
           onOk: async () => {
             await bindRole(false, ids);
           },
@@ -206,7 +206,7 @@
         }
         createConfirm({
           iconType: 'warning',
-          content: '确认要批量解绑选中的角色吗?',
+          content: t('basic.user.baseEmployee.unBindConfirm'),
           onOk: async () => {
             await bindRole(true, ids);
           },

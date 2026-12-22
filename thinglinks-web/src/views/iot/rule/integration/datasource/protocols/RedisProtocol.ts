@@ -103,7 +103,7 @@ export const redisProtocol: ProtocolModule = {
         component: 'Input',
         required: true,
         componentProps: { placeholder: 'iot:${tenantId}:${productId}:${deviceId}' },
-        helpMessage: 'Key 模板，支持占位符 ${tenantId} ${productId} ${deviceId}',
+        helpMessage: tk('keyTemplate.help'),
       },
       {
         label: tk('ttlSeconds.label'),

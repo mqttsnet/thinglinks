@@ -64,7 +64,7 @@
   const downloadImage = () => {
     const a = document.createElement('a');
     a.href = qrcodeUrl.value;
-    a.download = `设备「${props.deviceName}」二维码.png`;
+    a.download = t('iot.link.device.device.qrcodeFileName', { name: props.deviceName });
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -78,7 +78,7 @@
       const res = await getQrcode({ deviceIdentification: props.deviceIdentification });
       if (res.byteLength <= 100) {
         const { createMessage } = useMessage();
-        createMessage.error('系统维护中，请稍微再试~');
+        createMessage.error(t('iot.link.device.device.maintenanceTip'));
         return '';
       }
       qrcodeUrl.value =

@@ -69,7 +69,7 @@
         columns: metaJsonColumns,
         bordered: true,
         actionColumn: {
-          width: 120,
+          width: 140,
           title: t('common.column.action'),
           dataIndex: 'action',
         },

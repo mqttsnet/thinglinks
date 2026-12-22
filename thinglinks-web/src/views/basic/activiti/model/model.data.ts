@@ -6,16 +6,19 @@ const { t } = useI18n();
 // 列表页字段
 export const columns: BasicColumn[] = [
   {
+    // i18n-ignore: 未使用的 activiti 页面
     title: '模型名称',
     dataIndex: 'name',
     // width: 180,
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     title: '模型标识',
     dataIndex: 'key',
     // width: 180,
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     title: '描述',
     dataIndex: 'description',
     // width: 150,
@@ -24,19 +27,23 @@ export const columns: BasicColumn[] = [
     },
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     title: '版本',
     dataIndex: 'version',
     width: 100,
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     title: '状态',
     dataIndex: 'status',
     width: 80,
     format: (_, record: Recordable) => {
+      // i18n-ignore: 未使用的 activiti 页面
       return record?.deploymentId ? '已发布' : '未发布';
     },
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     title: '最后修改时间',
     dataIndex: 'lastUpdateTime',
     sorter: true,
@@ -53,6 +60,7 @@ export const columns: BasicColumn[] = [
 export const searchFormSchema: FormSchema[] = [
   {
     field: 'name',
+    // i18n-ignore: 未使用的 activiti 页面
     label: '模型名称',
     component: 'Input',
     colProps: { span: 6 },
@@ -68,16 +76,19 @@ export const editFormSchema: FormSchema[] = [
     show: false,
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     label: '模型名称',
     field: 'name',
     component: 'Input',
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     label: '模型KEY',
     field: 'key',
     component: 'Input',
   },
   {
+    // i18n-ignore: 未使用的 activiti 页面
     label: '描述',
     field: 'description',
     component: 'Input',

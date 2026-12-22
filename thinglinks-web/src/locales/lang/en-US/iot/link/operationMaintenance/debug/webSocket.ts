@@ -65,10 +65,9 @@ export default {
   serverPlaceholder: 'Content to be sent to the server',
   message: 'Message',
   record: 'Message Record',
-  receivedMsg: 'Received Message',
+  receivedMsg: 'Received Messages',
   setting: 'Settings',
-  mqttTitle: 'MQTT command is issued',
-  payload:
-    '// Binary data input in hexadecimal starting with 0x, string data input original string',
-  pleaseEnter: 'Please enter',
+  mqttTitle: 'Send MQTT Command',
+  payload: '// Enter binary data as hex starting with 0x, or text as a raw string',
+  pleaseEnter: 'Enter',
 };

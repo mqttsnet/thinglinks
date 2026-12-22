@@ -100,7 +100,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isPk'),
       dataIndex: 'isPk',
-      width: 60,
+      width: 96,
       editRow: true,
       editComponent: 'Checkbox',
       key: 'isPk',
@@ -111,7 +111,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isRequired'),
       dataIndex: 'isRequired',
-      width: 60,
+      width: 96,
       editRow: true,
       editComponent: 'Checkbox',
       key: 'isRequired',
@@ -129,7 +129,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isLogicDeleteField'),
       dataIndex: 'isLogicDeleteField',
-      width: 80,
+      width: 110,
       editRow: true,
       editValueMap: (value) => {
         return value ? t('thinglinks.common.yes') : t('thinglinks.common.no');
@@ -139,7 +139,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isVersionField'),
       dataIndex: 'isVersionField',
-      width: 60,
+      width: 96,
       editRow: true,
       editValueMap: (value) => {
         return value ? t('thinglinks.common.yes') : t('thinglinks.common.no');
@@ -149,7 +149,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isIncrement'),
       dataIndex: 'isIncrement',
-      width: 60,
+      width: 96,
       editRow: true,
       editComponent: 'Checkbox',
       editValueMap: (value) => {
@@ -179,7 +179,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isEdit'),
       dataIndex: 'isEdit',
-      width: 60,
+      width: 96,
       editRow: true,
       editComponent: 'Checkbox',
       editValueMap: (value) => {
@@ -189,7 +189,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isList'),
       dataIndex: 'isList',
-      width: 60,
+      width: 96,
       editRow: true,
       editComponent: 'Checkbox',
       editValueMap: (value) => {
@@ -199,7 +199,7 @@ export const columnColumns = (): BasicColumn[] => {
     {
       title: t('devOperation.developer.defGenTableColumn.isQuery'),
       dataIndex: 'isQuery',
-      width: 60,
+      width: 96,
       editRow: true,
       editComponent: 'Checkbox',
       editValueMap: (value) => {

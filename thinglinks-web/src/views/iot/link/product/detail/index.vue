@@ -670,6 +670,12 @@
     .sub-val {
       color: #6b7280;
     }
+
+    /* 英文的字段名较长,放不下时换行显示 */
+    &:lang(en) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   /* ===== Tabs 主体 ===== */

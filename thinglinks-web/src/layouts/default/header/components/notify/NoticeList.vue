@@ -19,7 +19,10 @@
           </template>
           <template #description>
             <div>
-              <div class="datetime">日期：{{ item.createdTime }} 发布者:{{ item.author }}</div>
+              <div class="datetime"
+                >{{ t('layout.header.noticeDate', { value: item.createdTime }) }}
+                {{ t('layout.header.noticePublisher', { value: item.author }) }}</div
+              >
             </div>
           </template>
         </a-list-item-meta>
@@ -32,6 +35,7 @@
   import { List, Typography } from 'ant-design-vue';
   import { useRouter } from 'vue-router';
   import { useDesign } from '/@/hooks/web/useDesign';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { PageResult } from '/@/api/model/baseModel';
   import { ExtendNoticeResultVO } from '/@/api/basic/msg/model/extendNoticeModel';
   import { NoticeRemindModeEnum } from '/@/enums/biz/base';
@@ -65,6 +69,7 @@
     setup(props) {
       const { prefixCls } = useDesign('header-notify-list');
       const { replace } = useRouter();
+      const { t } = useI18n();
       const getData = computed(() => {
         const { value } = props;
         return value.records;
@@ -83,7 +88,7 @@
         });
       }
 
-      return { prefixCls, getData, handleTitleClick, isTitleClickable, loadMore };
+      return { t, prefixCls, getData, handleTitleClick, isTitleClickable, loadMore };
     },
   });
 </script>

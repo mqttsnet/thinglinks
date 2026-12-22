@@ -811,7 +811,7 @@
         font-size: 13px;
         color: #2a3547;
         font-weight: 500;
-        word-break: break-all;
+        word-break: break-word;
 
         &.mono {
           font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1191,7 +1191,7 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 11.5px;
         color: #2a3547;
-        word-break: break-all;
+        word-break: break-word;
       }
 
       .meta-cols {

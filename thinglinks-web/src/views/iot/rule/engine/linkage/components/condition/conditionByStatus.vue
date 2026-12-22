@@ -83,7 +83,10 @@
                       :disabled="disabled"
                     >
                       <a-button>
-                        {{ childrenItem.operator.desc ? childrenItem.operator.desc : '操作符' }}
+                        {{
+                          operatorLabel(childrenItem.operator.value, childrenItem.operator.desc) ||
+                          t('iot.link.engine.linkage.operator')
+                        }}
                       </a-button>
                       <template #overlay>
                         <a-menu @click="selectOperate($event, index, childrenIndex)">
@@ -113,6 +116,12 @@
                             v-if="findRemarkFromStatusList(childrenItem.rightParams[0]?.value)"
                           /> </a-tooltip
                         >{{
+                          getLabelFilter(
+                            childrenItem.rightParams[0].value,
+                            'value',
+                            'label',
+                            statusList,
+                          ) ||
                           childrenItem.rightParams[0].desc ||
                           t('iot.link.engine.linkage.deviceActionStatus')
                         }}
@@ -207,7 +216,7 @@
   import { ActionEnum } from '/@/enums/commonEnum';
   import { getFullProductInfo } from '/@/api/iot/link/product/product';
   import { detailBydeviceIdentification } from '/@/api/iot/link/device/device';
-  import { operate, connect } from '/@/api/iot/link/operator/operator';
+  import { operate, connect, operatorLabel } from '/@/api/iot/link/operator/operator';
   import triggerRule from '../modal/triggerRule.vue';
   import { getLabelFilter } from '/@/utils/thinglinks/common';
   import { DictEnum } from '/@/enums/commonEnum';
@@ -303,8 +312,8 @@
             ],
           },
         ],
-        operateList: [],
-        connectList: [],
+        operateList: [] as any[],
+        connectList: [] as any[],
         statusList: [],
       });
 
@@ -628,6 +637,7 @@
       };
 
       return {
+        operatorLabel,
         t,
         registerModal,
         openModal,

@@ -27,7 +27,7 @@ export const httpBridgeAction: BridgeOutboundActionModule<HttpActionConfigDto> =
         field: 'ac_http_bodyWrap',
         component: 'Switch',
         defaultValue: false,
-        helpMessage: 'false=直接发 payload；true=包一层 {data: payload}',
+        helpMessage: tk('bodyWrap.help'),
       },
     ];
   },

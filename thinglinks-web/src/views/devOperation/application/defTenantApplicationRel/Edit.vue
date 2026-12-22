@@ -93,7 +93,7 @@
           params.resourceIdList = resourceIdList;
           await renewal(params);
 
-          createMessage.success('续期成功');
+          createMessage.success(t('devOperation.application.defTenantApplicationRel.renewSuccess'));
           closeDrawer();
           emit('success');
         } finally {

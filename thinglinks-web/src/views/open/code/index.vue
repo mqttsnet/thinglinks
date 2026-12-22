@@ -4,8 +4,12 @@
   import { Card, Table, TableColumn } from 'ant-design-vue';
 
   import { BasicTitle } from '/@/components/Basic';
+  import { useI18n } from '/@/hooks/web/useI18n';
+  import { useLocale } from '/@/locales/useLocale';
   import Axios from 'axios';
 
+  const { t } = useI18n();
+  const { getLocale } = useLocale();
   const tableData = ref<any[]>([]);
 
   function clearChildren(list: any[]) {
@@ -21,7 +25,8 @@
   }
 
   onMounted(() => {
-    Axios.get('/static/json/code.json', {
+    const file = getLocale.value === 'en-US' ? 'code.en-US.json' : 'code.json';
+    Axios.get(`/static/json/${file}`, {
       responseType: 'text',
     }).then((resp) => {
       tableData.value = clearChildren(resp.data);
@@ -30,7 +35,7 @@
 </script>
 <template>
   <Card>
-    <BasicTitle span h2>公共错误码</BasicTitle>
+    <BasicTitle span h2>{{ t('basic.open.openDoc.errorCodes') }}</BasicTitle>
     <div class="isp-info mt-2">
       <Table
         row-key="id"
@@ -45,12 +50,16 @@
         <TableColumn key="msg" title="msg" data-index="msg" width="200px" />
         <TableColumn
           key="sub_code"
-          title="sub_code（详细错误码）"
+          :title="t('basic.open.openDoc.subCode')"
           data-index="sub_code"
           width="250"
         />
-        <TableColumn title="sub_msg（详细错误信息）" data-index="sub_msg" key="sub_msg" />
-        <TableColumn title="解决方案" data-index="solution" key="solution" />
+        <TableColumn :title="t('basic.open.openDoc.subMsg')" data-index="sub_msg" key="sub_msg" />
+        <TableColumn
+          :title="t('basic.open.openDoc.solution')"
+          data-index="solution"
+          key="solution"
+        />
       </Table>
     </div>
   </Card>

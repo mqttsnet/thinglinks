@@ -102,7 +102,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
               return Promise.resolve();
             }
             if (value && (await check(value))) {
-              return Promise.reject(t('basic.base.baseDict.key') + '已经存在');
+              return Promise.reject(t('basic.base.baseDict.keyExists'));
             }
             return Promise.resolve();
           },

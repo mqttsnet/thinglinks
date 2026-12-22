@@ -1,3 +1,4 @@
+import { useI18n } from '/@/hooks/web/useI18n';
 interface TreeHelperConfig {
   id: string;
   children: string;
@@ -62,10 +63,10 @@ export function findNodeByKey(key: any, tree: any[], config: Partial<TreeHelperC
   const conf = getConfig(config) as TreeHelperConfig;
   const { id, name, children } = conf;
   if (key === '0') {
-    return { [id]: '0', [name]: '根节点' };
+    return { [id]: '0', [name]: useI18n().t('common.rootNode') };
   }
   if (!key) {
-    return { [id]: key, [name]: '根节点' };
+    return { [id]: key, [name]: useI18n().t('common.rootNode') };
   }
 
   for (let i = 0; i < tree.length; i++) {

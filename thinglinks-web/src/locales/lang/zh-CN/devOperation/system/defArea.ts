@@ -13,4 +13,7 @@ export default {
   name: '名称',
   parentId: '父节点',
   sortValue: '排序',
+  treeLoadFailed: '树结构加载失败,请刷新页面',
+  confirmDeleteTree: '选中节点及其子结点将被永久删除, 是否确定删除？',
+  rootNode: '根节点',
 };

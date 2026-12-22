@@ -72,6 +72,7 @@ class WildcardPermission {
   // 解析通配符
   _init_(wildcardString: string, caseSensitive: boolean) {
     if (wildcardString == null || wildcardString.trim().length === 0) {
+      // i18n-ignore: 开发期异常信息
       throw new Error('权限编码通配符字符串不能为null或空。确保权限字符串的格式正确。');
     }
     wildcardString = wildcardString.trim();
@@ -88,6 +89,7 @@ class WildcardPermission {
       }
       if (subParts.length <= 0) {
         throw new Error(
+          // i18n-ignore: 开发期异常信息
           '权限编码通配符字符串不能包含只有分隔符的部分，确保权限编码字符串的格式正确。',
         );
       }
@@ -95,6 +97,7 @@ class WildcardPermission {
     }
 
     if (this.parts.length <= 0) {
+      // i18n-ignore: 开发期异常信息
       throw new Error('权限编码通配符字符串不能只包含分隔符，确保权限编码字符串的格式正确。');
     }
   }

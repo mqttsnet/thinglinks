@@ -382,7 +382,7 @@
     line-height: 28px;
     font-weight: 700;
     color: @text-color-base;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .summary-sub {
@@ -423,7 +423,7 @@
       margin-top: 6px;
       font-size: 14px;
       color: @text-color-base;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 
@@ -526,7 +526,7 @@
       strong {
         min-width: 0;
         font-size: 15px;
-        word-break: break-all;
+        word-break: break-word;
       }
     }
 
@@ -548,7 +548,7 @@
         font-weight: 600;
         color: @text-color-base;
         text-align: right;
-        word-break: break-all;
+        word-break: break-word;
       }
     }
   }

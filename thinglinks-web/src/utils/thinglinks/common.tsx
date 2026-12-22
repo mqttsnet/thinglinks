@@ -75,7 +75,7 @@ export const blobToObj = (data) => {
         } catch (error) {
           resolve({
             code: -1,
-            msg: '获取失败',
+            msg: useI18n().t('common.tips.fetchFail'),
           });
         }
       };
@@ -132,7 +132,7 @@ export const formatFileSize = (value) => {
   if (unitArr[index]) {
     return size.toFixed(2) + unitArr[index];
   }
-  return '文件太大';
+  return useI18n().t('common.fileTooLarge');
 };
 
 export const enumAllComponentProps = (
@@ -444,16 +444,16 @@ export const getLabelAlertInfoFilter = (value, valueKey, dictList) => {
       const item = list[0];
       let desc = '';
       if (item.datatype) {
-        desc += `指示数据类型：${item.datatype}`;
+        desc += useI18n().t('common.dataHint.type', { value: item.datatype });
       }
       if (item.maxlength) {
-        desc += `、指示最大长度：${item.maxlength}`;
+        desc += useI18n().t('common.dataHint.maxLength', { value: item.maxlength });
       }
       if (item.max) {
-        desc += `、最大值：${item.max}`;
+        desc += useI18n().t('common.dataHint.max', { value: item.max });
       }
       if (item.min || item.min === 0) {
-        desc += `、最小值：${item.min}`;
+        desc += useI18n().t('common.dataHint.min', { value: item.min });
       }
       return desc;
     } else {

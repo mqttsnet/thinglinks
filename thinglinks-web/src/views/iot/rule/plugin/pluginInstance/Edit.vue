@@ -74,10 +74,14 @@
             validator(_, value) {
               const [startPort, endPort] = value;
               if (!startPort || !endPort) {
-                return Promise.reject(new Error('请输入完整的端口号区间'));
+                return Promise.reject(
+                  new Error(t('iot.rule.plugin.pluginInstance.portRangeRequired')),
+                );
               }
               if (startPort >= endPort) {
-                return Promise.reject(new Error('起始端口号必须小于结束端口号'));
+                return Promise.reject(
+                  new Error(t('iot.rule.plugin.pluginInstance.portRangeOrder')),
+                );
               }
               return Promise.resolve();
             },

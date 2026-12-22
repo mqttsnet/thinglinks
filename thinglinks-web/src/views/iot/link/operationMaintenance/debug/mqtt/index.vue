@@ -1059,7 +1059,7 @@
     background: #fafafa;
     border-radius: 6px;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     color: #595959;
@@ -1195,7 +1195,7 @@
     color: #8c8c8c;
     white-space: normal;
     overflow-wrap: anywhere;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .mqtt-time {
@@ -1223,7 +1223,7 @@
     background: #fafafa;
     border-radius: 6px;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     color: #595959;

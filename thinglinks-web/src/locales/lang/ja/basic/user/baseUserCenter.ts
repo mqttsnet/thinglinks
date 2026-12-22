@@ -1,7 +1,7 @@
 export default {
   inviteUser: 'ユーザーを招待',
-  waitingInviteUser: '待邀請ユーザー',
-  pleaseSelectWaitingInviteUser: '待邀請ユーザーを選択してください',
+  waitingInviteUser: '招待待ちユーザー',
+  pleaseSelectWaitingInviteUser: '招待するユーザーを選択してください',
   inviteSuccess: '招待成功',
   themeBackground: 'テーマ背景',
   white: '白',

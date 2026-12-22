@@ -110,6 +110,7 @@
         e?.stopPropagation();
         // 路由 :id 段语义是 deviceIdentification（业务唯一标识，非主键 id）
         replace({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '设备详情',
           params: { id: record.deviceIdentification },
         });

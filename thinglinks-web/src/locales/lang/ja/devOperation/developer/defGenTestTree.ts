@@ -27,4 +27,7 @@ export default {
   test9: '浮点2',
   test10: '浮点',
   test11: 'xiao树',
+  loadTreeFailed: 'ツリーの読み込みに失敗しました。ページを更新してください',
+  confirmDeleteNodes: '選択したノードと子ノードは完全に削除されます。削除しますか？',
+  parentName: 'parentName',
 };

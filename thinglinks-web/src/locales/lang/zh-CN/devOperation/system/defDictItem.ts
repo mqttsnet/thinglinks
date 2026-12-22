@@ -15,4 +15,7 @@ export default {
   cssClass: 'css类元素',
   i18nJson: '国际化配置',
   propType: '组件属性',
+  createDictFirst: '请先创建字典',
+  i18nJsonRequired: '请填写国际化配置',
+  i18nJsonInvalid: '国际化配置格式不正确',
 };

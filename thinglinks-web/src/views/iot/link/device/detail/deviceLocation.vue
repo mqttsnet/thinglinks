@@ -425,7 +425,7 @@
     max-width: 100%;
 
     .text {
-      word-break: break-all;
+      word-break: break-word;
       font-weight: 500;
 
       &.mono {

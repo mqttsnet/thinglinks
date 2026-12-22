@@ -13,14 +13,17 @@
 
 import type { OutboundExamplePreset, InboundExamplePreset } from './dto';
 import { BridgeWildcard } from './dto';
+import { useI18n } from '/@/hooks/web/useI18n';
+
+const { t } = useI18n();
 
 // ============================== 出站预设 ==============================
 
 export const outboundPresets: OutboundExamplePreset[] = [
   {
     key: 'all_publish_kafka',
-    label: '所有 PUBLISH → Kafka',
-    description: '设备数据全量旁路到第三方 Kafka（最常用，0 配置门槛）',
+    label: t('iot.rule.integration.bridge.presets.all_publish_kafka.label'),
+    description: t('iot.rule.integration.bridge.presets.all_publish_kafka.description'),
     requireSourceType: 'KAFKA',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -38,8 +41,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'alarm_temperature_kafka',
-    label: '温度告警 → Kafka',
-    description: 'JSONPath 过滤温度 > 80，触发告警通道',
+    label: t('iot.rule.integration.bridge.presets.alarm_temperature_kafka.label'),
+    description: t('iot.rule.integration.bridge.presets.alarm_temperature_kafka.description'),
     requireSourceType: 'KAFKA',
     match: {
       productIdentifications: ['productA'],
@@ -59,8 +62,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'heartbeat_redis',
-    label: '心跳事件 → Redis Stream',
-    description: 'CONNECT/DISCONNECT 事件写 Redis Stream，给监控大屏消费',
+    label: t('iot.rule.integration.bridge.presets.heartbeat_redis.label'),
+    description: t('iot.rule.integration.bridge.presets.heartbeat_redis.description'),
     requireSourceType: 'REDIS',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -77,8 +80,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'all_to_http',
-    label: '全量 → HTTP 业务接口',
-    description: '把所有 PUBLISH 事件 POST 到业务方 HTTP API',
+    label: t('iot.rule.integration.bridge.presets.all_to_http.label'),
+    description: t('iot.rule.integration.bridge.presets.all_to_http.description'),
     requireSourceType: 'HTTP',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -95,8 +98,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'webhook_dingtalk',
-    label: '告警事件 → 钉钉 Webhook',
-    description: '把高温告警发钉钉机器人；带 HMAC_SHA256 签名',
+    label: t('iot.rule.integration.bridge.presets.webhook_dingtalk.label'),
+    description: t('iot.rule.integration.bridge.presets.webhook_dingtalk.description'),
     requireSourceType: 'WEBHOOK',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -115,8 +118,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'storage_mysql',
-    label: '设备数据 → MySQL 历史表',
-    description: '所有 PUBLISH 事件按产品分表落 MySQL（数据归档）',
+    label: t('iot.rule.integration.bridge.presets.storage_mysql.label'),
+    description: t('iot.rule.integration.bridge.presets.storage_mysql.description'),
     requireSourceType: 'MYSQL',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -133,8 +136,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_tdengine',
-    label: 'IoT 数据 → TDengine 时序',
-    description: '设备 PUBLISH 数据写入 TDengine 超表（IoT 时序首选）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_tdengine.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_tdengine.description'),
     requireSourceType: 'TDENGINE',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -151,8 +154,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_clickhouse',
-    label: 'IoT 数据 → ClickHouse OLAP',
-    description: '设备数据写入 ClickHouse 大宽表（实时分析报表场景）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_clickhouse.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_clickhouse.description'),
     requireSourceType: 'CLICKHOUSE',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -168,8 +171,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_influxdb',
-    label: 'IoT 数据 → InfluxDB v2',
-    description: '设备数据写入 InfluxDB v2 measurement（OSS 时序生态）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_influxdb.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_influxdb.description'),
     requireSourceType: 'INFLUXDB',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -185,8 +188,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_iotdb',
-    label: 'IoT 数据 → Apache IoTDB',
-    description: '设备数据写入 IoTDB 时序（边缘 + 云时序场景）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_iotdb.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_iotdb.description'),
     requireSourceType: 'IOTDB',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -202,8 +205,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_postgresql',
-    label: 'IoT 数据 → PostgreSQL UPSERT',
-    description: '设备数据 UPSERT 写入 PostgreSQL（按 device_id+ts 主键幂等）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_postgresql.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_postgresql.description'),
     requireSourceType: 'POSTGRESQL',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -220,8 +223,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_mongodb',
-    label: 'IoT 数据 → MongoDB UPSERT',
-    description: '按设备 UPSERT 到 MongoDB（保留每设备最新一条）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_mongodb.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_mongodb.description'),
     requireSourceType: 'MONGODB',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -234,8 +237,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
   },
   {
     key: 'iot_to_pulsar',
-    label: 'IoT 数据 → Apache Pulsar',
-    description: '设备数据投递到 Pulsar topic（多租户高吞吐场景）',
+    label: t('iot.rule.integration.bridge.presets.iot_to_pulsar.label'),
+    description: t('iot.rule.integration.bridge.presets.iot_to_pulsar.description'),
     requireSourceType: 'PULSAR',
     match: {
       productIdentifications: [BridgeWildcard.ALL],
@@ -256,8 +259,8 @@ export const outboundPresets: OutboundExamplePreset[] = [
 export const inboundPresets: InboundExamplePreset[] = [
   {
     key: 'mqtt_forward',
-    label: 'MQTT 转发（伪装设备 publish）',
-    description: '把第三方消息伪装成平台设备 publish，复用现有数据链路',
+    label: t('iot.rule.integration.bridge.presets.mqtt_forward.label'),
+    description: t('iot.rule.integration.bridge.presets.mqtt_forward.description'),
     match: {
       subscriptionSourceIds: [],
     },
@@ -277,8 +280,8 @@ export const inboundPresets: InboundExamplePreset[] = [
   },
   {
     key: 'raw_insert',
-    label: '直接写 DeviceAction',
-    description: '不走协议链路，直接写 device_action 表（适合外部历史数据回填）',
+    label: t('iot.rule.integration.bridge.presets.raw_insert.label'),
+    description: t('iot.rule.integration.bridge.presets.raw_insert.description'),
     match: {
       subscriptionSourceIds: [],
     },
@@ -293,8 +296,8 @@ export const inboundPresets: InboundExamplePreset[] = [
   },
   {
     key: 'rule_trigger',
-    label: '触发场景联动',
-    description: '把入站消息丢给规则引擎，触发预定义场景联动',
+    label: t('iot.rule.integration.bridge.presets.rule_trigger.label'),
+    description: t('iot.rule.integration.bridge.presets.rule_trigger.description'),
     match: {
       subscriptionSourceIds: [],
     },

@@ -41,8 +41,12 @@ export const clickHouseProtocol: ProtocolModule = {
         field: 'columnMapping',
         component: 'InputTextArea',
         required: true,
-        componentProps: { rows: 4, placeholder: '{ "ts": "${timestamp}", "device_id": "${deviceIdentification}", "payload": "${payload}" }' },
-        helpMessage: 'JSON 格式：{表字段: 占位符}',
+        componentProps: {
+          rows: 4,
+          placeholder:
+            '{ "ts": "${timestamp}", "device_id": "${deviceIdentification}", "payload": "${payload}" }',
+        },
+        helpMessage: tk('columnMapping.help'),
       },
       {
         label: tk('useAsyncInsert.label'),
@@ -56,7 +60,12 @@ export const clickHouseProtocol: ProtocolModule = {
 
   credentialFields(): FormSchema[] {
     return [
-      { label: tk('username.label'), field: 'username', component: 'Input', defaultValue: 'default' },
+      {
+        label: tk('username.label'),
+        field: 'username',
+        component: 'Input',
+        defaultValue: 'default',
+      },
       {
         label: tk('password.label'),
         field: 'password',

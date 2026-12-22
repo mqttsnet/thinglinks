@@ -53,7 +53,7 @@
           },
         ]"
       >
-        <span class="text"> {{ newTitle }}</span>
+        <span class="text"> {{ newTitle ? t(newTitle) : newTitle }}</span>
         <Icon
           :size="16"
           :icon="getMixSideFixed ? 'ri:pushpin-2-fill' : 'ri:pushpin-2-line'"

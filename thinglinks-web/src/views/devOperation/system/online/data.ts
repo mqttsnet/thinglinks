@@ -50,16 +50,16 @@ export const tokenListColumns = (): BasicColumn[] => {
       dataIndex: 'tokenValue',
     },
     {
-      title: '设备类型',
+      title: t('devOperation.system.online.deviceType'),
       dataIndex: 'deviceType',
       width: 80,
     },
     {
-      title: '创建时间',
+      title: t('devOperation.system.online.createdAt'),
       dataIndex: 'sessionTime',
     },
     {
-      title: '过期时间',
+      title: t('devOperation.system.online.expiresAt'),
       dataIndex: 'expireTime',
     },
   ];

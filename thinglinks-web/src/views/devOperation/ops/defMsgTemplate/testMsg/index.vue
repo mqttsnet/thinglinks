@@ -3,7 +3,7 @@
     v-bind="$attrs"
     width="800px"
     @register="registerModel"
-    title="测试发送消息"
+    :title="t('devOperation.ops.defMsgTemplate.testSendTitle')"
     :maskClosable="false"
     @ok="handleSubmit"
     :keyboard="true"
@@ -96,7 +96,7 @@
           console.log(params);
 
           await sendByTemplate(params);
-          createMessage.success('发送成功');
+          createMessage.success(t('devOperation.ops.defMsgTemplate.sendSuccess'));
           close();
           emit('success');
         } finally {

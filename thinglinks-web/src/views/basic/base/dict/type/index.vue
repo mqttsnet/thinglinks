@@ -102,9 +102,9 @@
           columnWidth: 40,
         },
         titleHelpMessage: [
-          '1. 个性字典不能新增，只能导入系统字典，并对系统字典进行个性化调整',
-          '2. 个性字典不存在，则使用系统字典',
-          '3. 个性字典存在，则使用个性字典',
+          t('basic.base.baseDict.titleHelp1'),
+          t('basic.base.baseDict.titleHelp2'),
+          t('basic.base.baseDict.titleHelp3'),
         ],
       });
 

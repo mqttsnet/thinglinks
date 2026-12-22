@@ -2,6 +2,9 @@
   import { computed } from 'vue';
 
   import { Table, TableColumn } from 'ant-design-vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
+
+  const { t } = useI18n();
 
   interface Props {
     dataSource: any[];
@@ -28,29 +31,49 @@
 </script>
 <template>
   <Table row-key="id" size="small" :data-source="getData" bordered :pagination="false">
-    <TableColumn key="name" data-index="name" title="名称" width="200px" />
+    <TableColumn key="name" data-index="name" :title="t('basic.open.openDoc.name')" width="200px" />
     <TableColumn
       key="type"
       data-index="type"
-      title="类型"
+      :title="t('basic.open.openDoc.type')"
       width="100px"
       :max-width="100"
       ellipsis
     />
-    <TableColumn key="required" data-index="required" title="必须" width="50px">
+    <TableColumn
+      key="required"
+      data-index="required"
+      :title="t('basic.open.openDoc.required')"
+      width="50px"
+    >
       <template #default="{ record }">
         <span :class="record.required ? 'danger' : ''">
-          {{ record.required ? `是` : `否` }}
+          {{ record.required ? t('basic.open.openDoc.yes') : t('basic.open.openDoc.no') }}
         </span>
       </template>
     </TableColumn>
-    <TableColumn key="maxLength" data-index="maxLength" title="最大长度" width="80px" />
-    <TableColumn ellipsis key="description" data-index="description" title="描述">
+    <TableColumn
+      key="maxLength"
+      data-index="maxLength"
+      :title="t('basic.open.openDoc.maxLength')"
+      width="80px"
+    />
+    <TableColumn
+      ellipsis
+      key="description"
+      data-index="description"
+      :title="t('basic.open.openDoc.description')"
+    >
       <template #default="{ record }">
         <div v-html="record.description"></div>
       </template>
     </TableColumn>
-    <TableColumn key="example" data-index="example" title="示例值" width="200px" />
+    <TableColumn
+      key="example"
+      data-index="example"
+      :title="t('basic.open.openDoc.example')"
+      width="200px"
+    />
   </Table>
 </template>
 <style lang="scss" scoped>

@@ -11,7 +11,7 @@ export const editFormSchema = (changeTab: Fn): FormSchema[] => {
   return [
     {
       field: 'divider-selects1',
-      label: 'thinglinks-cloud' + t('devOperation.developer.genProject.configuration'),
+      label: t('devOperation.developer.genProject.cloudConfiguration'),
       component: 'BasicTitle',
       componentProps: {
         line: true,
@@ -188,7 +188,7 @@ export const editFormSchema = (changeTab: Fn): FormSchema[] => {
     },
     {
       field: 'divider-selects2',
-      label: '为thinglinks-util ' + t('devOperation.developer.genProject.configuration'),
+      label: t('devOperation.developer.genProject.utilConfiguration'),
       component: 'BasicTitle',
       componentProps: {
         line: true,
@@ -247,7 +247,7 @@ export const customFormSchemaRules = (): Partial<FormSchemaExt>[] => {
           trigger: ['change', 'blur'],
           async validator(_, value) {
             if (value && value === '/') {
-              return Promise.reject('安全起见，请勿生成在根路径');
+              return Promise.reject(t('devOperation.developer.genProject.noRootPath'));
             }
             return Promise.resolve();
           },

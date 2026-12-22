@@ -21,4 +21,8 @@ export default {
   updatedTime: '最后修改时间',
   updatedBy: '最后修改人',
   createdOrgId: '所属组织',
+  channel: '发送渠道',
+  type: '消息类型',
+  markReadConfirm: '确定要将已勾选数据标记为已读吗？',
+  markSuccess: '标记成功',
 };

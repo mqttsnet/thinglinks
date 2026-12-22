@@ -91,15 +91,15 @@ export enum DeviceNodeType {
  */
 export const DEVICE_NODE_TYPE_OPTIONS = [
   {
-    label: '直连设备',
+    label: 'iot.link.device.device.nodeTypeLabel.direct',
     value: DeviceNodeType.DIRECT,
   },
   {
-    label: '网关设备',
+    label: 'iot.link.device.device.nodeTypeLabel.gateway',
     value: DeviceNodeType.GATEWAY,
   },
   {
-    label: '子设备',
+    label: 'iot.link.device.device.nodeTypeLabel.subDevice',
     value: DeviceNodeType.SUB_DEVICE,
   },
 ];

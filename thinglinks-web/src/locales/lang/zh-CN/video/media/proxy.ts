@@ -7,7 +7,7 @@ export default {
   streamIdentification: '流唯一标识',
   url: '源URL',
   urlHelp:
-    'ZLM 主动从此 URL 拉流。支持 RTSP / RTMP / HLS 等 ZLM 原生支持的协议。\n例：rtsp://admin:pass＠192.168.1.108:554/h264/ch1/main/av_stream',
+    "ZLM 主动从此 URL 拉流。支持 RTSP / RTMP / HLS 等 ZLM 原生支持的协议。\n例：rtsp://admin:pass{'@'}192.168.1.108:554/h264/ch1/main/av_stream",
   srcUrl: '源URL（FFmpeg）',
   srcUrlHelp:
     'FFmpeg 输入源地址。支持任意 ffmpeg 能识别的协议（HTTP-MP4、MMS、复杂 RTSP 等），\n由 ZLM 调起 ffmpeg 转封装后再落到本地流。',

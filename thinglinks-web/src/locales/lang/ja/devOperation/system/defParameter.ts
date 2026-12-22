@@ -9,4 +9,5 @@ export default {
   remarks: '备考',
   state: 'ステータス',
   paramType: 'タイプ',
+  keyExists: 'このパラメータキーは既に存在します',
 };

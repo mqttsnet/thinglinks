@@ -19,4 +19,8 @@ export default {
   scope: '范围',
   batchBinding: '批量绑定',
   batchCancellation: '批量取消',
+  loadTreeFailed: '树结构加载失败,请刷新页面',
+  confirmDeleteNodes: '选中节点及其子结点将被永久删除, 是否确定删除？',
+  orgRoleHelp1: '解决某些场景需要给部门分配权限',
+  orgRoleHelp2: '给部门绑定初始的角色后，该部门下的员工便拥有此部门的角色权限',
 };

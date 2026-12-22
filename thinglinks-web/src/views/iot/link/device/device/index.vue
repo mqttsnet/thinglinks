@@ -166,7 +166,7 @@
             <a-divider type="vertical" class="qrcode_divider" />
             <renderQrCode
               :deviceIdentification="record?.deviceIdentification || ''"
-              :deviceName="record?.deviceName || '未知设备'"
+              :deviceName="record?.deviceName || t('iot.link.device.device.unknownDevice')"
             >
               <template #trigger>
                 <a-tooltip>
@@ -315,6 +315,7 @@
       function handleView(record: Recordable, e?: Event) {
         e?.stopPropagation();
         replace({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '设备详情',
           params: { id: record.deviceIdentification },
         });

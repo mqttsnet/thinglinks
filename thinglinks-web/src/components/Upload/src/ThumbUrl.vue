@@ -25,6 +25,7 @@
   import { asyncFindUrlById } from '/@/api/thinglinks/file/upload';
   import { errImg } from '/@/utils/file/base64Conver';
   import { useGlobSetting } from '/@/hooks/setting';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   export default defineComponent({
     components: { Image },
@@ -35,7 +36,10 @@
       height: propTypes.oneOfType([propTypes.number.def(104), propTypes.string.def('104')]),
       fileType: propTypes.string.def('IMAGE'),
       imageStyle: { type: Object as PropType<CSSProperties>, default: () => ({}) },
-      originalFileName: propTypes.string.def('未知文件'),
+      originalFileName: {
+        type: String,
+        default: () => useI18n().t('component.upload.unknownFile'),
+      },
       preview: propTypes.bool.def(true),
       placeholder: propTypes.bool.def(false),
       fallback: propTypes.string.def(errImg),

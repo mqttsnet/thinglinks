@@ -39,10 +39,17 @@ export const columns = (): BasicColumn[] => {
       slots: { customRender: 'triggerSource' },
       width: 120,
     },
-    { title: t('iot.rule.integration.log.deviceIdentification'), dataIndex: 'deviceIdentification' },
+    {
+      title: t('iot.rule.integration.log.deviceIdentification'),
+      dataIndex: 'deviceIdentification',
+    },
     { title: t('iot.rule.integration.log.actionType'), dataIndex: 'actionType', width: 100 },
     { title: t('iot.rule.integration.log.stepCount'), dataIndex: 'stepCount', width: 90 },
-    { title: t('iot.rule.integration.log.totalLatencyMs'), dataIndex: 'totalLatencyMs', width: 110 },
+    {
+      title: t('iot.rule.integration.log.totalLatencyMs'),
+      dataIndex: 'totalLatencyMs',
+      width: 110,
+    },
     {
       title: t('iot.rule.integration.log.startTime'),
       dataIndex: 'startTime',
@@ -94,14 +101,22 @@ export const searchFormSchema = (): FormSchema[] => {
       field: 'startTimeBegin',
       component: 'DatePicker',
       colProps: { span: 6 },
-      componentProps: { showTime: true, format: 'YYYY-MM-DD HH:mm:ss', valueFormat: 'YYYY-MM-DD HH:mm:ss' },
+      componentProps: {
+        showTime: true,
+        format: 'YYYY-MM-DD HH:mm:ss',
+        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+      },
     },
     {
-      label: '至',
+      label: t('iot.rule.integration.log.startTimeTo'),
       field: 'startTimeEnd',
       component: 'DatePicker',
       colProps: { span: 6 },
-      componentProps: { showTime: true, format: 'YYYY-MM-DD HH:mm:ss', valueFormat: 'YYYY-MM-DD HH:mm:ss' },
+      componentProps: {
+        showTime: true,
+        format: 'YYYY-MM-DD HH:mm:ss',
+        valueFormat: 'YYYY-MM-DD HH:mm:ss',
+      },
     },
   ];
 };

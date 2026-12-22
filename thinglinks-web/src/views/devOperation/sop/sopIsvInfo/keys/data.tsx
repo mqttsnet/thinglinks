@@ -55,8 +55,8 @@ export const editFormSchema = (type: Ref<ActionEnum>): FormSchema[] => {
       dynamicDisabled: true,
       componentProps: {
         options: [
-          { label: 'PKCS8(JAVA适用)', value: 1 },
-          { label: 'PKCS1(非JAVA适用)', value: 2 },
+          { label: t('devOperation.sop.sopIsvKeys.pkcs8'), value: 1 },
+          { label: t('devOperation.sop.sopIsvKeys.pkcs1'), value: 2 },
         ],
       },
     },
@@ -118,16 +118,9 @@ export const customFormSchemaRules = (_): Partial<FormSchemaExt>[] => {
   return [];
 };
 
-export const downloadTemplate = `
-请妥善保管以下参数，切勿泄露。
-
-AppId:
-{appId}
-
-开发者私钥(用来生成签名):
-{privateKeyIsv}
-
-平台公钥(用来校验签名是否正确):
-{publicKeyPlatform}
-
-`;
+// 占位符原样保留，下载时再替换
+export const downloadTemplate = t('devOperation.sop.sopIsvKeys.downloadTemplate', {
+  appId: '{appId}',
+  privateKeyIsv: '{privateKeyIsv}',
+  publicKeyPlatform: '{publicKeyPlatform}',
+});

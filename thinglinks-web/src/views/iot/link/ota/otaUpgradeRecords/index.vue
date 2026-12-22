@@ -482,6 +482,11 @@
     .sub-divider {
       color: #c8cfdb;
     }
+
+    /* 英文的字段名较长,放不下时换行显示 */
+    &:lang(en) {
+      flex-wrap: wrap;
+    }
   }
 
   /* ===== Tabs 主体 ===== */

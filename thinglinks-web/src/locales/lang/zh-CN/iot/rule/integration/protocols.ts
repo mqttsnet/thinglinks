@@ -26,7 +26,7 @@ export default {
     },
     topic: {
       label: '目标 Topic',
-      help: '数据投递到的 topic 名称。支持模板变量 [tenantId] [productId]',
+      help: () => '数据投递到的 topic 名称。支持模板变量 ${tenantId} ${productId}',
       placeholder: 'iot-out-topic',
     },
     clientId: {
@@ -97,7 +97,7 @@ export default {
     },
     keyTemplate: {
       label: 'Key 模板',
-      help: 'Key 模板，支持占位符 [tenantId] [productId] [deviceId]',
+      help: () => 'Key 模板，支持占位符 ${tenantId} ${productId} ${deviceId}',
       placeholder: 'iot:[tenantId]:[productId]:[deviceId]',
     },
     ttlSeconds: {
@@ -132,16 +132,19 @@ export default {
       label: '目标 Topic',
       placeholder: 'iot-out-topic',
       // 本段 help 含 @ / | / % / ${} 字面量,用函数式消息避免被 vue-i18n 当语法编译
-      help: () => 'RocketMQ topic 字符规约：仅支持字母 / 数字 / 下划线 / 中划线（^[%|a-zA-Z0-9_-]+$），长度 ≤ 255；含 . : @ 等字符会被 broker 拒绝',
+      help: () =>
+        'RocketMQ topic 字符规约：仅支持字母 / 数字 / 下划线 / 中划线（^[%|a-zA-Z0-9_-]+$），长度 ≤ 255；含 . : @ 等字符会被 broker 拒绝',
     },
     tag: {
       label: 'Tag',
-      help: () => 'Tag 过滤；支持占位符 ${actionType}（运行时按事件类型动态替换）。Tag 字符规约同 topic',
+      help: () =>
+        'Tag 过滤；支持占位符 ${actionType}（运行时按事件类型动态替换）。Tag 字符规约同 topic',
       placeholder: '*',
     },
     producerGroup: {
       label: 'Producer Group',
-      help: () => '留空时由 starter 自动按 identifier 生成；用户自填请遵守 RocketMQ 字符规约 ^[%|a-zA-Z0-9_-]+$ 且长度 ≤ 255（含点 . 的域名形式会被 broker 拒绝）',
+      help: () =>
+        '留空时由 starter 自动按 identifier 生成；用户自填请遵守 RocketMQ 字符规约 ^[%|a-zA-Z0-9_-]+$ 且长度 ≤ 255（含点 . 的域名形式会被 broker 拒绝）',
       placeholder: 'PG_BRIDGE_BIZ01',
     },
     accessChannel: {
@@ -228,11 +231,16 @@ export default {
       help: '数据库用户名（与后端 MysqlConnectionDto.username 对齐，归属 connection 段）',
       placeholder: 'iot_writer',
     },
-    table: { label: '目标表', help: '目标表名；支持模板 [productId]', placeholder: 'iot_data' },
+    table: {
+      label: '目标表',
+      help: () => '目标表名；支持模板 ${productId}',
+      placeholder: 'iot_data',
+    },
     columnMapping: {
       label: '字段映射',
-      help: 'JSON 格式：表字段: 占位符；占位符可用 envelope 任意字段',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      help: () => 'JSON 格式：{表字段: 占位符}；占位符可用 envelope 任意字段',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onDuplicate: {
       label: '冲突策略',
@@ -255,7 +263,7 @@ export default {
     name: 'HTTP',
     url: {
       label: 'URL',
-      help: '目标接口 URL；支持模板 [tenantId] [productId]',
+      help: () => '目标接口 URL；支持模板 ${tenantId} ${productId}',
       placeholder: 'https://api.business.com/iot/data',
     },
     method: { label: 'Method' },
@@ -274,7 +282,11 @@ export default {
   // ============================== WebHook ==============================
   webhook: {
     name: 'WebHook',
-    url: { label: 'Webhook URL', help: 'Webhook 接收方 URL', placeholder: 'https://webhook.example.com/iot' },
+    url: {
+      label: 'Webhook URL',
+      help: 'Webhook 接收方 URL',
+      placeholder: 'https://webhook.example.com/iot',
+    },
     contentType: { label: 'Content-Type' },
     signMethod: {
       label: '签名算法',
@@ -304,7 +316,11 @@ export default {
       help: 'MQTT broker 地址（tcp:// 或 ssl://）',
       placeholder: 'tcp://broker.example.com:1883 或 ssl://broker.example.com:8883',
     },
-    clientId: { label: 'Client ID', help: 'MQTT clientId；留空自动生成', placeholder: 'thinglinks-bridge-[dsId]' },
+    clientId: {
+      label: 'Client ID',
+      help: 'MQTT clientId；留空自动生成',
+      placeholder: 'thinglinks-bridge-[dsId]',
+    },
     topicTemplate: {
       label: 'Topic 模板',
       help: '目标 topic 模板，支持占位符',
@@ -379,8 +395,9 @@ export default {
     table: { label: '目标表', placeholder: 'device_data_wide' },
     columnMapping: {
       label: '字段映射',
-      help: 'JSON 格式：表字段: 占位符',
-      placeholder: ' "ts": "[timestamp]", "device_id": "[deviceIdentification]", "payload": "[payload]" ',
+      help: () => 'JSON 格式：{表字段: 占位符}',
+      placeholder:
+        ' "ts": "[timestamp]", "device_id": "[deviceIdentification]", "payload": "[payload]" ',
     },
     useAsyncInsert: {
       label: '异步插入',
@@ -405,10 +422,14 @@ export default {
     },
     url: { label: 'URL', placeholder: 'http://influx.example.com:8086' },
     org: { label: 'Org', help: 'V2 必填；V1 可空', placeholder: 'iot-org' },
-    bucket: { label: 'Bucket / Database', help: 'V2 叫 bucket / V1 叫 database', placeholder: 'device_metrics' },
+    bucket: {
+      label: 'Bucket / Database',
+      help: 'V2 叫 bucket / V1 叫 database',
+      placeholder: 'device_metrics',
+    },
     measurement: {
       label: 'Measurement',
-      help: '写入 measurement 名；支持模板 [productId]',
+      help: () => '写入 measurement 名；支持模板 ${productId}',
       placeholder: 'device_data',
     },
     tagsMapping: {
@@ -435,7 +456,11 @@ export default {
     name: 'Apache IoTDB',
     host: { label: 'Host', placeholder: 'iotdb.example.com' },
     port: { label: '端口' },
-    storageGroup: { label: '存储组', help: 'IoTDB storage group，如 root.iot', placeholder: 'root.iot' },
+    storageGroup: {
+      label: '存储组',
+      help: 'IoTDB storage group，如 root.iot',
+      placeholder: 'root.iot',
+    },
     timeseriesTemplate: {
       label: '时序路径模板',
       help: '时序路径模板；按设备维度生成时序',
@@ -459,7 +484,8 @@ export default {
     table: { label: '目标表', placeholder: 'iot_data' },
     columnMapping: {
       label: '字段映射',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onConflict: {
       label: '冲突策略',
@@ -486,11 +512,15 @@ export default {
     name: 'MongoDB',
     uri: {
       label: 'Connection URI',
-      help: 'MongoDB 连接 URI；可包含用户名密码（mongodb://user:pass＠host:port）',
+      help: "MongoDB 连接 URI；可包含用户名密码（mongodb://user:pass{'@'}host:port）",
       placeholder: 'mongodb://host:27017 或 mongodb+srv://...',
     },
     database: { label: '数据库', placeholder: 'iot' },
-    collection: { label: 'Collection', help: '集合名；支持模板 [productId]', placeholder: 'device_data' },
+    collection: {
+      label: 'Collection',
+      help: () => '集合名；支持模板 ${productId}',
+      placeholder: 'device_data',
+    },
     writeMode: {
       label: '写入策略',
       opt_INSERT: 'INSERT（每条新文档）',
@@ -577,7 +607,8 @@ export default {
     table: { label: '目标表', placeholder: 'iot_data 或 IOT.iot_data' },
     columnMapping: {
       label: '字段映射',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onDuplicate: {
       label: '冲突策略',
@@ -601,7 +632,8 @@ export default {
     table: { label: '目标表', placeholder: 'iot_data' },
     columnMapping: {
       label: '字段映射',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onConflict: {
       label: '冲突策略',

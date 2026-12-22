@@ -19,6 +19,7 @@
   } from 'ant-design-vue';
 
   import { BasicTitle } from '/@/components/Basic';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { DocTypeEnum } from '/@/enums/sopEnum';
 
   import { commonParams, resultData } from '../schema/content';
@@ -26,6 +27,7 @@
   import { getDocDetail } from '/@/api/open/doc/openApi';
   import { DocInfoViewVO } from '/@/api/devOperation/sop/model/sopDocInfoModel';
 
+  const { t } = useI18n();
   const docDetail = ref<DocInfoViewVO>({
     docInfoView: {},
     docInfoConfig: {},
@@ -88,7 +90,7 @@
   <Spin :spinning="loading" wrapperClassName="open-doc-content-wrapper">
     <!-- 1) 空状态：还没选过任何 API（loaded=false），引导用户去左边树点选 -->
     <div v-if="!loaded" class="open-doc-empty">
-      <Empty description="请从左侧选择一个具体的 API 接口查看详情">
+      <Empty :description="t('basic.open.openDoc.selectApi')">
         <template #image>
           <img
             src="https://gw.alipayobjects.com/zos/antfincdn/ZHrcdLPrvN/empty.svg"
@@ -100,11 +102,11 @@
     </div>
     <!-- 2) 选了节点但后端返回空（!showDoc 即 docInfoView.url 为空）：可能是后端没数据或文档已下线 -->
     <div v-else-if="!showDoc" class="open-doc-empty">
-      <Empty description="该文档暂无可展示的内容（文档可能未发布或已被同步覆盖）" />
+      <Empty :description="t('basic.open.openDoc.noContent')" />
     </div>
     <!-- 3) Markdown 类型 -->
     <div v-else-if="isMarkdown" class="open-doc-empty">
-      <Empty description="Markdown 类型文档预览暂未实现，请前往「帮助文档」查看" />
+      <Empty :description="t('basic.open.openDoc.markdownUnsupported')" />
     </div>
     <!-- 4) 标准 API 文档 -->
     <div v-else v-show="!isDoc">
@@ -117,7 +119,7 @@
             <div class="mt-2" v-if="docDetail.docInfoView.description">
               <ListItemMeta>
                 <template #title>
-                  <BasicTitle span h2>接口说明</BasicTitle>
+                  <BasicTitle span h2>{{ t('basic.open.openDoc.apiDescription') }}</BasicTitle>
                 </template>
                 <template #description>
                   <div class="api-description" v-html="docDetail.docInfoView.description"></div>
@@ -125,10 +127,16 @@
               </ListItemMeta>
 
               <Descriptions :size="size" bordered>
-                <DescriptionsItem :label-style="{ width: '200px' }" label="接口名称">
+                <DescriptionsItem
+                  :label-style="{ width: '200px' }"
+                  :label="t('basic.open.openDoc.apiName')"
+                >
                   {{ docDetail.docInfoView.url }}
                 </DescriptionsItem>
-                <DescriptionsItem label="版本号" :label-style="{ width: '200px' }">
+                <DescriptionsItem
+                  :label="t('basic.open.openDoc.version')"
+                  :label-style="{ width: '200px' }"
+                >
                   {{ docDetail.docInfoView.version }}
                 </DescriptionsItem>
               </Descriptions>
@@ -136,19 +144,19 @@
               <ListItem key="2">
                 <ListItemMeta>
                   <template #title>
-                    <BasicTitle span h2>请求地址</BasicTitle>
+                    <BasicTitle span h2>{{ t('basic.open.openDoc.requestUrl') }}</BasicTitle>
                   </template>
                 </ListItemMeta>
                 <Descriptions :size="size" v-show="showUrl" :column="1" bordered>
                   <DescriptionsItem :label-style="{ width: '200px' }" v-show="showProdUrl">
                     <template #label>
-                      <div class="cell-item">生产环境</div>
+                      <div class="cell-item">{{ t('basic.open.openDoc.prodEnv') }}</div>
                     </template>
                     {{ docDetail.docInfoConfig.openProdUrl }}
                   </DescriptionsItem>
                   <DescriptionsItem :label-style="{ width: '200px' }" v-show="showSandBoxUrl">
                     <template #label>
-                      <div class="cell-item">沙箱环境</div>
+                      <div class="cell-item">{{ t('basic.open.openDoc.sandboxEnv') }}</div>
                     </template>
                     {{ docDetail.docInfoConfig.openSandboxUrl }}
                   </DescriptionsItem>
@@ -158,31 +166,55 @@
               <ListItem key="3">
                 <ListItemMeta>
                   <template #title>
-                    <BasicTitle span h2>公共请求参数</BasicTitle>
+                    <BasicTitle span h2>{{
+                      t('basic.open.openDoc.commonRequestParams')
+                    }}</BasicTitle>
                   </template>
                 </ListItemMeta>
                 <Table :size="tableSize" :data-source="commonParams" bordered :pagination="false">
-                  <TableColumn key="name" data-index="name" title="名称" width="200px" />
-                  <TableColumn key="type" data-index="type" title="类型" width="100px" />
-                  <TableColumn key="required" data-index="required" title="必须" width="50px">
+                  <TableColumn
+                    key="name"
+                    data-index="name"
+                    :title="t('basic.open.openDoc.name')"
+                    width="200px"
+                  />
+                  <TableColumn
+                    key="type"
+                    data-index="type"
+                    :title="t('basic.open.openDoc.type')"
+                    width="100px"
+                  />
+                  <TableColumn
+                    key="required"
+                    data-index="required"
+                    :title="t('basic.open.openDoc.required')"
+                    width="50px"
+                  >
                     <template #default="{ record }">
                       <span :class="record.required ? 'danger' : ''">
-                        {{ record.required ? `是` : `否` }}
+                        {{
+                          record.required ? t('basic.open.openDoc.yes') : t('basic.open.openDoc.no')
+                        }}
                       </span>
                     </template>
                   </TableColumn>
                   <TableColumn
                     key="maxLength"
                     data-index="maxLength"
-                    title="最大长度"
+                    :title="t('basic.open.openDoc.maxLength')"
                     width="80px"
                   />
-                  <TableColumn ellipsis key="description" data-index="description" title="描述">
+                  <TableColumn
+                    ellipsis
+                    key="description"
+                    data-index="description"
+                    :title="t('basic.open.openDoc.description')"
+                  >
                     <template #default="{ record }">
                       <span v-if="record.name === 'sign'">
-                        商户请求参数的签名串，详见
+                        {{ t('basic.open.openDoc.signDescription') }}
                         <RouterLink :to="{ path: '/doc/sign' }" target="_blank">
-                          签名算法
+                          {{ t('basic.open.openDoc.signAlgorithm') }}
                         </RouterLink>
                       </span>
                       <span v-else>
@@ -191,14 +223,19 @@
                     </template>
                   </TableColumn>
 
-                  <TableColumn key="example" data-index="example" title="示例值" width="200px" />
+                  <TableColumn
+                    key="example"
+                    data-index="example"
+                    :title="t('basic.open.openDoc.example')"
+                    width="200px"
+                  />
                 </Table>
               </ListItem>
 
               <ListItem key="4">
                 <ListItemMeta>
                   <template #title>
-                    <BasicTitle span h2>业务请求参数</BasicTitle>
+                    <BasicTitle span h2>{{ t('basic.open.openDoc.bizRequestParams') }}</BasicTitle>
                   </template>
                 </ListItemMeta>
                 <ApiParamTable :data-source="docDetail.docInfoView.requestParams" />
@@ -207,7 +244,9 @@
               <ListItem key="5">
                 <ListItemMeta>
                   <template #title>
-                    <BasicTitle span h2>公共返回参数</BasicTitle>
+                    <BasicTitle span h2>{{
+                      t('basic.open.openDoc.commonResponseParams')
+                    }}</BasicTitle>
                   </template>
                 </ListItemMeta>
                 <Table
@@ -217,8 +256,18 @@
                   highlight-current-row
                   :pagination="false"
                 >
-                  <TableColumn title="名称" key="name" data-index="name" width="200px" />
-                  <TableColumn title="类型" key="type" data-index="type" width="100px">
+                  <TableColumn
+                    :title="t('basic.open.openDoc.name')"
+                    key="name"
+                    data-index="name"
+                    width="200px"
+                  />
+                  <TableColumn
+                    :title="t('basic.open.openDoc.type')"
+                    key="type"
+                    data-index="type"
+                    width="100px"
+                  >
                     <template #default="{ record }">
                       <span v-if="record.name === 'data'">
                         {{ dataNodeType }}
@@ -228,12 +277,16 @@
                       </span>
                     </template>
                   </TableColumn>
-                  <TableColumn title="描述" key="description" data-index="description">
+                  <TableColumn
+                    :title="t('basic.open.openDoc.description')"
+                    key="description"
+                    data-index="description"
+                  >
                     <template #default="{ record }">
                       <span v-if="record.name === 'code'">
-                        网关返回码，详见
+                        {{ t('basic.open.openDoc.gatewayCodeSee') }}
                         <RouterLink :to="{ path: '/doc/code' }" target="_blank">
-                          公共错误码
+                          {{ t('basic.open.openDoc.errorCodes') }}
                         </RouterLink>
                       </span>
                       <span v-else>
@@ -241,14 +294,19 @@
                       </span>
                     </template>
                   </TableColumn>
-                  <TableColumn title="示例值" key="example" data-index="example" width="200px" />
+                  <TableColumn
+                    :title="t('basic.open.openDoc.example')"
+                    key="example"
+                    data-index="example"
+                    width="200px"
+                  />
                 </Table>
               </ListItem>
 
               <ListItem key="6">
                 <ListItemMeta>
                   <template #title>
-                    <BasicTitle span h2>业务返回参数</BasicTitle>
+                    <BasicTitle span h2>{{ t('basic.open.openDoc.bizResponseParams') }}</BasicTitle>
                   </template>
                 </ListItemMeta>
                 <ApiParamTable :data-source="docDetail.docInfoView.responseParams" />

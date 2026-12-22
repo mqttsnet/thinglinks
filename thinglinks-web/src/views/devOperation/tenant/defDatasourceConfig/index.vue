@@ -143,7 +143,7 @@
 
       function handleConnection(record: Recordable) {
         if (unref(isTestConnect)) {
-          createMessage.warn('正在测试连接，请稍后!');
+          createMessage.warn(t('devOperation.tenant.defDatasourceConfig.testing'));
           return;
         }
 
@@ -154,9 +154,9 @@
         testConnect(record.id)
           .then((res) => {
             if (res) {
-              createMessage.success('测试连接成功');
+              createMessage.success(t('devOperation.tenant.defDatasourceConfig.testSuccess'));
             } else {
-              createMessage.error('测试连接失败,请检查配置是否正确!');
+              createMessage.error(t('devOperation.tenant.defDatasourceConfig.testFailed'));
             }
           })
           .finally(() => {

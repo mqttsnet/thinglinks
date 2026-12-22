@@ -39,7 +39,10 @@
             }"
           >
             <div class="product-info">
-              <a-tooltip placement="top" :title="record.instanceName || '未命名'">
+              <a-tooltip
+                placement="top"
+                :title="record.instanceName || t('iot.rule.plugin.pluginInstance.unnamed')"
+              >
                 <div
                   style="
                     font-weight: bold;
@@ -49,7 +52,7 @@
                     overflow: hidden;
                     white-space: nowrap;
                   "
-                  >{{ record.instanceName || '未命名' }}</div
+                  >{{ record.instanceName || t('iot.rule.plugin.pluginInstance.unnamed') }}</div
                 >
               </a-tooltip>
 
@@ -209,6 +212,7 @@
   function handleView(record, e: MouseEvent) {
     e?.stopPropagation();
     push({
+      // i18n-ignore: 路由名，与菜单一致
       name: '插件实例详情',
       params: {
         id: record.id,

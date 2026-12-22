@@ -63,4 +63,5 @@ export default {
   portPlaceholder: 'ポート番号を入力してください',
   portValidation: '有効なポート番号を入力してください（1-65535）',
   portDuplicateError: 'ポート番号が重複しています',
+  unnamed: '名称未設定',
 };

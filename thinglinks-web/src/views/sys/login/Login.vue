@@ -51,7 +51,7 @@
                 margin: 0px 0px 0px 5px;
                 color: #939393;
               "
-              >豫ICP备2021021629号</p
+              >{{ icpNumber }}</p
             >
           </a>
         </div>
@@ -76,6 +76,7 @@
   });
 
   const { prefixCls } = useDesign('login');
+  const icpNumber = '豫ICP备2021021629号'; // i18n-ignore: 备案号
   const localeStore = useLocaleStore();
   const showLocale = localeStore.getShowPicker;
 </script>

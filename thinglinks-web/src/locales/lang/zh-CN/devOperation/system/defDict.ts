@@ -12,4 +12,7 @@ export default {
   entry: '字典条目',
   dict: '字典',
   basicInfo: '的基本信息',
+  keyExists: '标识已经存在',
+  rowError: '第 {row} 行 {column} 校验错误：{message}',
+  validateFailed: '校验失败',
 };

@@ -33,4 +33,9 @@ export default {
   builtPassword: '使用系统内置密码',
   bindConfirm: '确认要批量绑定选中的角色吗?',
   unBindConfirm: '确认要批量解绑选中的角色吗?',
+  resetPasswordSuccess: '重置密码成功',
+  tableTitleOf: '【{name}】的员工列表',
+  titleHelp1: '1. 新增员工，会同时新增一条def_user表数据',
+  titleHelp2: '2. 初始密码统一为：123456',
+  titleHelp3: '3. 可以使用用户名、手机、邮箱、身份证登录',
 };

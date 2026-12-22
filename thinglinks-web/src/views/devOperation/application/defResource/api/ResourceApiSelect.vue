@@ -2,7 +2,7 @@
   <BasicModal
     v-bind="$attrs"
     @register="registerModal"
-    title="选择API"
+    :title="t('devOperation.application.defResourceApi.selectApi')"
     :maskClosable="false"
     @ok="handleSubmit"
     width="80%"
@@ -15,7 +15,11 @@
       </Col>
       <Col :span="8">
         <div class="ml-4 mr-4">
-          <h4>已选接口 ({{ selectedData.length }})：</h4>
+          <h4>{{
+            t('devOperation.application.defResourceApi.selectedApis', {
+              count: selectedData.length,
+            })
+          }}</h4>
           <Card
             style="margin-bottom: 0.5rem"
             hoverable
@@ -25,13 +29,16 @@
             :title="api.name"
           >
             <template #extra
-              ><a href="javascript:void(0);" @click="delSelectedDataByCard(api)">删除</a></template
+              ><a href="javascript:void(0);" @click="delSelectedDataByCard(api)">{{
+                t('common.title.delete')
+              }}</a></template
             >
             <CardMeta>
               <template #title>
-                {{ t('devOperation.application.defResourceApi.springApplicationName') }}：
-                {{ api.springApplicationName }} <br />
-                {{ t('devOperation.application.defResourceApi.controller') }}：{{ api.controller }}
+                {{ t('devOperation.application.defResourceApi.springApplicationName')
+                }}{{ t('common.colon') }} {{ api.springApplicationName }} <br />
+                {{ t('devOperation.application.defResourceApi.controller') }}{{ t('common.colon')
+                }}{{ api.controller }}
               </template>
               <template #description>
                 <div

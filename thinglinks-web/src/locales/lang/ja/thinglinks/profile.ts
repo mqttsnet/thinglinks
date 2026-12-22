@@ -1,4 +1,11 @@
 export default {
+  password: {
+    current: '現在のパスワード',
+    new: '新しいパスワード',
+    confirm: 'パスワード確認',
+    confirmRequired: '確認用パスワードを入力してください',
+    mismatch: '2つのパスワードが一致しません',
+  },
   tabTitle: {
     basic: '基本設定',
     security: 'セキュリティ設定',
@@ -59,6 +66,7 @@ export default {
     empty: '認証情報がありません。作成すると外部の AI ツールを接続できます。',
   },
   bind: {
+    title: 'アカウント連携',
     bind: '連携',
     bindTaobao: 'タオバオ連携',
     noTaobao: '現在タオバオアカウントが連携されていません',
@@ -68,6 +76,7 @@ export default {
     noDingTalk: '現在DingTalkアカウントが連携されていません',
   },
   msg: {
+    title: '新着メッセージ通知',
     accountPassword: 'アカウントパスワード',
     userMessage: '他のユーザーからのメッセージは内部メッセージとして通知されます',
     systemMessage: 'システムメッセージ',
@@ -76,6 +85,7 @@ export default {
     todoNotify: 'ToDoタスクは内部メッセージとして通知されます',
   },
   basic: {
+    messageTemplate: 'メッセージテンプレート',
     avatar: 'アバター',
     changeAvatar: 'アバター変更',
     updateInfo: '基本情報を更新',

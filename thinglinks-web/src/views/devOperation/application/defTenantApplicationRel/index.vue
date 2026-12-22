@@ -120,7 +120,7 @@
 
       async function batchCancelAuthorize(ids: string[]) {
         await cancel(ids);
-        createMessage.success('取消成功');
+        createMessage.success(t('devOperation.application.defTenantApplicationRel.cancelSuccess'));
         handleSuccess();
       }
 

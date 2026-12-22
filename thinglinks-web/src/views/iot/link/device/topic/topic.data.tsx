@@ -62,7 +62,9 @@ export const searchFormSchema = (): FormSchema[] => {
       componentProps: {
         ...dictComponentProps(DictEnum.LINK_PRODUCT_TOPIC_TYPE),
         allowClear: true,
-        placeholder: `请选择${t('iot.link.productTopic.productTopic.topicType')}`,
+        placeholder: t('iot.link.device.device.chooseField', {
+          name: t('iot.link.productTopic.productTopic.topicType'),
+        }),
       },
     },
     {
@@ -74,7 +76,9 @@ export const searchFormSchema = (): FormSchema[] => {
       componentProps: {
         ...dictComponentProps(DictEnum.LINK_PRODUCT_TOPIC_FUNCTION_TYPE),
         allowClear: true,
-        placeholder: `请选择${t('iot.link.productTopic.productTopic.functionType')}`,
+        placeholder: t('iot.link.device.device.chooseField', {
+          name: t('iot.link.productTopic.productTopic.functionType'),
+        }),
       },
     },
     {
@@ -86,7 +90,9 @@ export const searchFormSchema = (): FormSchema[] => {
       componentProps: {
         disabled: false,
         allowClear: true,
-        placeholder: `请输入${t('iot.link.device.device.topic')}`,
+        placeholder: t('iot.link.device.device.enterField', {
+          name: t('iot.link.device.device.topic'),
+        }),
       },
     },
     {
@@ -98,7 +104,9 @@ export const searchFormSchema = (): FormSchema[] => {
       componentProps: {
         ...dictComponentProps(DictEnum.LINK_PRODUCT_TOPIC_PUBLISHER),
         allowClear: true,
-        placeholder: `请选择${t('iot.link.productTopic.productTopic.publisher')}`,
+        placeholder: t('iot.link.device.device.chooseField', {
+          name: t('iot.link.productTopic.productTopic.publisher'),
+        }),
       },
     },
     {
@@ -110,7 +118,9 @@ export const searchFormSchema = (): FormSchema[] => {
       componentProps: {
         ...dictComponentProps(DictEnum.LINK_PRODUCT_TOPIC_SUBSCRIBER),
         allowClear: true,
-        placeholder: `请选择${t('iot.link.productTopic.productTopic.subscriber')}`,
+        placeholder: t('iot.link.device.device.chooseField', {
+          name: t('iot.link.productTopic.productTopic.subscriber'),
+        }),
       },
     },
   ];
@@ -148,12 +158,12 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         // placeholder: `请选择${t('iot.link.device.device.actionType')}`,
         options: [
           {
-            label: '上线',
+            label: t('iot.link.device.device.topicForm.online'),
             value: 0,
             key: 0,
           },
           {
-            label: '离线',
+            label: t('iot.link.device.device.topicForm.offline'),
             value: 1,
             key: 1,
           },
@@ -172,12 +182,12 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         // placeholder: `请选择${t('iot.link.device.device.status')}`,
         options: [
           {
-            label: '启用',
+            label: t('iot.link.device.device.topicForm.enable'),
             value: 0,
             key: 0,
           },
           {
-            label: '禁用',
+            label: t('iot.link.device.device.topicForm.disable'),
             value: 1,
             key: 1,
           },
@@ -218,17 +228,18 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         // placeholder: `请选择${t('iot.link.device.device.deviceStatus')}`,
         options: [
           {
-            label: '启用',
+            label: t('iot.link.device.device.topicForm.enable'),
             value: 1,
+            // i18n-ignore: 仅作选项 key,不显示
             key: '启用',
           },
           {
-            label: '禁用',
+            label: t('iot.link.device.device.topicForm.disable'),
             value: 2,
             key: 2,
           },
           {
-            label: '未激活',
+            label: t('iot.link.device.device.topicForm.notActivated'),
             value: 0,
             key: 0,
           },
@@ -247,8 +258,9 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         // placeholder: `请选择${t('iot.link.device.device.encryptMethod')}`,
         options: [
           {
-            label: '明文传输',
+            label: t('iot.link.device.device.topicForm.plaintext'),
             value: 0,
+            // i18n-ignore: 仅作选项 key,不显示
             key: '明文传输',
           },
           {
@@ -320,17 +332,17 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
         // placeholder: `请选择${t('iot.link.device.device.nodeType')}`,
         options: [
           {
-            label: '普通设备',
+            label: t('iot.link.device.device.topicForm.ordinaryDevice'),
             value: 0,
             key: 0,
           },
           {
-            label: '网关设备',
+            label: t('iot.link.device.device.topicForm.gatewayDevice'),
             value: 1,
             key: 1,
           },
           {
-            label: '网关子设备',
+            label: t('iot.link.device.device.topicForm.subDevice'),
             value: 2,
             key: 2,
           },

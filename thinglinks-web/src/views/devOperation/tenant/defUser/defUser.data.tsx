@@ -53,7 +53,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('devOperation.tenant.defUser.state'),
       dataIndex: 'state',
-      width: 80,
+      width: 110,
       filters: [...stateFilters()],
       filterMultiple: false,
       customRender: ({ record }) => {
@@ -353,19 +353,19 @@ export const restPasswordFormSchema = (): FormSchema[] => {
       component: 'InputPassword',
       componentProps: {
         autocomplete: 'off',
-        placeholder: '当前密码',
+        placeholder: t('devOperation.tenant.defUser.passwordPlaceholder'),
       },
       ifShow: ({ values }) => {
         return !values.isUseSystemPassword;
       },
     },
     {
-      label: '确认密码',
+      label: t('devOperation.tenant.defUser.confirmPassword'),
       field: 'confirmPassword',
       component: 'InputPassword',
       componentProps: {
         autocomplete: 'off',
-        placeholder: '当前密码',
+        placeholder: t('devOperation.tenant.defUser.passwordPlaceholder'),
       },
       ifShow: ({ values }) => {
         return !values.isUseSystemPassword;
@@ -387,11 +387,11 @@ export const restPasswordFormSchemaRules = (
           required: true,
           validator: async (_, value) => {
             if (!value) {
-              return Promise.reject('确认密码不能为空');
+              return Promise.reject(t('devOperation.tenant.defUser.confirmPasswordRequired'));
             }
             const model = await getFieldsValue();
             if (value !== model.password) {
-              return Promise.reject('两次输入的密码不一致!');
+              return Promise.reject(t('devOperation.tenant.defUser.passwordMismatch'));
             }
             return Promise.resolve();
           },
@@ -415,7 +415,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
               return Promise.resolve();
             }
             if (value && (await checkUsername(value))) {
-              return Promise.reject('账号已经存在');
+              return Promise.reject(t('devOperation.tenant.defUser.usernameExists'));
             }
             return Promise.resolve();
           },
@@ -433,7 +433,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
               return Promise.resolve();
             }
             if (value && (await checkEmail(value))) {
-              return Promise.reject('邮箱已经存在');
+              return Promise.reject(t('devOperation.tenant.defUser.emailExists'));
             }
             return Promise.resolve();
           },
@@ -451,7 +451,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
               return Promise.resolve();
             }
             if (value && (await checkIdCard(value))) {
-              return Promise.reject('身份证已经存在');
+              return Promise.reject(t('devOperation.tenant.defUser.idCardExists'));
             }
             return Promise.resolve();
           },
@@ -469,7 +469,7 @@ export const customFormSchemaRules = (type: Ref<ActionEnum>): Partial<FormSchema
               return Promise.resolve();
             }
             if (value && (await checkMobile(value))) {
-              return Promise.reject('手机号已经存在');
+              return Promise.reject(t('devOperation.tenant.defUser.mobileExists'));
             }
             return Promise.resolve();
           },

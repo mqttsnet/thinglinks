@@ -36,4 +36,5 @@ export default {
   search: {
     devicePlaceholder: '请输入设备标识',
   },
+  treeLoadFailed: '树结构加载失败,请刷新页面',
 };

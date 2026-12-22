@@ -1,4 +1,14 @@
 export default {
+  colon: '：',
+  dataHint: {
+    type: '指示数据类型：{value}',
+    maxLength: '、指示最大长度：{value}',
+    max: '、最大值：{value}',
+    min: '、最小值：{value}',
+  },
+  rootNode: '根节点',
+  downloadFileName: '下载文件.zip',
+  fileTooLarge: '文件太大',
   okText: '确认',
   closeText: '关闭',
   cancelText: '取消',
@@ -72,6 +82,10 @@ export default {
   },
 
   tips: {
+    updateFail: '修改失败',
+    fetchFail: '获取失败',
+    requestError: '请求错误',
+    noResult: '请求无结果',
     tips: '提示',
     warning: '警告',
     addSuccess: '新增成功',

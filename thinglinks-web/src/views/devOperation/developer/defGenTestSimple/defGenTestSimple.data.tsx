@@ -286,6 +286,7 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       label: t('devOperation.developer.defGenTestSimple.name'),
       field: 'name',
       component: 'Input',
+      // i18n-ignore 表单默认值，会提交给后端保存
       defaultValue: '大法师',
     },
     {

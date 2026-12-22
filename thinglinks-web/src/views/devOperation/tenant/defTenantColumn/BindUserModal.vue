@@ -3,7 +3,7 @@
     v-bind="$attrs"
     :okText="t('common.binding')"
     @register="registerModal"
-    title="将尚未成为该企业的用户，绑定为此企业的租户管理员"
+    :title="t('devOperation.tenant.defTenant.bindUserTip')"
     @ok="handleSubmit"
     :maskClosable="false"
     :keyboard="true"
@@ -33,7 +33,7 @@
       const tenantId = ref<string>('');
       const { createMessage } = useMessage();
       const [registerTable, { reload, getSelectRowKeys, clearSelectedRowKeys }] = useTable({
-        title: '尚未成为此企业员工的用户',
+        title: t('devOperation.tenant.defTenant.nonEmployeeUsers'),
         api: findNotUserByTenantId,
         columns: userColumns,
         formConfig: {
@@ -85,11 +85,11 @@
               isBind: true,
             };
             await bindUser(params);
-            createMessage.success('绑定成功');
+            createMessage.success(t('devOperation.tenant.defTenant.bindSuccess'));
             closeModal();
             emit('success');
           } else {
-            createMessage.warn('请选择用户');
+            createMessage.warn(t('devOperation.tenant.defTenant.selectUser'));
           }
         } finally {
           setModalProps({ confirmLoading: false });

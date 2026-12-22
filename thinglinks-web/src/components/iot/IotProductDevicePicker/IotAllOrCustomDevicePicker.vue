@@ -128,10 +128,7 @@
     const model: Record<string, any> = {};
     if (req?.keyword) model.deviceName = req.keyword;
     // 顶部过滤项:连接状态
-    if (
-      req?.filters?.connectStatus !== undefined &&
-      req.filters.connectStatus !== null
-    ) {
+    if (req?.filters?.connectStatus !== undefined && req.filters.connectStatus !== null) {
       model.connectStatus = req.filters.connectStatus;
     }
     // 调用方 / 产品过滤透传
@@ -197,11 +194,19 @@
       type: 'select',
       options: [
         {
-          label: getDictLabel('LINK_DEVICE_CONNECT_STATUS', '2', '在线'),
+          label: getDictLabel(
+            'LINK_DEVICE_CONNECT_STATUS',
+            '2',
+            t('component.iotDevicePicker.online'),
+          ),
           value: '2',
         },
         {
-          label: getDictLabel('LINK_DEVICE_CONNECT_STATUS', '1', '离线'),
+          label: getDictLabel(
+            'LINK_DEVICE_CONNECT_STATUS',
+            '1',
+            t('component.iotDevicePicker.offline'),
+          ),
           value: '1',
         },
       ],
@@ -210,9 +215,7 @@
     },
   ]);
 
-  const finalTitle = computed<string>(
-    () => props.title || t('component.iotDevicePicker.title'),
-  );
+  const finalTitle = computed<string>(() => props.title || t('component.iotDevicePicker.title'));
 
   const finalSearchPlaceholder = computed<string>(
     () => props.searchPlaceholder || t('component.iotDevicePicker.searchPlaceholder'),
@@ -222,7 +225,5 @@
     () => props.descFields || defaultDescFields.value,
   );
 
-  const finalFilters = computed<PickerFilter[]>(
-    () => props.filters || defaultFilters.value,
-  );
+  const finalFilters = computed<PickerFilter[]>(() => props.filters || defaultFilters.value);
 </script>

@@ -83,8 +83,11 @@ export const columns = (): VxeGridPropTypes.Columns => {
     {
       field: 'comment',
       title: t('devOperation.developer.defGenTableColumn.comment'),
-      titleHelp: { message: 'comment必须填写！' },
-      editRender: { name: 'input', attrs: { placeholder: '请输入comment' } },
+      titleHelp: { message: t('devOperation.developer.defGenTable.commentRequired') },
+      editRender: {
+        name: 'input',
+        attrs: { placeholder: t('devOperation.developer.defGenTable.enterComment') },
+      },
     },
     {
       field: 'swaggerComment',
@@ -143,12 +146,12 @@ export const columns = (): VxeGridPropTypes.Columns => {
     {
       field: 'size',
       title: t('devOperation.developer.defGenTableColumn.size'),
-      width: 100,
+      width: 130,
       editRender: { name: 'AInputNumber' },
     },
     {
       field: 'isPk',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isPk'),
       editRender: { name: '$switch' },
@@ -156,7 +159,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isRequired',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isRequired'),
       editRender: { name: '$switch' },
@@ -164,7 +167,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isLogicDeleteField',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isLogicDeleteField'),
       editRender: { name: '$switch' },
@@ -172,7 +175,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isVersionField',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isVersionField'),
       editRender: { name: '$switch' },
@@ -180,7 +183,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isIncrement',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isIncrement'),
       editRender: { name: '$switch' },
@@ -189,7 +192,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     {
       field: 'fill',
       title: t('devOperation.developer.defGenTableColumn.fill'),
-      width: 100,
+      width: 130,
       editRender: {
         name: 'AAutoComplete',
         props: {
@@ -205,7 +208,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isEdit',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isEdit'),
       editRender: { name: '$switch' },
@@ -213,7 +216,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isList',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isList'),
       editRender: { name: '$switch' },
@@ -221,7 +224,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'isQuery',
-      width: 80,
+      width: 120,
       align: 'center',
       title: t('devOperation.developer.defGenTableColumn.isQuery'),
       editRender: { name: '$switch' },
@@ -230,7 +233,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     {
       field: 'width',
       title: t('devOperation.developer.defGenTableColumn.width'),
-      width: 100,
+      width: 130,
       editRender: { name: 'AInputNumber' },
     },
     {
@@ -292,7 +295,7 @@ export const columns = (): VxeGridPropTypes.Columns => {
     },
     {
       field: 'soyComponent',
-      title: 'soybean组件',
+      title: t('devOperation.developer.defGenTable.soyComponent'),
       editRender: {
         name: 'AAutoComplete',
         props: {

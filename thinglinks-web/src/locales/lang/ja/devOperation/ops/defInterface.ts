@@ -15,4 +15,6 @@ export default {
   updatedBy: '更新者',
   setting: 'インターフェース設定',
   submit: '送信',
+  codeExists: 'インターフェースコードは既に存在します',
+  scriptPlaceholder: 'Groovy スクリプト',
 };

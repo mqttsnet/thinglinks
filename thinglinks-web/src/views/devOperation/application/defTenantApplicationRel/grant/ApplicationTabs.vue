@@ -1,6 +1,12 @@
 <template>
   <div class="bg-white m-4 ml-2 p-4 overflow-hidden">
-    <Form class="enter-x" ref="formRef" :labelCol="{ span: 2 }">
+    <Form
+      class="enter-x"
+      ref="formRef"
+      labelWrap
+      :labelCol="{ flex: '112px' }"
+      :wrapperCol="{ flex: 1 }"
+    >
       <FormItem :label="t('common.expirationDate')">
         <DatePicker
           v-model:value="formData.expirationTime"

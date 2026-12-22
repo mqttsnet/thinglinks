@@ -18,31 +18,31 @@
                 }}
               </Tag>
               <Tag :color="priorityTagColor">
-                {{ t('video.device.alarm.alarmPriority') }}：{{
+                {{ t('video.device.alarm.alarmPriority') }}{{ t('common.colon') }}{{
                   alarmDetail?.echoMap?.alarmPriority || displayVal(alarmDetail.alarmPriority)
                 }}
               </Tag>
               <Tag v-if="alarmDetail.alarmMethod != null" color="blue">
-                {{ t('video.device.alarm.alarmMethod') }}：{{
+                {{ t('video.device.alarm.alarmMethod') }}{{ t('common.colon') }}{{
                   alarmDetail?.echoMap?.alarmMethod || alarmDetail.alarmMethod
                 }}
               </Tag>
             </div>
             <div class="header-meta">
               <span>
-                {{ t('video.device.alarm.deviceIdentification') }}：{{
+                {{ t('video.device.alarm.deviceIdentification') }}{{ t('common.colon') }}{{
                   displayVal(alarmDetail.deviceIdentification)
                 }}
               </span>
               <a-divider type="vertical" />
               <span>
-                {{ t('video.device.alarm.channelIdentification') }}：{{
+                {{ t('video.device.alarm.channelIdentification') }}{{ t('common.colon') }}{{
                   displayVal(alarmDetail.channelIdentification)
                 }}
               </span>
               <a-divider type="vertical" />
               <span>
-                {{ t('video.device.alarm.alarmTime') }}：{{ displayVal(alarmDetail.alarmTime) }}
+                {{ t('video.device.alarm.alarmTime') }}{{ t('common.colon') }}{{ displayVal(alarmDetail.alarmTime) }}
               </span>
             </div>
           </div>
@@ -172,9 +172,9 @@
             <a-descriptions-item :label="t('video.device.alarm.location')">
               <template v-if="hasLocation">
                 <span>
-                  {{ t('video.device.alarm.longitude') }}：{{ alarmDetail.longitude }}
+                  {{ t('video.device.alarm.longitude') }}{{ t('common.colon') }}{{ alarmDetail.longitude }}
                   &nbsp;&nbsp;
-                  {{ t('video.device.alarm.latitude') }}：{{ alarmDetail.latitude }}
+                  {{ t('video.device.alarm.latitude') }}{{ t('common.colon') }}{{ alarmDetail.latitude }}
                 </span>
                 <a-button type="link" size="small" @click="handleViewOnMap">
                   <template #icon><EnvironmentOutlined /></template>

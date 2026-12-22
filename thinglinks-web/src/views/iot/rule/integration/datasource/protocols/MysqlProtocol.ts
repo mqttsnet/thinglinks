@@ -40,15 +40,19 @@ export const mysqlProtocol: ProtocolModule = {
         component: 'Input',
         required: true,
         componentProps: { placeholder: tk('table.placeholder') },
-        helpMessage: '目标表名；支持模板 ${productId}',
+        helpMessage: tk('table.help'),
       },
       {
         label: tk('columnMapping.label'),
         field: 'columnMapping',
         component: 'InputTextArea',
         required: true,
-        componentProps: { rows: 4, placeholder: '{ "device_id": "${deviceIdentification}", "ts": "${timestamp}", "payload": "${payload}" }' },
-        helpMessage: 'JSON 格式：{表字段: 占位符}；占位符可用 envelope 任意字段',
+        componentProps: {
+          rows: 4,
+          placeholder:
+            '{ "device_id": "${deviceIdentification}", "ts": "${timestamp}", "payload": "${payload}" }',
+        },
+        helpMessage: tk('columnMapping.help'),
       },
       {
         label: tk('onDuplicate.label'),

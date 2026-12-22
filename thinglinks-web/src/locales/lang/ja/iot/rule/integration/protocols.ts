@@ -19,7 +19,7 @@ export default {
     },
     topic: {
       label: 'ターゲット Topic',
-      help: 'データ配信先 topic 名。テンプレート変数 [tenantId] [productId] 対応',
+      help: () => 'データ配信先の topic 名。テンプレート変数 ${tenantId} ${productId} が使えます',
       placeholder: 'iot-out-topic',
     },
     clientId: {
@@ -89,7 +89,8 @@ export default {
     },
     keyTemplate: {
       label: 'Key テンプレート',
-      help: 'Key テンプレート、[tenantId] [productId] [deviceId] プレースホルダ対応',
+      help: () =>
+        'Key テンプレート。プレースホルダー ${tenantId} ${productId} ${deviceId} が使えます',
       placeholder: 'iot:[tenantId]:[productId]:[deviceId]',
     },
     ttlSeconds: {
@@ -123,16 +124,19 @@ export default {
       label: 'ターゲット Topic',
       placeholder: 'iot-out-topic',
       // これらの help は @ / | / % / ${} の字面値を含むため、関数式メッセージで vue-i18n のコンパイルを回避
-      help: () => 'RocketMQ topic 文字仕様：英字 / 数字 / アンダースコア / ハイフンのみ（^[%|a-zA-Z0-9_-]+$）、長さ ≤ 255；. : @ などを含むと broker に拒否されます',
+      help: () =>
+        'RocketMQ topic 文字仕様：英字 / 数字 / アンダースコア / ハイフンのみ（^[%|a-zA-Z0-9_-]+$）、長さ ≤ 255；. : @ などを含むと broker に拒否されます',
     },
     tag: {
       label: 'Tag',
-      help: () => 'Tag フィルタ；プレースホルダ ${actionType} 対応（実行時にイベントタイプで置換）。Tag の文字仕様は topic と同じ',
+      help: () =>
+        'Tag フィルタ；プレースホルダ ${actionType} 対応（実行時にイベントタイプで置換）。Tag の文字仕様は topic と同じ',
       placeholder: '*',
     },
     producerGroup: {
       label: 'Producer Group',
-      help: () => '空欄の場合は starter が identifier で自動生成。手入力時は RocketMQ 文字仕様 ^[%|a-zA-Z0-9_-]+$ かつ長さ ≤ 255 を満たす必要（. を含むドメイン形式は broker に拒否されます）',
+      help: () =>
+        '空欄の場合は starter が identifier で自動生成。手入力時は RocketMQ 文字仕様 ^[%|a-zA-Z0-9_-]+$ かつ長さ ≤ 255 を満たす必要（. を含むドメイン形式は broker に拒否されます）',
       placeholder: 'PG_BRIDGE_BIZ01',
     },
     accessChannel: {
@@ -219,13 +223,14 @@ export default {
     },
     table: {
       label: 'ターゲットテーブル',
-      help: 'ターゲットテーブル名；テンプレート [productId] 対応',
+      help: () => '対象テーブル名。テンプレート ${productId} が使えます',
       placeholder: 'iot_data',
     },
     columnMapping: {
       label: 'カラムマッピング',
-      help: 'JSON 形式：テーブルカラム: プレースホルダ；envelope 任意フィールド対応',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      help: () => 'JSON 形式：{テーブル列: プレースホルダー}。envelope の任意の項目が使えます',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onDuplicate: {
       label: '競合戦略',
@@ -247,7 +252,7 @@ export default {
     name: 'HTTP',
     url: {
       label: 'URL',
-      help: 'ターゲット API URL；[tenantId] [productId] テンプレート対応',
+      help: () => '対象 API の URL。テンプレート ${tenantId} ${productId} が使えます',
       placeholder: 'https://api.business.com/iot/data',
     },
     method: { label: 'Method' },
@@ -265,7 +270,11 @@ export default {
 
   webhook: {
     name: 'WebHook',
-    url: { label: 'Webhook URL', help: 'Webhook 受信側 URL', placeholder: 'https://webhook.example.com/iot' },
+    url: {
+      label: 'Webhook URL',
+      help: 'Webhook 受信側 URL',
+      placeholder: 'https://webhook.example.com/iot',
+    },
     contentType: { label: 'Content-Type' },
     signMethod: {
       label: '署名アルゴリズム',
@@ -275,7 +284,10 @@ export default {
       opt_HMAC_SHA512: 'HMAC_SHA512',
     },
     signHeaderName: { label: '署名ヘッダー名', help: '署名ヘッダー名' },
-    timestampHeaderName: { label: 'タイムスタンプヘッダー名', help: 'タイムスタンプヘッダー名（リプレイ防止）' },
+    timestampHeaderName: {
+      label: 'タイムスタンプヘッダー名',
+      help: 'タイムスタンプヘッダー名（リプレイ防止）',
+    },
     secretKey: {
       label: '署名鍵',
       help: '署名鍵；落盤時 AES 暗号化',
@@ -294,7 +306,11 @@ export default {
       help: 'MQTT broker アドレス（tcp:// または ssl://）',
       placeholder: 'tcp://broker.example.com:1883 または ssl://broker.example.com:8883',
     },
-    clientId: { label: 'Client ID', help: 'MQTT clientId；空欄なら自動生成', placeholder: 'thinglinks-bridge-[dsId]' },
+    clientId: {
+      label: 'Client ID',
+      help: 'MQTT clientId；空欄なら自動生成',
+      placeholder: 'thinglinks-bridge-[dsId]',
+    },
     topicTemplate: {
       label: 'Topic テンプレート',
       help: 'ターゲット topic テンプレート、プレースホルダ対応',
@@ -326,7 +342,10 @@ export default {
   tdengine: {
     name: 'TDengine',
     host: { label: 'Host', placeholder: 'tdengine.example.com' },
-    port: { label: 'RESTful ポート', help: 'TDengine RESTful ポート（taosadapter デフォルト 6041）' },
+    port: {
+      label: 'RESTful ポート',
+      help: 'TDengine RESTful ポート（taosadapter デフォルト 6041）',
+    },
     database: { label: 'データベース', placeholder: 'iot' },
     superTable: {
       label: 'スーパーテーブル（STable）',
@@ -352,7 +371,8 @@ export default {
     password: { label: 'パスワード', help: 'TDengine デフォルト root/taosdata；落盤時 AES 暗号化' },
     presets: {
       local_default_label: 'ローカル TDengine',
-      local_default_description: 'ローカル TDengine + デフォルト root/taosdata + iot DB + device_data STable',
+      local_default_description:
+        'ローカル TDengine + デフォルト root/taosdata + iot DB + device_data STable',
     },
   },
 
@@ -367,8 +387,9 @@ export default {
     table: { label: 'ターゲットテーブル', placeholder: 'device_data_wide' },
     columnMapping: {
       label: 'カラムマッピング',
-      help: 'JSON 形式：カラム: プレースホルダ',
-      placeholder: ' "ts": "[timestamp]", "device_id": "[deviceIdentification]", "payload": "[payload]" ',
+      help: () => 'JSON 形式：{テーブル列: プレースホルダー}',
+      placeholder:
+        ' "ts": "[timestamp]", "device_id": "[deviceIdentification]", "payload": "[payload]" ',
     },
     useAsyncInsert: {
       label: '非同期 INSERT',
@@ -392,10 +413,14 @@ export default {
     },
     url: { label: 'URL', placeholder: 'http://influx.example.com:8086' },
     org: { label: 'Org', help: 'V2 必須；V1 任意', placeholder: 'iot-org' },
-    bucket: { label: 'Bucket / Database', help: 'V2: bucket / V1: database', placeholder: 'device_metrics' },
+    bucket: {
+      label: 'Bucket / Database',
+      help: 'V2: bucket / V1: database',
+      placeholder: 'device_metrics',
+    },
     measurement: {
       label: 'Measurement',
-      help: '書き込み measurement 名；[productId] テンプレート対応',
+      help: () => '書き込み先の measurement 名。テンプレート ${productId} が使えます',
       placeholder: 'device_data',
     },
     tagsMapping: {
@@ -421,7 +446,11 @@ export default {
     name: 'Apache IoTDB',
     host: { label: 'Host', placeholder: 'iotdb.example.com' },
     port: { label: 'ポート' },
-    storageGroup: { label: 'ストレージグループ', help: 'IoTDB storage group、例：root.iot', placeholder: 'root.iot' },
+    storageGroup: {
+      label: 'ストレージグループ',
+      help: 'IoTDB storage group、例：root.iot',
+      placeholder: 'root.iot',
+    },
     timeseriesTemplate: {
       label: '時系列パステンプレート',
       help: '時系列パステンプレート；デバイス単位の時系列を生成',
@@ -432,7 +461,8 @@ export default {
     password: { label: 'パスワード', help: 'IoTDB デフォルト root/root；落盤時 AES 暗号化' },
     presets: {
       local_default_label: 'ローカル IoTDB',
-      local_default_description: 'ローカル IoTDB + デフォルト root/root + root.iot ストレージグループ',
+      local_default_description:
+        'ローカル IoTDB + デフォルト root/root + root.iot ストレージグループ',
     },
   },
 
@@ -444,7 +474,8 @@ export default {
     table: { label: 'ターゲットテーブル', placeholder: 'iot_data' },
     columnMapping: {
       label: 'カラムマッピング',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onConflict: {
       label: '競合戦略',
@@ -470,11 +501,15 @@ export default {
     name: 'MongoDB',
     uri: {
       label: 'Connection URI',
-      help: 'MongoDB 接続 URI；ユーザー名/パスワード含可（mongodb://user:pass＠host:port）',
+      help: "MongoDB 接続 URI；ユーザー名/パスワード含可（mongodb://user:pass{'@'}host:port）",
       placeholder: 'mongodb://host:27017 または mongodb+srv://...',
     },
     database: { label: 'データベース', placeholder: 'iot' },
-    collection: { label: 'Collection', help: 'コレクション名；[productId] テンプレート対応', placeholder: 'device_data' },
+    collection: {
+      label: 'Collection',
+      help: () => 'コレクション名。テンプレート ${productId} が使えます',
+      placeholder: 'device_data',
+    },
     writeMode: {
       label: '書き込みモード',
       opt_INSERT: 'INSERT（メッセージ毎に新ドキュメント）',
@@ -510,7 +545,11 @@ export default {
       help: 'Pulsar 完全 topic パス；persistent/non-persistent 対応',
       placeholder: 'persistent://tenant/namespace/topic',
     },
-    producerName: { label: 'Producer 名', help: '任意；空欄なら自動生成', placeholder: 'iot-bridge' },
+    producerName: {
+      label: 'Producer 名',
+      help: '任意；空欄なら自動生成',
+      placeholder: 'iot-bridge',
+    },
     sendMode: {
       label: '送信モード',
       opt_ASYNC: 'ASYNC（非同期、高スループット）',
@@ -560,7 +599,8 @@ export default {
     table: { label: 'ターゲットテーブル', placeholder: 'iot_data または IOT.iot_data' },
     columnMapping: {
       label: 'フィールドマッピング',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onDuplicate: {
       label: '競合戦略',
@@ -584,7 +624,8 @@ export default {
     table: { label: 'ターゲットテーブル', placeholder: 'iot_data' },
     columnMapping: {
       label: 'フィールドマッピング',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onConflict: {
       label: '競合戦略',

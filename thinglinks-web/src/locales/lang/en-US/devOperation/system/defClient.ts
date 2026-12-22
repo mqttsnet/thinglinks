@@ -1,10 +1,10 @@
 export default {
-  table: { title: 'DefClient list' },
+  table: { title: 'Client List' },
   id: 'ID',
-  clientId: 'clientId',
-  clientSecret: 'clientSecret',
-  name: 'name',
-  type: 'type',
-  remarks: 'remarks',
-  state: 'state',
+  clientId: 'Client ID',
+  clientSecret: 'Client Secret',
+  name: 'Client Name',
+  type: 'Type',
+  remarks: 'Remarks',
+  state: 'Status',
 };

@@ -35,7 +35,9 @@
             @click="selectItem(record, $event)"
           >
             <div class="product-info">
-              <div class="status">{{ record.enable ? t('thinglinks.common.enable') :  t('thinglinks.common.disable') }}</div>
+              <div class="status">{{
+                record.enable ? t('thinglinks.common.enable') : t('thinglinks.common.disable')
+              }}</div>
               <a-tooltip placement="top" :title="record.name">
                 <div class="title">{{ record.name }}</div>
               </a-tooltip>
@@ -174,7 +176,7 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () => useI18n().t('iot.rule.groovy.ruleGroovyScript.table.cardTitle'),
       },
       searchData: {
         type: Object,
@@ -249,6 +251,7 @@
       function handleView(record: Recordable, e: Event) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名，与菜单一致
           name: '规则脚本详情',
           params: {
             id: record.id,

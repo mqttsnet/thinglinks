@@ -122,11 +122,11 @@
         }
         createConfirm({
           iconType: 'warning',
-          content: '确定要将已勾选数据标记为已读吗？',
+          content: t('basic.msg.extendNotice.markReadConfirm'),
           onOk: async () => {
             try {
               await mark(ids);
-              createMessage.success('标记成功');
+              createMessage.success(t('basic.msg.extendNotice.markSuccess'));
               handleSuccess();
             } catch (e) {}
           },

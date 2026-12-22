@@ -5,7 +5,7 @@
     showFooter
     width="50%"
     :maskClosable="false"
-    title="申请创建自己的企业"
+    :title="t('basic.myTenant.createOwn')"
     @ok="handleSubmit"
   >
     <BasicForm @register="registerForm" />

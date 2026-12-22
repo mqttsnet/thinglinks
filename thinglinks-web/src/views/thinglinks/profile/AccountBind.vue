@@ -1,5 +1,5 @@
 <template>
-  <CollapseContainer title="账号绑定" :canExpan="false">
+  <CollapseContainer :title="t('thinglinks.profile.bind.title')" :canExpan="false">
     <List>
       <template v-for="item in list" :key="item.key">
         <ListItem>
@@ -25,6 +25,7 @@
 <script lang="ts">
   import { List } from 'ant-design-vue';
   import { defineComponent } from 'vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { CollapseContainer } from '/@/components/Container/index';
   import Icon from '/@/components/Icon/index';
 
@@ -39,7 +40,9 @@
       Icon,
     },
     setup() {
+      const { t } = useI18n();
       return {
+        t,
         list: accountBindList,
       };
     },

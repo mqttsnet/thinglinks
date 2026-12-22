@@ -3,7 +3,7 @@
     <BasicTable @register="registerTable">
       <template #toolbar>
         <a-button preIcon="ant-design:plus-outlined" type="primary" @click="handleAdd">
-          申请创建自己的企业
+          {{ t('basic.myTenant.createOwn') }}
         </a-button>
       </template>
       <template #bodyCell="{ column, record }">
@@ -27,11 +27,11 @@
                 },
               },
               {
-                tooltip: '撤回',
+                tooltip: t('basic.myTenant.withdraw'),
                 icon: 'ant-design:rollback-outlined',
                 color: 'error',
                 popConfirm: {
-                  title: '是否确认要撤回审批',
+                  title: t('basic.myTenant.withdrawConfirm'),
                   confirm: handleWithdraw.bind(null, record),
                 },
                 ifShow: () => {
@@ -39,10 +39,10 @@
                 },
               },
               {
-                tooltip: '发起审批',
+                tooltip: t('basic.myTenant.relaunch'),
                 icon: 'ant-design:audit-outlined',
                 popConfirm: {
-                  title: '是否确认要重新发起审批',
+                  title: t('basic.myTenant.relaunchConfirm'),
                   confirm: handleRelaunch.bind(null, record),
                 },
                 ifShow: () => {
@@ -94,7 +94,7 @@
       const { createMessage } = useMessage();
 
       const [registerTable, { reload }] = useTable({
-        title: '我的企业',
+        title: t('basic.myTenant.title'),
         api: page,
         columns,
         formConfig: {
@@ -110,13 +110,13 @@
           },
         },
         titleHelpMessage: [
-          '成为企业步骤：',
-          '1. 新增企业',
-          '2. 等待平台方管理员(thinglinks)审核',
-          '3. 运营者登录【开发运营系统】-【租户管理】-【租户管理】，并审批通过',
-          '4. 运营者初始化数据源',
-          '5. 运营者绑定您的账号为租户管理员',
-          '6. 运营者通知您重新登录系统',
+          t('basic.myTenant.stepsTitle'),
+          t('basic.myTenant.step1'),
+          t('basic.myTenant.step2'),
+          t('basic.myTenant.step3'),
+          t('basic.myTenant.step4'),
+          t('basic.myTenant.step5'),
+          t('basic.myTenant.step6'),
         ],
         clickToRowSelect: false,
         beforeFetch: handleFetchParams,
@@ -155,13 +155,13 @@
 
       async function handleWithdraw(record: Recordable) {
         await updateStatus({ id: record.id, status: TenantStatusEnum.WITHDRAW });
-        createMessage.success('撤回成功');
+        createMessage.success(t('basic.myTenant.withdrawSuccess'));
         handleSuccess();
       }
 
       async function handleRelaunch(record: Recordable) {
         await updateStatus({ id: record.id, status: TenantStatusEnum.WAITING });
-        createMessage.success('发起审批成功');
+        createMessage.success(t('basic.myTenant.relaunchSuccess'));
         handleSuccess();
       }
 

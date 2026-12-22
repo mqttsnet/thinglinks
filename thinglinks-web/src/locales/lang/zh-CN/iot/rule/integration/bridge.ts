@@ -120,10 +120,14 @@ export default {
     actionConfigEncrypted: '注：动作配置落盘时加密，列表接口已屏蔽明文（防内联 token 泄漏）',
     testSinkSuccess: '发送成功',
     testSinkFailed: '发送失败',
+    ruleIdMissing: '规则 ID 缺失',
+    sampleJsonInvalid: '样例 envelope JSON 格式错误：{message}',
+    testSinkFailedReason: '发送失败：{reason}',
   },
   testSink: {
     sampleLabel: '样例 envelope（JSON 格式，作为 byte[] body 发送到下游）',
-    samplePlaceholder: '请输入 JSON envelope,需含 tenantId / productIdentification / deviceIdentification / actionType / topic / payload / ts 字段',
+    samplePlaceholder:
+      '请输入 JSON envelope,需含 tenantId / productIdentification / deviceIdentification / actionType / topic / payload / ts 字段',
     result: '发送结果',
     latency: '耗时',
     unknownError: '未知错误',
@@ -144,7 +148,8 @@ export default {
       topicPatterns: {
         label: 'MQTT 主题模式',
         // 含 ${} 占位符字面量,用函数式消息避免被 vue-i18n 当插值编译
-        help: () => '多选;通过"选择主题"按钮从产品基础 topic 中挑选,或自定义带 +/# 通配符及 ${app_id}/${device_identification} 等占位符的主题模板。空 = 不约束 topic,任意 topic 都命中。',
+        help: () =>
+          '多选;通过"选择主题"按钮从产品基础 topic 中挑选,或自定义带 +/# 通配符及 ${app_id}/${device_identification} 等占位符的主题模板。空 = 不约束 topic,任意 topic 都命中。',
       },
       payloadKinds: {
         label: '数据形态',
@@ -251,7 +256,8 @@ export default {
         },
         fieldMapping: {
           label: '字段映射',
-          placeholder: '["sourceField":"device_id","targetField":"deviceIdentification","sourceField":"ts","targetField":"timestamp","transform":"TIMESTAMP_TO_LONG"]',
+          placeholder:
+            '["sourceField":"device_id","targetField":"deviceIdentification","sourceField":"ts","targetField":"timestamp","transform":"TIMESTAMP_TO_LONG"]',
           help: 'JSON 数组：第三方字段 → 平台字段映射',
         },
       },
@@ -292,7 +298,8 @@ export default {
       mysql: {
         columnMapping: {
           label: '字段映射',
-          placeholder: '"device_id":"[deviceIdentification]","ts":"[timestamp]","payload":"[payload]"',
+          placeholder:
+            '"device_id":"[deviceIdentification]","ts":"[timestamp]","payload":"[payload]"',
           help: 'JSON 格式；不填 = 沿用数据源默认',
         },
         onDuplicate: { label: '冲突策略' },
@@ -300,7 +307,10 @@ export default {
       http: {
         headers: { label: '自定义 Headers' },
         queryParams: { label: 'Query Params' },
-        bodyWrap: { label: 'Body 包装', help: 'false=直接发 payload；true=包一层 data: payload' },
+        bodyWrap: {
+          label: 'Body 包装',
+          help: () => 'false=直接发 payload；true=包一层 {data: payload}',
+        },
       },
       webhook: {
         headers: { label: '自定义 Headers' },
@@ -371,6 +381,72 @@ export default {
         },
         onConflict: { label: '冲突策略' },
       },
+    },
+  },
+  presets: {
+    all_publish_kafka: {
+      label: '所有 PUBLISH → Kafka',
+      description: '设备数据全量旁路到第三方 Kafka（最常用，0 配置门槛）',
+    },
+    alarm_temperature_kafka: {
+      label: '温度告警 → Kafka',
+      description: 'JSONPath 过滤温度 > 80，触发告警通道',
+    },
+    heartbeat_redis: {
+      label: '心跳事件 → Redis Stream',
+      description: 'CONNECT/DISCONNECT 事件写 Redis Stream，给监控大屏消费',
+    },
+    all_to_http: {
+      label: '全量 → HTTP 业务接口',
+      description: '把所有 PUBLISH 事件 POST 到业务方 HTTP API',
+    },
+    webhook_dingtalk: {
+      label: '告警事件 → 钉钉 Webhook',
+      description: '把高温告警发钉钉机器人；带 HMAC_SHA256 签名',
+    },
+    storage_mysql: {
+      label: '设备数据 → MySQL 历史表',
+      description: '所有 PUBLISH 事件按产品分表落 MySQL（数据归档）',
+    },
+    iot_to_tdengine: {
+      label: 'IoT 数据 → TDengine 时序',
+      description: '设备 PUBLISH 数据写入 TDengine 超表（IoT 时序首选）',
+    },
+    iot_to_clickhouse: {
+      label: 'IoT 数据 → ClickHouse OLAP',
+      description: '设备数据写入 ClickHouse 大宽表（实时分析报表场景）',
+    },
+    iot_to_influxdb: {
+      label: 'IoT 数据 → InfluxDB v2',
+      description: '设备数据写入 InfluxDB v2 measurement（OSS 时序生态）',
+    },
+    iot_to_iotdb: {
+      label: 'IoT 数据 → Apache IoTDB',
+      description: '设备数据写入 IoTDB 时序（边缘 + 云时序场景）',
+    },
+    iot_to_postgresql: {
+      label: 'IoT 数据 → PostgreSQL UPSERT',
+      description: '设备数据 UPSERT 写入 PostgreSQL（按 device_id+ts 主键幂等）',
+    },
+    iot_to_mongodb: {
+      label: 'IoT 数据 → MongoDB UPSERT',
+      description: '按设备 UPSERT 到 MongoDB（保留每设备最新一条）',
+    },
+    iot_to_pulsar: {
+      label: 'IoT 数据 → Apache Pulsar',
+      description: '设备数据投递到 Pulsar topic（多租户高吞吐场景）',
+    },
+    mqtt_forward: {
+      label: 'MQTT 转发（伪装设备 publish）',
+      description: '把第三方消息伪装成平台设备 publish，复用现有数据链路',
+    },
+    raw_insert: {
+      label: '直接写 DeviceAction',
+      description: '不走协议链路，直接写 device_action 表（适合外部历史数据回填）',
+    },
+    rule_trigger: {
+      label: '触发场景联动',
+      description: '把入站消息丢给规则引擎，触发预定义场景联动',
     },
   },
 };

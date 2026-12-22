@@ -21,7 +21,7 @@
 
       <!-- 单选:input 形态 -->
       <template v-else-if="!multiple && hasValue">
-        <a-tag color="processing" class="bep-trigger-tag">
+        <a-tag color="processing" class="bep-trigger-tag" :title="singleLabel">
           {{ singleLabel }}
         </a-tag>
       </template>
@@ -312,6 +312,7 @@
   .bep-trigger-display {
     flex: 1;
     display: flex;
+    min-width: 0;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
@@ -319,8 +320,11 @@
     min-height: 24px;
 
     .bep-trigger-tag {
+      max-width: 100%;
       margin: 1px 0;
+      overflow: hidden;
       font-size: 12px;
+      text-overflow: ellipsis;
 
       :deep(.anticon-close) {
         margin-inline-start: 4px;

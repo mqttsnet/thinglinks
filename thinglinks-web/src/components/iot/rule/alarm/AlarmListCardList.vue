@@ -151,7 +151,7 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () => useI18n().t('iot.link.engine.alarm.table.cardTitle'),
       },
       searchData: {
         type: Object,

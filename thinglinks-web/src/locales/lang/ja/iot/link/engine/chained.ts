@@ -1,6 +1,7 @@
 export default {
   table: {
     title: '链式ルールリスト',
+    cardTitle: '一覧',
   },
   id: 'id',
   appId: 'アプリケーションシーン',

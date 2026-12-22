@@ -54,11 +54,14 @@
 
           if (params.status === TenantStatusEnum.AGREED) {
             createSuccessModal({
-              title: '审核成功',
-              content: `请执行以下操作,使用户能正常使用系统： <br/> 1. 手动绑定用户【${params?.createdName}】为租户管理员`,
+              title: t('devOperation.tenant.defTenant.approveSuccess'),
+              content: [
+                t('devOperation.tenant.defTenant.approvedIntro'),
+                t('devOperation.tenant.defTenant.approvedBindFirst', { name: params?.createdName }),
+              ].join(' <br/> '),
             });
           } else {
-            createWarningModal({ title: '拒绝成功' });
+            createWarningModal({ title: t('devOperation.tenant.defTenant.rejectSuccess') });
           }
 
           closeModal();

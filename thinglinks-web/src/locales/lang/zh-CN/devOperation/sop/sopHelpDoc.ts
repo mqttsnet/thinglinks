@@ -11,4 +11,6 @@ export default {
   updatedTime: '修改时间',
   createdBy: '创建人id',
   updatedBy: '修改人id',
+  loadTreeFailed: '树结构加载失败,请刷新页面',
+  confirmDeleteNodes: '选中节点及其子结点将被永久删除, 是否确定删除？',
 };

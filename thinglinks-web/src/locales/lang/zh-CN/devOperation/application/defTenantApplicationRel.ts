@@ -13,4 +13,12 @@ export default {
   unbind: '解绑',
   expire: '已过期',
   notExpired: '未过期',
+  renewSuccess: '续期成功',
+  grantSuccess: '授权成功',
+  cancelSuccess: '取消成功',
+  selectAll: '全选',
+  unselectAll: '取消全选',
+  grantOverwriteTip: "此页面会覆盖之前的授权，如需修改权限请使用'续期'功能",
+  selectedCount: '已选中{count}条记录(可跨页)',
+  clearSelection: '清空',
 };

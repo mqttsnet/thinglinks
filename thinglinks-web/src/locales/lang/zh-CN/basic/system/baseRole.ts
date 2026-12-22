@@ -24,4 +24,13 @@ export default {
     '员工拥有自己的权限和部门下的角色',
   ],
   bindEmployee: '绑定员工',
+  configSuccess: '配置成功',
+  applicationTag: '应用',
+  priority: '优先级：{value}',
+  defaultTag: '默认',
+  selectAll: '全选',
+  deselectAll: '取消全选',
+  categoryHelp1: '功能角色：不同的角色，拥有不同的菜单、视图、按钮、URI权限',
+  categoryHelp2: '桌面角色：不同的角色，拥有不同的首页桌面（待开发）',
+  categoryHelp3: '数据角色：不同的角色，拥有不同数据权限',
 };

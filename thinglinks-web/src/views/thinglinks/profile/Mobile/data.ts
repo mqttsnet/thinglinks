@@ -1,21 +1,24 @@
 import { FormSchema } from '/@/components/Form';
+import { useI18n } from '/@/hooks/web/useI18n';
+
+const { t } = useI18n();
 
 export const formSchema = (handleSendCode: Fn): FormSchema[] => {
   return [
     {
       field: 'mobile',
-      label: '手机',
+      label: t('thinglinks.profile.basic.mobile'),
       component: 'Input',
     },
     {
       field: 'templateCode',
-      label: '消息模板',
+      label: t('thinglinks.profile.basic.messageTemplate'),
       show: false,
       component: 'Input',
     },
     {
       field: 'code',
-      label: '验证码',
+      label: t('sys.login.captcha'),
       component: 'InputCountDown',
       componentProps: {
         sendCodeApi: handleSendCode,

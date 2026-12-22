@@ -1,7 +1,7 @@
 <template>
   <BasicModal
     :maskClosable="false"
-    :title="type === 'xml' ? '查看配置' : '查看流程图'"
+    :title="/* i18n-ignore: 未使用的 activiti 页面 */ type === 'xml' ? '查看配置' : '查看流程图'"
     defaultFullscreen
     showFooter
     v-bind="$attrs"
@@ -51,13 +51,16 @@
         } else {
           const res = await getDiagram(record.id).catch((e) => {
             if (e.toString().indexOf('429') !== -1) {
+              // i18n-ignore: 未使用的 activiti 页面
               createMessage.error('获取流程图过于频繁，请1分钟后再试');
             } else {
+              // i18n-ignore: 未使用的 activiti 页面
               createMessage.error('加载流程图失败');
             }
           });
 
           if (res.byteLength <= 100) {
+            // i18n-ignore: 未使用的 activiti 页面
             createMessage.error('系统维护中，请稍微再试~');
             return '';
           }
@@ -98,7 +101,7 @@
     font-size: 13px;
     line-height: 1.42857143;
     color: #333;
-    word-break: break-all;
+    word-break: break-word;
     word-wrap: break-word;
     background-color: #f5f5f5;
     border: 1px solid #ccc;

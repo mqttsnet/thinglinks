@@ -15,4 +15,7 @@ export default {
   name: '名称',
   parentId: '父ノード',
   sortValue: 'ソート',
+  treeLoadFailed: 'ツリーの読み込みに失敗しました。ページを更新してください',
+  confirmDeleteTree: '選択したノードと子ノードは完全に削除されます。削除しますか？',
+  rootNode: 'ルートノード',
 };

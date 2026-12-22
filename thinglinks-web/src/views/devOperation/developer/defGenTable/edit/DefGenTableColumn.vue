@@ -55,7 +55,7 @@
       const tableId = ref<string>('');
 
       const [registerTable, { reload, getSelectRowKeys }] = useTable({
-        title: '字段',
+        title: t('devOperation.developer.defGenTableColumn.columnList'),
         api: page,
         columns: columnColumns(),
         formConfig: {
@@ -117,11 +117,11 @@
               },
             },
             {
-              tooltip: '同步',
+              tooltip: t('devOperation.developer.defGenTableColumn.sync'),
               auth: RoleEnum.TENANT_DEVELOPER_TOOLS_GENERATOR_EDIT_SYNC,
               icon: 'ant-design:cloud-sync-outlined',
               popConfirm: {
-                title: '同步字段会重新读取数据库中字段信息，覆盖已修改的配置，确定同步该字段吗？',
+                title: t('devOperation.developer.defGenTableColumn.syncConfirm'),
                 confirm: handleSync.bind(null, record),
               },
             },
@@ -129,13 +129,13 @@
         }
         return [
           {
-            label: '保存',
+            label: t('devOperation.developer.defGenTableColumn.save'),
             onClick: handleSave.bind(null, record),
           },
           {
-            label: '取消',
+            label: t('devOperation.developer.defGenTableColumn.cancel'),
             popConfirm: {
-              title: '是否取消编辑',
+              title: t('devOperation.developer.defGenTableColumn.cancelEdit'),
               confirm: handleCancel.bind(null, record),
             },
           },
@@ -159,7 +159,11 @@
       async function handleSave(record: EditRecordRow, e: Event) {
         e?.stopPropagation();
         // 校验
-        createMessage.loading({ content: '正在保存...', duration: 0, key: 'saving' });
+        createMessage.loading({
+          content: t('devOperation.developer.defGenTableColumn.saving'),
+          duration: 0,
+          key: 'saving',
+        });
 
         const valid = await record.onValid?.();
         if (valid) {
@@ -173,9 +177,9 @@
           if (pass) {
             currentEditKeyRef.value = '';
           }
-          createMessage.success('数据已保存');
+          createMessage.success(t('devOperation.developer.defGenTableColumn.saved'));
         } else {
-          createMessage.error('请填写正确的数据');
+          createMessage.error(t('devOperation.developer.defGenTableColumn.invalidData'));
         }
       }
 

@@ -2,9 +2,10 @@ export default {
   table: {
     title: 'ポジションリスト',
   },
-  id: '主键',
+  id: '主キー',
   name: '名称',
-  orgId: '所属機関',
+  orgId: '所属組織',
   state: 'ステータス',
-  remarks: '备考',
+  remarks: '備考',
+  tableTitleOf: '【{name}】のポジションリスト',
 };

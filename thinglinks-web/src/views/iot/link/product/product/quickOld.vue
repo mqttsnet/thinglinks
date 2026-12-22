@@ -1476,6 +1476,7 @@
         </div>
       </a-form>
     </div>
+    <!-- i18n-ignore: 旧版页面,已无引用 -->
     <div class="fix-priview" @click="showData">预览</div>
   </PageWrapper>
 </template>

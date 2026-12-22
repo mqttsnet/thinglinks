@@ -900,6 +900,7 @@
 
   .summary-stats {
     display: grid;
+    flex: 0 0 auto;
     grid-template-columns: repeat(4, minmax(90px, auto));
     gap: 18px;
     align-items: center;
@@ -1040,6 +1041,7 @@
 
   .step-top {
     display: flex;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
   }

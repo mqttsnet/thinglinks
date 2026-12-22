@@ -53,7 +53,7 @@
       </div>
       <div class="hero-value-empty" v-else>
         <DatabaseOutlined class="empty-icon" />
-        <span>{{ t('iot.link.device.device.running.noValueYet') || '暂无上报' }}</span>
+        <span>{{ t('iot.link.device.device.running.noValueYet') }}</span>
       </div>
     </div>
 
@@ -642,7 +642,7 @@
         font-size: 14px;
         font-weight: 500;
         color: #2a3547;
-        word-break: break-all;
+        word-break: break-word;
 
         &.mono {
           font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -656,7 +656,7 @@
     color: #4a5568;
     line-height: 1.6;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
 
     &.remark {
       margin-top: 8px;

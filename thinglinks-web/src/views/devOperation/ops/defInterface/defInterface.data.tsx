@@ -127,7 +127,11 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       dynamicRules: ({ values }) => {
         const rules: Rule[] = [];
         if (values.execMode === InterfaceExecModeEnum.IMPL_CLASS) {
-          rules.push({ required: true, message: t('common.rules.require'), ruleType: RuleType.append });
+          rules.push({
+            required: true,
+            message: t('common.rules.require'),
+            ruleType: RuleType.append,
+          });
         }
         return rules;
       },
@@ -140,15 +144,18 @@ export const editFormSchema = (_type: Ref<ActionEnum>): FormSchema[] => {
       field: 'script',
       component: 'Input',
       slot: 'script',
-      itemProps: {
-      },
+      itemProps: {},
       ifShow: ({ values }) => {
         return values.execMode === InterfaceExecModeEnum.SCRIPT;
       },
       dynamicRules: ({ values }) => {
         const rules: Rule[] = [];
         if (values.execMode === InterfaceExecModeEnum.SCRIPT) {
-          rules.push({ required: true, message: t('common.rules.require'), ruleType: RuleType.append });
+          rules.push({
+            required: true,
+            message: t('common.rules.require'),
+            ruleType: RuleType.append,
+          });
         }
         return rules;
       },
@@ -180,7 +187,7 @@ export const customFormSchemaRules = (
           async validator(_, value) {
             const model = await getFieldsValue();
             if (value && (await check(value, model?.id))) {
-              return Promise.reject(t('devOperation.ops.defInterface.code') + '已经存在');
+              return Promise.reject(t('devOperation.ops.defInterface.codeExists'));
             }
             return Promise.resolve();
           },

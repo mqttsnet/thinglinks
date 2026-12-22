@@ -1859,7 +1859,7 @@
         font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace;
         font-size: 12px;
         color: #2a3547;
-        word-break: break-all;
+        word-break: break-word;
       }
     }
 

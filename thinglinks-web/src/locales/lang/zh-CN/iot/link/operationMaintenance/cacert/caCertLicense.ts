@@ -32,6 +32,7 @@ export default {
   importTitle: '导入证书',
   caCertPem: 'CA证书PEM格式内容',
   thumbprint: '指纹(SHA-256)',
+  remainingValidity: '剩余有效期',
   validityRemaining: '剩余 {days} 天',
   expired: '已过期',
   boundDeviceCount: '关联设备数',
@@ -128,4 +129,5 @@ export default {
     devices: '关联设备',
     audit: '操作时间线',
   },
+  list: '列表',
 };

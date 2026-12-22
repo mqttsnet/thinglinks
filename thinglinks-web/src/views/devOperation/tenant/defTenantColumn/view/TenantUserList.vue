@@ -26,7 +26,7 @@
 
       // 表格
       const [registerTable, { reload }] = useTable({
-        title: '企业下的用户信息',
+        title: t('devOperation.tenant.defTenant.user.title'),
         api: pageUser,
         columns: userListColumns(),
         formConfig: {

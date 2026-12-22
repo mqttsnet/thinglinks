@@ -56,20 +56,20 @@ export enum ApplicationGrantTypeEnum {
  * 注意：【运营平台】-【应用管理】-【资源管理】中配置的资源名称，在某个应用下需要全局唯一！
  */
 export enum RouteEnum {
-  DICT_ITEM = '字典项管理',
-  APPLICATION_RESOURCE = '应用资源管理',
-  APPLICATION_GRANT_MANAGE = '应用资源授权',
-  APPLICATION_GRANT = '应用授权',
+  DICT_ITEM = '字典项管理', // i18n-ignore: 路由名称
+  APPLICATION_RESOURCE = '应用资源管理', // i18n-ignore: 路由名称
+  APPLICATION_GRANT_MANAGE = '应用资源授权', // i18n-ignore: 路由名称
+  APPLICATION_GRANT = '应用授权', // i18n-ignore: 路由名称
 
-  BASIC_DICT_ITEM = '个性字典项',
-  BASIC_MSG_ADD = '发布消息',
-  BASIC_MY_MSG = '我的消息',
-  BASIC_MY_MSG_VIEW = '查看我的消息',
-  BASIC_MSG = '消息管理',
-  BASIC_MSG_PROPERTY = '接口设置',
-  BASIC_MSG_INTERFACE_LOGGING = '日志执行记录',
-  TENANT_VIEW = '查看企业信息',
-  CODE_GENERATOR_EDIT = '修改代码配置',
+  BASIC_DICT_ITEM = '个性字典项', // i18n-ignore: 路由名称
+  BASIC_MSG_ADD = '发布消息', // i18n-ignore: 路由名称
+  BASIC_MY_MSG = '我的消息', // i18n-ignore: 路由名称
+  BASIC_MY_MSG_VIEW = '查看我的消息', // i18n-ignore: 路由名称
+  BASIC_MSG = '消息管理', // i18n-ignore: 路由名称
+  BASIC_MSG_PROPERTY = '接口设置', // i18n-ignore: 路由名称
+  BASIC_MSG_INTERFACE_LOGGING = '日志执行记录', // i18n-ignore: 路由名称
+  TENANT_VIEW = '查看企业信息', // i18n-ignore: 路由名称
+  CODE_GENERATOR_EDIT = '修改代码配置', // i18n-ignore: 路由名称
 }
 
 //0-过期 1-有效

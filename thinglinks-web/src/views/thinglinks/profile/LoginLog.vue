@@ -5,19 +5,23 @@
         <Card :title="`${t('thinglinks.profile.loginLog.loginDate')} ${item.createdTime}`">
           <p>
             <Icon icon="ant-design:link-outlined" />
-            {{ t('devOperation.system.defLoginLog.requestIp') }}：{{ item.requestIp }}
+            {{ t('devOperation.system.defLoginLog.requestIp') }}{{ t('common.colon')
+            }}{{ item.requestIp }}
           </p>
           <p>
             <Icon icon="ant-design:environment-outlined" />
-            {{ t('devOperation.system.defLoginLog.location') }}：{{ item.location }}
+            {{ t('devOperation.system.defLoginLog.location') }}{{ t('common.colon')
+            }}{{ item.location }}
           </p>
           <p>
             <Icon icon="ant-design:chrome-filled" />
-            {{ t('devOperation.system.defLoginLog.browser') }}：{{ item.browser }}
+            {{ t('devOperation.system.defLoginLog.browser') }}{{ t('common.colon')
+            }}{{ item.browser }}
           </p>
           <p>
             <Icon icon="ant-design:windows-outlined" />
-            {{ t('devOperation.system.defLoginLog.operatingSystem') }}：{{ item.operatingSystem }}
+            {{ t('devOperation.system.defLoginLog.operatingSystem') }}{{ t('common.colon')
+            }}{{ item.operatingSystem }}
           </p>
         </Card>
       </a-timeline-item>

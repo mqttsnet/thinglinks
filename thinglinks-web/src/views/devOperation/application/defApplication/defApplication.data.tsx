@@ -18,6 +18,7 @@ export const columns = (): BasicColumn[] => {
     {
       title: t('devOperation.application.defApplication.name'),
       dataIndex: 'name',
+      customRender: ({ record }) => t(record.name),
       // width: 180,
     },
     {

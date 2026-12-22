@@ -211,7 +211,7 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () => useI18n().t('iot.link.product.product.list'),
       },
       isSelect: {
         type: Boolean,
@@ -265,6 +265,7 @@
       function onQuick(e: Event) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: '快捷生成',
         });
       }
@@ -325,6 +326,7 @@
             return;
           }
           push({
+            // i18n-ignore: 路由名称(菜单定义),不是界面文字
             name: '产品详情',
             params: { id: record.id },
           });

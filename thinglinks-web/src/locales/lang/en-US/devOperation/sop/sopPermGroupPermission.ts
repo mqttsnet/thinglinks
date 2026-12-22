@@ -1,10 +1,10 @@
 export default {
-  table: { title: 'SopPermGroupPermission list' },
-  id: 'Id',
-  groupId: 'GroupId',
-  apiId: 'ApiId',
-  createdTime: 'CreatedTime',
-  updatedTime: 'UpdatedTime',
-  createdBy: 'CreatedBy',
-  updatedBy: 'UpdatedBy',
+  table: { title: 'Group Permissions' },
+  id: 'ID',
+  groupId: 'Group ID',
+  apiId: 'Document ID',
+  createdTime: 'Created At',
+  updatedTime: 'Updated At',
+  createdBy: 'Created By',
+  updatedBy: 'Updated By',
 };

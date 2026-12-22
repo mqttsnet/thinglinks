@@ -1,6 +1,24 @@
 export default {
   footer: { onlinePreview: '在线预览', onlineDocument: '在线文档' },
   header: {
+    switchOrgTips: {
+      title: '注意事项',
+      user: '1.【用户】：即账号，任何人在本平台都有一个唯一的用户数据，可理解为账号，通过手机号、身份证、登录账号等唯一信息来确定唯一性',
+      employee: '2.【员工】：存放用户的具体业务字段。',
+      unit: '3. 【单位】："员工"在某个"企业"下可以属于多个单位或部门；若给员工分配组织机构信息时，只为其分配了"部门"，这里会显示出该"部门"的上级单位。',
+      department: '4. 【部门】：部门必须挂在单位下，请勿将部门挂在根节点。',
+    },
+    orgTypeCompany: '单位',
+    orgTypeDept: '部门',
+    noEnterprise: '暂无企业',
+    setDefaultConfirm: '是否确认设置【{value} 】为默认企业？',
+    setDefaultConfirmContent: '设置为默认企业后，下次登录将默认进入该企业！',
+    noticeDate: '日期：{value}',
+    noticePublisher: '发布者:{value}',
+    switchOrg: '切换机构',
+    switchOrgConfirm: '是否确认切换机构？',
+    unit: '单位',
+    department: '部门',
     // user dropdown
     registeredEnterprise: '注册企业',
     dropdownItemDoc: '文档',
@@ -57,6 +75,7 @@ export default {
     closeAll: '关闭全部标签页',
   },
   setting: {
+    defaultWatermark: '涉密不上网',
     // content mode
     contentModeFull: '流式',
     contentModeFixed: '定宽',

@@ -10,15 +10,18 @@
         </div>
         <div class="base_data">
           <div class="item">
-            <span>{{ t('iot.rule.plugin.pluginInfo.type') }}：</span>
+            <span>{{ t('iot.rule.plugin.pluginInfo.type') }}{{ t('common.colon') }}</span>
             <span>{{ getDictLabel('RULE_PLUGIN_INFO_TYPE', pluginInfoDetail?.type, '') }}</span>
           </div>
           <div class="item">
-            <span>{{ t('iot.rule.plugin.pluginInfo.pluginIdentification') }}：</span>
+            <span
+              >{{ t('iot.rule.plugin.pluginInfo.pluginIdentification')
+              }}{{ t('common.colon') }}</span
+            >
             <span>{{ pluginInfoDetail.pluginIdentification }}</span>
           </div>
           <div class="item">
-            <span>{{ t('iot.rule.plugin.pluginInfo.status') }}：</span>
+            <span>{{ t('iot.rule.plugin.pluginInfo.status') }}{{ t('common.colon') }}</span>
             <span class="green" v-if="pluginInfoDetail?.status == 0">{{
               getDictLabel('RULE_PLUGIN_INFO_STATUS', pluginInfoDetail?.status, '')
             }}</span>
@@ -195,7 +198,9 @@
                           @click="handleSelectNode(record)"
                         >
                           <div class="header" :class="record.id == selectNode.id ? 'active' : ''">
-                            <div class="name">{{ record.instanceName || '未命名' }}</div>
+                            <div class="name">{{
+                              record.instanceName || t('iot.rule.plugin.pluginInfo.unnamed')
+                            }}</div>
                             <div class="value ellipsis" :title="record.instanceIdentification">{{
                               record.instanceIdentification
                             }}</div>
@@ -203,16 +208,23 @@
                           <div class="conent">
                             <div class="item">
                               <span
-                                >{{ t('iot.rule.plugin.pluginInstance.portRangeStart') }}：</span
+                                >{{ t('iot.rule.plugin.pluginInstance.portRangeStart')
+                                }}{{ t('common.colon') }}</span
                               >
                               <span>{{ record.portRangeStart }}</span>
                             </div>
                             <div class="item">
-                              <span>{{ t('iot.rule.plugin.pluginInstance.portRangeEnd') }}：</span>
+                              <span
+                                >{{ t('iot.rule.plugin.pluginInstance.portRangeEnd')
+                                }}{{ t('common.colon') }}</span
+                              >
                               <span>{{ record.portRangeEnd }}</span>
                             </div>
                             <div class="item">
-                              <span>{{ t('iot.rule.plugin.pluginInstance.machineIp') }}：</span>
+                              <span
+                                >{{ t('iot.rule.plugin.pluginInstance.machineIp')
+                                }}{{ t('common.colon') }}</span
+                              >
                               <span>{{ record.machineIp }}</span>
                             </div>
                           </div>
@@ -245,7 +257,7 @@
               <p class="label">{{ t('iot.rule.plugin.pluginInfo.configurationSummary') }}</p>
               <div class="item">
                 <p>{{ t('iot.rule.plugin.pluginInstance.instanceName') }}</p>
-                <p>{{ selectNode?.instanceName || '未命名' }}</p>
+                <p>{{ selectNode?.instanceName || t('iot.rule.plugin.pluginInfo.unnamed') }}</p>
               </div>
               <div class="item">
                 <p>{{ t('iot.rule.plugin.pluginInstance.instanceIdentification') }}</p>

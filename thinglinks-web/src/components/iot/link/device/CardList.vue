@@ -43,7 +43,7 @@
             >
               <renderQrcode
                 :deviceIdentification="record?.deviceIdentification || ''"
-                :deviceName="record?.deviceName || '未知设备'"
+                :deviceName="record?.deviceName || t('iot.link.device.device.unknownDevice')"
                 :class="'qrcode_wrap'"
               >
                 <template #trigger>
@@ -237,7 +237,7 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () => useI18n().t('iot.link.device.device.list'),
       },
       isSelect: {
         type: Boolean,
@@ -338,6 +338,7 @@
         } else {
           // 路由 :id 段语义是 deviceIdentification（业务唯一标识，非主键 id）
           push({
+            // i18n-ignore: 路由名称(菜单定义),不是界面文字
             name: '设备详情',
             params: { id: record.deviceIdentification },
           });

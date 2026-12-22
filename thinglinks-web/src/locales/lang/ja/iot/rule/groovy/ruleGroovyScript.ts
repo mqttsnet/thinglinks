@@ -1,6 +1,7 @@
 export default {
   table: {
     title: 'ルールスクリプト一覧',
+    cardTitle: '一覧',
   },
   id: '主キー',
   appId: 'アプリケーションシーン',
@@ -63,6 +64,9 @@ export default {
     overwriteConfirm: 'スクリプト内容が空ではありません。テンプレートで上書きしますか？',
     confirmTitle: 'スクリプト内容を上書き',
     filled: 'スクリプトテンプレートを挿入しました',
+    dataReport: 'データ報告（完全な例）',
+    minimal: '最小構成',
+    nonJson: '非 JSON（テキスト/16進）',
   },
   // デバイス上り変換スクリプト(productCode === topicInboundTransform)専用ラベル
   topicInbound: {
@@ -196,4 +200,6 @@ export default {
       colValue: '実値',
     },
   },
+  scriptPlaceholder: 'Groovy スクリプト',
+  codeExists: '{label}は既に存在します',
 };

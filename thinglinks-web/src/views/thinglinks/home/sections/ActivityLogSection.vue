@@ -65,7 +65,10 @@
       const list: any[] = (loginRes.value as any)?.records || [];
       logins.value = list.map((l) => ({
         id: `login-${l.id ?? `${l.requestIp}-${l.createdTime}`}`,
-        title: l.description || `${t('workbench.activity.loginAction')} ${l.account || l.userName || ''}`.trim(),
+        title:
+          l.echoMap?.status ||
+          l.description ||
+          `${t('workbench.activity.loginAction')} ${l.account || l.userName || ''}`.trim(),
         createdTime: l.createdTime || l.loginDate,
         ip: l.requestIp,
         userAgent: [l.browser, l.operatingSystem].filter(Boolean).join(' · '),
@@ -79,7 +82,11 @@
       const list: any[] = (opRes.value as any)?.records || [];
       operations.value = list.map((o) => ({
         id: `op-${o.id ?? `${o.requestIp}-${o.startTime}`}`,
-        title: o.description || `${t('workbench.activity.operationAction')} ${o.actionMethod || o.requestUri || ''}`.trim(),
+        title:
+          o.description ||
+          `${t('workbench.activity.operationAction')} ${
+            o.actionMethod || o.requestUri || ''
+          }`.trim(),
         createdTime: o.startTime || o.createdTime,
         ip: o.requestIp,
         userAgent: o.httpMethod,

@@ -150,10 +150,10 @@
           dataIndex: 'action',
         },
         titleHelpMessage: [
-          '1. 新增用户只存def_user表',
-          '2. 初始密码统一为：123456',
-          '3. 可以使用用户名、手机、邮箱、身份证登录',
-          '4. 用户禁用后，将不能登录系统',
+          t('devOperation.tenant.defUser.helpTable'),
+          t('devOperation.tenant.defUser.helpPassword'),
+          t('devOperation.tenant.defUser.helpLogin'),
+          t('devOperation.tenant.defUser.helpDisabled'),
         ],
       });
 

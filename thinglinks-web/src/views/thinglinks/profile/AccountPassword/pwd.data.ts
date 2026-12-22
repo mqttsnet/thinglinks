@@ -1,4 +1,7 @@
 import { FormSchema } from '/@/components/Form';
+import { useI18n } from '/@/hooks/web/useI18n';
+
+const { t } = useI18n();
 
 export const formSchema: FormSchema[] = [
   {
@@ -9,29 +12,29 @@ export const formSchema: FormSchema[] = [
   },
   {
     field: 'oldPassword',
-    label: '当前密码',
+    label: t('thinglinks.profile.password.current'),
     component: 'InputPassword',
     componentProps: {
       autocomplete: 'off',
-      placeholder: '当前密码',
+      placeholder: t('thinglinks.profile.password.current'),
     },
   },
   {
     field: 'password',
-    label: '新密码',
+    label: t('thinglinks.profile.password.new'),
     component: 'StrengthMeter',
     componentProps: {
       autocomplete: 'off',
-      placeholder: '新密码',
+      placeholder: t('thinglinks.profile.password.new'),
     },
   },
   {
     field: 'confirmPassword',
-    label: '确认密码',
+    label: t('thinglinks.profile.password.confirm'),
     component: 'InputPassword',
     componentProps: {
       autocomplete: 'off',
-      placeholder: '确认密码',
+      placeholder: t('thinglinks.profile.password.confirm'),
     },
     dynamicRules: ({ values }) => {
       return [
@@ -39,10 +42,10 @@ export const formSchema: FormSchema[] = [
           required: true,
           validator: (_, value) => {
             if (!value) {
-              return Promise.reject('确认密码不能为空');
+              return Promise.reject(t('thinglinks.profile.password.confirmRequired'));
             }
             if (value !== values.password) {
-              return Promise.reject('两次输入的密码不一致!');
+              return Promise.reject(t('thinglinks.profile.password.mismatch'));
             }
             return Promise.resolve();
           },

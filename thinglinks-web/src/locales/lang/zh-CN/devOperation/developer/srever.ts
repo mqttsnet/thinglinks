@@ -45,4 +45,8 @@ export default {
     used: '已经使用量',
     usage: '资源的使用率',
   },
+  druid: {
+    tips: '监控页默认停用。给后端服务设置环境变量 DRUID_LOGIN_USERNAME 和 DRUID_LOGIN_PASSWORD 并重启后，用这个账号登录查看。',
+    visit: '点击访问druid',
+  },
 };

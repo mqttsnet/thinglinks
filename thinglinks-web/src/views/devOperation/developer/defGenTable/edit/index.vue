@@ -10,7 +10,7 @@
   import { GenTypeEnum, TplEnum } from '/@/enums/biz/tenant';
   import { getValidateRules, RuleType } from '/@/api/thinglinks/common/formValidateService';
   import { Api, detail, update } from '/@/api/devOperation/developer/defGenTable';
-  import { tree as queryMenu } from '/@/api/devOperation/application/defResource';
+  import { queryResourceTreeOptions as queryMenu } from '/@/utils/thinglinks/application';
   import { baseEditFormSchema, customFormSchemaRules } from './defGenTableEdit.data';
 
   export default defineComponent({
@@ -34,7 +34,7 @@
         { validate, getFieldsValue, setFieldsValue, updateSchema, setProps },
       ] = useForm({
         name: 'basic',
-        labelWidth: 140,
+        labelWidth: 190,
         schemas: baseEditFormSchema(),
         showActionButtonGroup: true,
         baseColProps: { span: 24 },

@@ -1,27 +1,27 @@
 export default {
-  table: { title: 'Rule Script List' },
-  id: 'Id',
-  appId: 'AppId',
+  table: { title: 'Rule Script List', cardTitle: 'List' },
+  id: 'ID',
+  appId: 'Application',
   name: 'Name',
   productCode: 'Product Code',
   channelCode: 'Channel Code',
   businessCode: 'Business Code',
-  businessIdentification: 'Business Identification',
-  enable: 'Enable',
+  businessIdentification: 'Business Identifier',
+  enable: 'Enabled',
   enabled: 'Enabled',
   disabled: 'Disabled',
   scriptContent: 'Script Content',
-  extendParams: 'Extend Params',
-  objectVersion: 'Object Version',
-  remark: 'Remark',
-  createdTime: 'Created Time',
+  extendParams: 'Extra Params',
+  objectVersion: 'Version',
+  remark: 'Remarks',
+  createdTime: 'Created At',
   createdBy: 'Created By',
-  updatedTime: 'Updated Time',
+  updatedTime: 'Updated At',
   updatedBy: 'Updated By',
-  createdOrgId: 'Created Org',
+  createdOrgId: 'Organization',
   switchView: 'Switch View',
   search: {
-    placeholder: 'Search by name or business id',
+    placeholder: 'Search by name or business identifier',
   },
   group: {
     basic: 'Basic Info',
@@ -36,19 +36,19 @@ export default {
     channelCode: 'Channel code for channel classification (e.g. bridge inbound / outbound)',
     businessCode: 'Fine-grained business code (e.g. format transform / payload filter)',
     businessIdentification:
-      'Business identification for distinct instances under same business (optional)',
+      'Business identifier distinguishing instances of the same business (optional)',
     scriptContent:
       'Groovy script body; context variables defined by caller (e.g. envelope / msg / context)',
     enable:
-      'Disabling will skip transformation in any bridge rule or channel referencing this script',
-    objectVersion: 'Script semantic version (e.g. v1.0.0) for gray release / rollback',
+      'When disabled, bridge rules and channels referencing this script skip the transformation',
+    objectVersion: 'Script semantic version (e.g. v1.0.0) for canary release and rollback',
     extendParams: 'Extended metadata JSON; leave blank if unused',
-    remark: 'Optional, for business reference',
+    remark: 'Optional, for your own reference',
   },
   placeholder: {
     name: 'e.g. Temp Alarm → Kafka Format Transform',
     objectVersion: 'e.g. v1.0.0',
-    remark: 'Optional, for business reference',
+    remark: 'Optional, for your own reference',
   },
   card: {
     nameFallback: 'Unnamed Script',
@@ -59,9 +59,12 @@ export default {
     fill: 'Fill Template',
     fillTip: 'Insert a sample script template for the current channel',
     noTemplate: 'No script template available for the current channel',
-    overwriteConfirm: 'Script content is not empty. Overwrite it with the template?',
+    overwriteConfirm: 'The script is not empty. Overwrite it with the template?',
     confirmTitle: 'Overwrite Script Content',
     filled: 'Script template filled',
+    dataReport: 'Data Report (Full Example)',
+    minimal: 'Minimal Skeleton',
+    nonJson: 'Non-JSON (Text/Hex)',
   },
   // Labels for device inbound transform script (productCode === topicInboundTransform)
   topicInbound: {
@@ -84,7 +87,7 @@ export default {
   // Script execution stats (detail metric card)
   execStat: {
     title: 'Executions',
-    success: 'OK',
+    success: 'Success',
     fail: 'Failed',
   },
   details: {
@@ -94,8 +97,7 @@ export default {
     scriptingLanguage: 'Language',
     analogInput: 'Analog Input',
     placeholder:
-      '// Binary data starts with 0x for hex; string data is input as raw\n' +
-      '// Or paste a JSON object that will be passed to the script as variables',
+      '// Enter binary data as hex starting with 0x, or a raw string\n// Or enter a valid JSON object, passed to the script as variables',
     runningResult: 'Running Result',
     executionResult: 'Status',
     result: 'Result',
@@ -130,9 +132,9 @@ export default {
     sampleEmpty: 'Empty JSON',
     sampleDeviceMessage: 'Device Message',
     sampleAlarmEvent: 'Alarm Event',
-    sampleHexBinary: 'Hex Binary',
-    statusSuccess: 'SUCCESS',
-    statusFailed: 'FAILED',
+    sampleHexBinary: 'Hexadecimal',
+    statusSuccess: 'Success',
+    statusFailed: 'Failed',
     statusUnknown: '-',
     runningTip: 'Running...',
     latency: 'Latency',
@@ -162,13 +164,13 @@ export default {
       devicePlaceholder: 'Select a device to debug',
       deviceTip:
         'Real device used for the dry run; device.* / product.* resolve to this device’s actual values',
-      deviceRequired: 'Please select a debug device first',
+      deviceRequired: 'Select a debug device first',
       originTopicLabel: 'Source Topic',
       originTopicPlaceholder:
         'Source topic the device publishes to; falls back to script logic if empty',
       originBodyLabel: 'Source Raw Payload',
       originBodyPlaceholder: '// Vendor raw payload: JSON / text / hex (0x-prefixed) all supported',
-      originBodyRequired: 'Please enter the source raw payload',
+      originBodyRequired: 'Enter the source raw payload',
       run: 'Run',
       runningTip: 'Running...',
       useTopicPattern: 'Use Topic Pattern',
@@ -198,4 +200,6 @@ export default {
       colValue: 'Value',
     },
   },
+  scriptPlaceholder: 'Groovy script',
+  codeExists: '{label} already exists',
 };

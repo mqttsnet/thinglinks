@@ -1,9 +1,12 @@
 export default {
   table: { title: 'Data Source List' },
-  username: 'username',
-  name: 'name',
-  password: 'password',
-  url: 'url',
-  driverClassName: 'driverClassName',
+  username: 'Username',
+  name: 'Name',
+  password: 'Password',
+  url: 'URL',
+  driverClassName: 'Driver',
   testConnection: 'Test',
+  testing: 'Testing the connection. Wait a moment.',
+  testSuccess: 'Connection succeeded',
+  testFailed: 'Connection failed. Check the configuration.',
 };

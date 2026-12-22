@@ -84,8 +84,10 @@
       console.error('获取语言字典失败:', error);
       // 提供备用的语言列表
       localeList.value = [
+        // i18n-ignore: 语言名称按各自语言显示
         { text: '简体中文', event: 'zh-CN' },
         { text: 'English', event: 'en-US' },
+        // i18n-ignore: 语言名称按各自语言显示
         { text: '日本語', event: 'ja' },
       ];
     }

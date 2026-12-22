@@ -1,3 +1,4 @@
+import { useI18n } from '/@/hooks/web/useI18n';
 // 延时请求结果
 export interface AsyncResult {
   code: number;
@@ -134,7 +135,7 @@ export class TimeDelayReq {
         }
       }
       // 处理没有结果的内容
-      this.doError(errRejMap, Error('请求无结果'));
+      this.doError(errRejMap, Error(useI18n().t('common.tips.noResult')));
     } catch (error: any) {
       this.doError(errRejMap, error);
     }

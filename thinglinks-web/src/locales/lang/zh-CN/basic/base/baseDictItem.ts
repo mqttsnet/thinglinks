@@ -12,4 +12,7 @@ export default {
   icon: '图标',
   cssStyle: 'css样式',
   cssClass: 'css类元素',
+  createDictFirst: '请先创建字典',
+  i18nRequired: '请填写国际化配置',
+  i18nInvalid: '国际化配置格式不正确',
 };

@@ -161,6 +161,7 @@
       function handleView(record: Recordable, e: Event) {
         e?.stopPropagation();
         replace({
+          // i18n-ignore: 路由名，与菜单一致
           name: '告警记录详情',
           params: { id: record.id },
         });

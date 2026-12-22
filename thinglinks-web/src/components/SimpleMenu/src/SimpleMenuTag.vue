@@ -6,6 +6,7 @@
 
   import { defineComponent, computed } from 'vue';
 
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { useDesign } from '/@/hooks/web/useDesign';
   import { propTypes } from '/@/utils/propTypes';
 
@@ -20,6 +21,7 @@
       collapseParent: propTypes.bool,
     },
     setup(props) {
+      const { t } = useI18n();
       const { prefixCls } = useDesign('simple-menu');
 
       const getShowTag = computed(() => {
@@ -47,12 +49,12 @@
         const { tag } = item;
         if (tag) {
           const { dot, content } = tag!;
-          return dot || collapseParent ? '' : content;
+          return dot || collapseParent ? '' : t(content || '');
         }
         const { meta } = item;
         if (meta) {
           const { dot, content } = meta!;
-          return dot || collapseParent ? '' : content;
+          return dot || collapseParent ? '' : t(content || '');
         }
         return '';
       });

@@ -1,15 +1,17 @@
 export default {
   BasicAreaSelector: {
-    selectProvince: 'Please select a province',
-    selectCity: 'Please select a city',
+    selectProvince: 'Select a province',
+    selectCity: 'Select a city',
     cityCannotRepeat: 'Cities cannot be duplicated',
     addArea: '+ Add Area',
     selectedAreaCount: '{value} areas selected',
-    loadAreaDataFailed: 'Failed to load area data, please try again later',
-    missingApiKey: 'Amap API Key not configured, unable to load area data',
+    loadAreaDataFailed: 'Failed to load area data. Try again later.',
+    missingApiKey: 'Amap key is not configured, so area data cannot be loaded',
   },
   BasicSelectDeviceModal: {
     noDevice: 'No devices available',
     selectedDeviceCount: '{value} devices selected',
+    searchDeviceName: 'Enter the device name',
+    searchDeviceIdentification: 'Enter the device identifier',
   },
 };

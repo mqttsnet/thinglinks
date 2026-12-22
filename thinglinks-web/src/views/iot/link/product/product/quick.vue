@@ -181,7 +181,7 @@
         <a-button type="primary" @click="handleSubmit">{{ t('common.title.confirm') }}</a-button>
       </div>
     </div>
-    <div class="fix-priview" @click="showData">预览</div>
+    <div class="fix-priview" @click="showData">{{ t('iot.link.product.product.preview') }}</div>
   </PageWrapper>
 </template>
 
@@ -434,7 +434,7 @@
     try {
       await validateProduct();
     } catch (e: any) {
-      errors.push('产品基本信息校验失败');
+      errors.push(t('iot.link.product.product.productFormInvalid'));
       throw e;
     }
 
@@ -445,7 +445,7 @@
         try {
           await serviceForm.validate();
         } catch (e: any) {
-          errors.push(`服务 ${si + 1} 校验失败`);
+          errors.push(t('iot.link.product.product.serviceFormInvalid', { s: si + 1 }));
           throw e;
         }
       }
@@ -458,7 +458,9 @@
           try {
             await propertyForm.validate();
           } catch (e: any) {
-            errors.push(`服务 ${si + 1} 属性 ${pi + 1} 校验失败`);
+            errors.push(
+              t('iot.link.product.product.propertyFormInvalid', { s: si + 1, p: pi + 1 }),
+            );
             throw e;
           }
         }
@@ -471,7 +473,7 @@
           try {
             await commandForm.validate();
           } catch (e: any) {
-            errors.push(`服务 ${si + 1} 命令 ${ci + 1} 校验失败`);
+            errors.push(t('iot.link.product.product.commandFormInvalid', { s: si + 1, c: ci + 1 }));
             throw e;
           }
         }
@@ -484,7 +486,13 @@
             try {
               await requestForm.validate();
             } catch (e: any) {
-              errors.push(`服务 ${si + 1} 命令 ${ci + 1} 请求参数 ${ri + 1} 校验失败`);
+              errors.push(
+                t('iot.link.product.product.requestFormInvalid', {
+                  s: si + 1,
+                  c: ci + 1,
+                  r: ri + 1,
+                }),
+              );
               throw e;
             }
           }
@@ -497,7 +505,13 @@
             try {
               await responseForm.validate();
             } catch (e: any) {
-              errors.push(`服务 ${si + 1} 命令 ${ci + 1} 响应参数 ${rsi + 1} 校验失败`);
+              errors.push(
+                t('iot.link.product.product.responseFormInvalid', {
+                  s: si + 1,
+                  c: ci + 1,
+                  r: rsi + 1,
+                }),
+              );
               throw e;
             }
           }
@@ -639,7 +653,7 @@
       let isCopyClick = false;
 
       Modal.confirm({
-        title: '数据预览',
+        title: t('iot.link.product.product.dataPreview'),
         width: '800px',
         content: h('div', { style: { maxHeight: '60vh', overflowY: 'auto' } }, [
           h(JsonPreview, { data: previewData }),
@@ -672,7 +686,7 @@
       });
     } catch (error) {
       console.error('预览失败:', error);
-      createMessage.error('获取预览数据失败');
+      createMessage.error(t('iot.link.product.product.previewFailed'));
     }
   }
 </script>

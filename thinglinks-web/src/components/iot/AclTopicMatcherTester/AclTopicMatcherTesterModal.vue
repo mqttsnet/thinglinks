@@ -505,7 +505,7 @@
     border-radius: 4px;
     font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace;
     font-size: 13px;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   .amt-empty-hint {
@@ -604,7 +604,7 @@
     padding: 2px 8px;
     border-radius: 3px;
     font-family: monospace;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   // ============================== 决策结果 banner(核心)==============================
@@ -639,7 +639,7 @@
     .amt-result-detail {
       font-size: 13px;
       color: #595959;
-      word-break: break-all;
+      word-break: break-word;
     }
 
     .amt-result-decision {

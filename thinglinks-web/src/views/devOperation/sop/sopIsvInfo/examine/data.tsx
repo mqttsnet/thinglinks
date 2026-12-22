@@ -14,13 +14,15 @@ export const editFormSchema = (): FormSchema[] => {
     {
       label: t('devOperation.sop.sopIsvInfo.auditStatus'),
       field: 'auditStatus',
-      rules: [{ required: true, type: 'number', message: '必填项' }],
+      rules: [
+        { required: true, type: 'number', message: t('devOperation.sop.sopIsvInfo.required') },
+      ],
       component: 'RadioButtonGroup',
       componentProps: {
         isBtn: true,
         options: [
-          { value: 2, label: '通过' },
-          { value: 99, label: '退回' },
+          { value: 2, label: t('devOperation.sop.sopIsvInfo.approve') },
+          { value: 99, label: t('devOperation.sop.sopIsvInfo.reject') },
         ],
       },
     },

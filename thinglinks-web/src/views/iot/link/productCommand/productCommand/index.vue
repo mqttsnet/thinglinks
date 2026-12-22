@@ -11,7 +11,7 @@
         <BusinessCardList
           ref="cardListRef"
           :pageApi="page"
-          :title="title || '命令列表'"
+          :title="title || t('iot.link.productService.productService.commandList')"
           :searchData="{ ...searchData, serviceId: currentServiceId }"
           nameField="commandName"
           :nameFallback="t('iot.link.productCommand.productCommand.commandName')"
@@ -88,6 +88,7 @@
 <script lang="ts">
   import { defineComponent, ref, toRef, watch } from 'vue';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import { useLocale } from '/@/locales/useLocale';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { BasicTable, useTable, TableAction } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
@@ -121,6 +122,7 @@
     },
     setup(props) {
       const { t } = useI18n();
+      const { getLocale } = useLocale();
       const { createMessage, createConfirm } = useMessage();
       const [registerModal, { openModal }] = useModal();
       const [registerDrawer, { openDrawer }] = useDrawer();
@@ -158,12 +160,12 @@
       });
       // 表格
       const [registerTable, { reload, getSelectRowKeys }] = useTable({
-        title: '命令列表',
+        title: t('iot.link.productService.productService.commandList'),
         api: page,
         columns: columns(),
         formConfig: {
           name: 'ProductCommandSearch',
-          labelWidth: 72,
+          labelWidth: getLocale.value === 'en-US' ? 100 : 72,
           schemas: searchFormSchema(),
           autoSubmitOnEnter: true,
           baseColProps: { xs: 24, sm: 12, md: 8, lg: 8, xl: 6, xxl: 6 },

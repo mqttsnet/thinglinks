@@ -7,4 +7,5 @@ export default {
   remarks: '备注',
   state: '状态',
   paramType: '类型',
+  keyExists: '参数键已经存在',
 };

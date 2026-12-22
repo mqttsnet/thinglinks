@@ -78,7 +78,7 @@
             closeModal();
             emit('success');
           } else {
-            createMessage.warn('请先选择字典');
+            createMessage.warn(t('basic.base.baseDict.selectDictFirst'));
           }
         } finally {
           setModalProps({ confirmLoading: false });

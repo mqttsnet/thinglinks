@@ -60,12 +60,12 @@
                 color: getAppGradient(app.appKey).textColor,
               }"
             >
-              <img v-if="app.logoUrl" :src="app.logoUrl" :alt="app.name" />
+              <img v-if="app.logoUrl" :src="app.logoUrl" :alt="appLabel(app.name)" />
               <span v-else>{{ initialOf(app) }}</span>
             </span>
             <span :class="`${prefixCls}-menu__item-body`">
               <span :class="`${prefixCls}-menu__item-name-row`">
-                <span :class="`${prefixCls}-menu__item-name`">{{ app.name }}</span>
+                <span :class="`${prefixCls}-menu__item-name`">{{ appLabel(app.name) }}</span>
                 <span v-if="app.version" :class="`${prefixCls}-menu__item-version`">{{
                   formatVersion(app.version)
                 }}</span>
@@ -77,7 +77,7 @@
                 </span>
               </span>
               <span v-if="app.introduce" :class="`${prefixCls}-menu__item-desc`">{{
-                app.introduce
+                t(app.introduce)
               }}</span>
               <span
                 v-if="typeLabel(app) || isCurrent(app) || expireBadge(app)"
@@ -132,12 +132,15 @@
   const { launch } = useAppLauncher();
   const { visible } = useAppSwitchController();
 
+  // 内置应用名来自后端，按 menu.ts 翻译；自建应用原样显示
+  const appLabel = (name?: string) => (name ? t(name) : '');
+
   const apps = ref<DefApplicationResultVO[]>([]);
   const keyword = ref('');
 
   const currentKey = computed(() => userStore.getApplicationKey);
   const currentName = computed(
-    () => userStore.getApplicationName || t('workbench.dropdown.switchApp'),
+    () => appLabel(userStore.getApplicationName) || t('workbench.dropdown.switchApp'),
   );
   const currentGradient = computed(() => getAppGradient(currentKey.value));
 
@@ -148,8 +151,10 @@
     return list.filter(
       (a) =>
         (a.name || '').toLowerCase().includes(kw) ||
+        appLabel(a.name).toLowerCase().includes(kw) ||
         (a.appKey || '').toLowerCase().includes(kw) ||
-        (a.introduce || '').toLowerCase().includes(kw),
+        (a.introduce || '').toLowerCase().includes(kw) ||
+        (a.introduce ? t(a.introduce) : '').toLowerCase().includes(kw),
     );
   });
 
@@ -162,7 +167,7 @@
   }
 
   function initialOf(app: DefApplicationResultVO): string {
-    return (app.name || app.appKey || 'A').slice(0, 1).toUpperCase();
+    return (appLabel(app.name) || app.appKey || 'A').slice(0, 1).toUpperCase();
   }
 
   function formatVersion(v?: string | number): string {

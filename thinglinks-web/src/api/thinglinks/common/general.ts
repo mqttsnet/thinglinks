@@ -1,4 +1,5 @@
 import { defHttp } from '/@/utils/http/axios';
+import { useI18n } from '/@/hooks/web/useI18n';
 import { ServicePrefixEnum } from '/@/enums/commonEnum';
 import { OptionsGetResultModel, CodeQueryVO, SystemApiVO, OptionsItem } from './model/optionsModel';
 import { RequestEnum } from '/@/enums/httpEnum';
@@ -82,7 +83,7 @@ const codeTimeDelayReq = new TimeDelayReq({
   getErrorData(_param, error, _reject) {
     return {
       code: 400,
-      msg: error.message || '请求错误',
+      msg: error.message || useI18n().t('common.tips.requestError'),
       data: [],
     };
   },
@@ -117,7 +118,7 @@ const enumTimeDelayReq = new TimeDelayReq({
   getErrorData(_param: any, error, _reject) {
     return {
       code: 400,
-      msg: error?.message || '请求错误',
+      msg: error?.message || useI18n().t('common.tips.requestError'),
       data: [],
     };
   },

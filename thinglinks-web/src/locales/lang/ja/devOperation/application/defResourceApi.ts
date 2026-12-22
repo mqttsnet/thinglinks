@@ -5,4 +5,8 @@ export default {
   controller: '控制器类名',
   springApplicationName: 'サービス名',
   requestMethod: '请求タイプ',
+  selectApi: 'APIを選択',
+  selectedApis: '選択済みインターフェース ({count})：',
+  isInput: '手動入力',
+  tempId: '一時ID',
 };

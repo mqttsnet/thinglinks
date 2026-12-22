@@ -1,10 +1,6 @@
 <template>
   <PageWrapper dense contentFullHeight>
-    <BasicTable
-      @register="registerTable"
-      :switchFlag="switchFlag"
-      @switch-change="getSwitchChange"
-    >
+    <BasicTable @register="registerTable" :switchFlag="switchFlag" @switch-change="getSwitchChange">
       <template #cardView="{ searchData, title }">
         <BusinessCardList
           ref="cardListRef"
@@ -12,7 +8,7 @@
           :title="title"
           :searchData="searchData"
           nameField="streamIdentification"
-          :nameFallback="t('common.undefinedText')"
+          :nameFallback="t('component.cardList.unnamed')"
           :fields="cardFields"
           statusField="status"
           :statusOnlineLabel="t('video.media.push.statusOnline')"
@@ -122,8 +118,18 @@
       const cardListRef = ref<any>(null);
 
       const cardFields: CardField[] = [
-        { label: t('video.media.push.appId'), field: 'appId', dictType: DictEnum.VIDEO_APPLICATION_SCENARIO, span: 12 },
-        { label: t('video.media.push.originType'), field: 'originType', dictType: DictEnum.VIDEO_MEDIA_ORIGIN_TYPE, span: 12 },
+        {
+          label: t('video.media.push.appId'),
+          field: 'appId',
+          dictType: DictEnum.VIDEO_APPLICATION_SCENARIO,
+          span: 12,
+        },
+        {
+          label: t('video.media.push.originType'),
+          field: 'originType',
+          dictType: DictEnum.VIDEO_MEDIA_ORIGIN_TYPE,
+          span: 12,
+        },
         { label: t('video.media.push.createdTime'), field: 'createdTime' },
         { label: t('video.media.push.mediaIdentification'), field: 'mediaIdentification' },
       ];

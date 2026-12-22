@@ -38,4 +38,5 @@ export default {
   search: {
     devicePlaceholder: '请输入デバイス标识',
   },
+  treeLoadFailed: 'ツリーの読み込みに失敗しました。ページを更新してください',
 };

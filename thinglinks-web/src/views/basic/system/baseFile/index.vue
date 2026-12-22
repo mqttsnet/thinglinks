@@ -2,9 +2,9 @@
   <PageWrapper contentFullHeight dense>
     <BasicTable
       :titleHelpMessage="[
-        '1. “调试上传”按钮：用于开发人员测试上传接口是否支持所有的参数',
-        '2. “上传”按钮：用于演示如何直接上传附件',
-        '3. 这里查询的是base库 com_file 表的数据',
+        t('basic.system.baseFile.titleHelp1'),
+        t('basic.system.baseFile.titleHelp2'),
+        t('basic.system.baseFile.titleHelp3'),
       ]"
       @register="registerTable"
     >
@@ -117,7 +117,7 @@
 
       // 表格
       const [registerTable, { reload, getSelectRowKeys }] = useTable({
-        title: 'base库-' + t('basic.system.baseFile.table.title'),
+        title: t('basic.system.baseFile.baseTableTitle'),
         api: page,
         columns: columns(),
         formConfig: {
@@ -163,7 +163,7 @@
         }
         createConfirm({
           iconType: 'warning',
-          content: '确定要批量下载吗？',
+          content: t('basic.system.baseFile.batchDownloadConfirm'),
           onOk: async () => {
             await batchDownload(ids);
           },
@@ -225,7 +225,7 @@
         handleBatchDownload,
         uploadFile,
         handleChange: (list: string[]) => {
-          createMessage.info(`已上传${list.length}个文件`);
+          createMessage.info(t('basic.system.baseFile.uploaded', { count: list.length }));
           handleSuccess();
         },
         FileBizTypeEnum,

@@ -291,15 +291,11 @@
           await generatorCode(defGenVo);
           if (template === TemplateEnum.BACKEND) {
             createMessage.success(
-              t('devOperation.developer.defGenTable.backedView') +
-                record.outputDir +
-                t('common.title.view'),
+              t('devOperation.developer.defGenTable.backedViewAt', { dir: record.outputDir }),
             );
           } else {
             createMessage.success(
-              t('devOperation.developer.defGenTable.frontedView') +
-                record.frontOutputDir +
-                t('common.title.view'),
+              t('devOperation.developer.defGenTable.frontedViewAt', { dir: record.frontOutputDir }),
             );
           }
         }
@@ -334,15 +330,11 @@
           name: RouteEnum.CODE_GENERATOR_EDIT,
           params: { id: record.id },
           query: {
-            title: t('devOperation.developer.defGenTable.tableName') + '：' + `${record.name}`,
-            content:
-              t('devOperation.developer.defGenTable.className') +
-              '：' +
-              `${record.entityName}` +
-              '  ' +
-              t('devOperation.developer.defGenTable.author') +
-              '：' +
-              `${record.author}`,
+            title: t('devOperation.developer.defGenTable.editTitleName', { name: record.name }),
+            content: t('devOperation.developer.defGenTable.editContent', {
+              entity: record.entityName,
+              author: record.author,
+            }),
           },
         });
       }
@@ -410,7 +402,7 @@
             name: RouteEnum.CODE_GENERATOR_EDIT,
             params: { id: ids },
             query: {
-              title: `批量编辑：${titles}`,
+              title: t('devOperation.developer.defGenTable.batchEditTitle', { titles }),
             },
           });
         }

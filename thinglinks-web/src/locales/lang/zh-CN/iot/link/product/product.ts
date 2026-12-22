@@ -62,7 +62,8 @@ export default {
     dataFormat: '数据格式，默认为JSON无需修改',
     deviceType: '支持英文大小写、数字、下划线和中划线，长度[3,50]',
     protocolType: '设备接入平台的协议类型，默认为MQTT无需修改',
-    activeVersionNo: '版本序号由系统在发布时自动生成,按时间有序的全局唯一标识(快照编号),无需手动输入。',
+    activeVersionNo:
+      '版本序号由系统在发布时自动生成,按时间有序的全局唯一标识(快照编号),无需手动输入。',
   },
   quick: {
     service: '产品服务',
@@ -79,4 +80,16 @@ export default {
         '\n\n如果系统中已存在相同组合的记录，新产品模型将无法导入。\n建议在导入前先通过产品列表进行数据核对。',
     },
   },
+  list: '列表',
+  productFormInvalid: '产品基本信息校验失败',
+  serviceFormInvalid: '服务 {s} 校验失败',
+  propertyFormInvalid: '服务 {s} 属性 {p} 校验失败',
+  commandFormInvalid: '服务 {s} 命令 {c} 校验失败',
+  requestFormInvalid: '服务 {s} 命令 {c} 请求参数 {r} 校验失败',
+  responseFormInvalid: '服务 {s} 命令 {c} 响应参数 {r} 校验失败',
+  preview: '预览',
+  dataPreview: '数据预览',
+  previewFailed: '获取预览数据失败',
+  chooseFile: '选择文件',
+  chooseFileRequired: '请选择文件',
 };

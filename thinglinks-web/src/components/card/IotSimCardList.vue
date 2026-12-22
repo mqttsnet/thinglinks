@@ -38,8 +38,11 @@
           <div class="card_wrap">
             <div class="left_info">
               <div class="item">
-                <a-tooltip placement="top" :title="record.cardNumber || '未命名'">
-                  <div class="name">{{ record.cardNumber || '未命名' }}</div>
+                <a-tooltip
+                  placement="top"
+                  :title="record.cardNumber || t('component.cardList.unnamed')"
+                >
+                  <div class="name">{{ record.cardNumber || t('component.cardList.unnamed') }}</div>
                 </a-tooltip>
               </div>
               <a-row :gutter="[4, 0]">
@@ -254,6 +257,7 @@
   const handleView = (record: Recordable, e: Event) => {
     e?.stopPropagation();
     push({
+      // i18n-ignore: 路由名称
       name: 'SIM卡详情',
       params: { id: record.id },
     });

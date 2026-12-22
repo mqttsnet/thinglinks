@@ -19,7 +19,8 @@ export default {
     },
     topic: {
       label: 'Target Topic',
-      help: 'Target topic for data delivery. Supports template vars [tenantId] [productId]',
+      help: () =>
+        'Target topic for data delivery. Supports template variables ${tenantId} ${productId}',
       placeholder: 'iot-out-topic',
     },
     clientId: {
@@ -60,7 +61,7 @@ export default {
     name: 'Redis',
     mode: {
       label: 'Deployment Mode',
-      help: 'Choose Redis deployment mode',
+      help: 'Choose the Redis deployment mode',
       opt_STANDALONE: 'STANDALONE',
       opt_SENTINEL: 'SENTINEL',
       opt_CLUSTER: 'CLUSTER',
@@ -89,11 +90,11 @@ export default {
     },
     keyTemplate: {
       label: 'Key Template',
-      help: 'Key template, supports [tenantId] [productId] [deviceId]',
+      help: () => 'Key template. Supports placeholders ${tenantId} ${productId} ${deviceId}',
       placeholder: 'iot:[tenantId]:[productId]:[deviceId]',
     },
     ttlSeconds: {
-      label: 'TTL (sec)',
+      label: 'TTL (Sec)',
       help: 'TTL in seconds for SET / XADD; 0 = never expire',
     },
     password: {
@@ -123,16 +124,19 @@ export default {
       label: 'Target Topic',
       placeholder: 'iot-out-topic',
       // help texts here contain literal @ / | / % / ${} — message functions avoid vue-i18n compilation
-      help: () => 'RocketMQ topic charset: only letters / digits / underscore / hyphen (^[%|a-zA-Z0-9_-]+$), length ≤ 255; chars like . : @ will be rejected by broker',
+      help: () =>
+        'RocketMQ topic charset: only letters / digits / underscore / hyphen (^[%|a-zA-Z0-9_-]+$), length ≤ 255; chars like . : @ will be rejected by broker',
     },
     tag: {
       label: 'Tag',
-      help: () => 'Tag filter; supports placeholder ${actionType} (replaced at runtime by event type). Tag charset is same as topic',
+      help: () =>
+        'Tag filter; supports placeholder ${actionType} (replaced at runtime by event type). Tag charset is same as topic',
       placeholder: '*',
     },
     producerGroup: {
       label: 'Producer Group',
-      help: () => 'Leave empty: starter auto-generates by identifier. If filled by user, must conform to RocketMQ charset ^[%|a-zA-Z0-9_-]+$ and length ≤ 255 (domain-like values containing . will be rejected by broker)',
+      help: () =>
+        'Leave empty: starter auto-generates by identifier. If filled by user, must conform to RocketMQ charset ^[%|a-zA-Z0-9_-]+$ and length ≤ 255 (domain-like values containing . will be rejected by broker)',
       placeholder: 'PG_BRIDGE_BIZ01',
     },
     accessChannel: {
@@ -219,13 +223,14 @@ export default {
     },
     table: {
       label: 'Target Table',
-      help: 'Target table; supports template [productId]',
+      help: () => 'Target table name. Supports the template ${productId}',
       placeholder: 'iot_data',
     },
     columnMapping: {
       label: 'Column Mapping',
-      help: 'JSON: table_column: placeholder; placeholders accept any envelope field',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      help: () => 'JSON: {table_column: placeholder}. Placeholders accept any envelope field',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onDuplicate: {
       label: 'Conflict Strategy',
@@ -247,7 +252,7 @@ export default {
     name: 'HTTP',
     url: {
       label: 'URL',
-      help: 'Target API URL; supports [tenantId] [productId]',
+      help: () => 'Target API URL. Supports the templates ${tenantId} ${productId}',
       placeholder: 'https://api.business.com/iot/data',
     },
     method: { label: 'Method' },
@@ -265,7 +270,11 @@ export default {
 
   webhook: {
     name: 'WebHook',
-    url: { label: 'Webhook URL', help: 'Webhook receiver URL', placeholder: 'https://webhook.example.com/iot' },
+    url: {
+      label: 'Webhook URL',
+      help: 'Webhook receiver URL',
+      placeholder: 'https://webhook.example.com/iot',
+    },
     contentType: { label: 'Content-Type' },
     signMethod: {
       label: 'Sign Method',
@@ -294,7 +303,11 @@ export default {
       help: 'MQTT broker URL (tcp:// or ssl://)',
       placeholder: 'tcp://broker.example.com:1883 or ssl://broker.example.com:8883',
     },
-    clientId: { label: 'Client ID', help: 'MQTT clientId; auto-generated if empty', placeholder: 'thinglinks-bridge-[dsId]' },
+    clientId: {
+      label: 'Client ID',
+      help: 'MQTT clientId; auto-generated if empty',
+      placeholder: 'thinglinks-bridge-[dsId]',
+    },
     topicTemplate: {
       label: 'Topic Template',
       help: 'Target topic template, supports placeholders',
@@ -344,7 +357,7 @@ export default {
       placeholder: ' "productId": "[productId]", "deviceId": "[deviceIdentification]" ',
     },
     columnMapping: {
-      label: 'Column Mapping (incl. timestamp)',
+      label: 'Column Mapping (incl. Timestamp)',
       help: 'Column mapping JSON; timestamp field required',
       placeholder: ' "ts": "[timestamp]", "value": "[payload]" ',
     },
@@ -352,7 +365,8 @@ export default {
     password: { label: 'Password', help: 'TDengine default root/taosdata; AES encrypted' },
     presets: {
       local_default_label: 'Local TDengine',
-      local_default_description: 'Local TDengine + default root/taosdata + iot db + device_data STable',
+      local_default_description:
+        'Local TDengine + default root/taosdata + iot db + device_data STable',
     },
   },
 
@@ -367,8 +381,9 @@ export default {
     table: { label: 'Target Table', placeholder: 'device_data_wide' },
     columnMapping: {
       label: 'Column Mapping',
-      help: 'JSON: column: placeholder',
-      placeholder: ' "ts": "[timestamp]", "device_id": "[deviceIdentification]", "payload": "[payload]" ',
+      help: () => 'JSON: {table_column: placeholder}',
+      placeholder:
+        ' "ts": "[timestamp]", "device_id": "[deviceIdentification]", "payload": "[payload]" ',
     },
     useAsyncInsert: {
       label: 'Async Insert',
@@ -392,10 +407,14 @@ export default {
     },
     url: { label: 'URL', placeholder: 'http://influx.example.com:8086' },
     org: { label: 'Org', help: 'Required for V2; optional for V1', placeholder: 'iot-org' },
-    bucket: { label: 'Bucket / Database', help: 'V2: bucket / V1: database', placeholder: 'device_metrics' },
+    bucket: {
+      label: 'Bucket / Database',
+      help: 'V2: bucket / V1: database',
+      placeholder: 'device_metrics',
+    },
     measurement: {
       label: 'Measurement',
-      help: 'Target measurement; supports [productId]',
+      help: () => 'Target measurement name. Supports the template ${productId}',
       placeholder: 'device_data',
     },
     tagsMapping: {
@@ -421,7 +440,11 @@ export default {
     name: 'Apache IoTDB',
     host: { label: 'Host', placeholder: 'iotdb.example.com' },
     port: { label: 'Port' },
-    storageGroup: { label: 'Storage Group', help: 'IoTDB storage group, e.g. root.iot', placeholder: 'root.iot' },
+    storageGroup: {
+      label: 'Storage Group',
+      help: 'IoTDB storage group, e.g. root.iot',
+      placeholder: 'root.iot',
+    },
     timeseriesTemplate: {
       label: 'Timeseries Template',
       help: 'Timeseries path template; per-device timeseries',
@@ -444,7 +467,8 @@ export default {
     table: { label: 'Target Table', placeholder: 'iot_data' },
     columnMapping: {
       label: 'Column Mapping',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onConflict: {
       label: 'Conflict Strategy',
@@ -470,11 +494,15 @@ export default {
     name: 'MongoDB',
     uri: {
       label: 'Connection URI',
-      help: 'MongoDB URI; can include user:pass＠ inline',
+      help: "MongoDB URI; can include user:pass{'@'} inline",
       placeholder: 'mongodb://host:27017 or mongodb+srv://...',
     },
     database: { label: 'Database', placeholder: 'iot' },
-    collection: { label: 'Collection', help: 'Collection; supports [productId]', placeholder: 'device_data' },
+    collection: {
+      label: 'Collection',
+      help: () => 'Collection name. Supports the template ${productId}',
+      placeholder: 'device_data',
+    },
     writeMode: {
       label: 'Write Mode',
       opt_INSERT: 'INSERT (new doc per message)',
@@ -510,7 +538,11 @@ export default {
       help: 'Full Pulsar topic path; supports persistent/non-persistent',
       placeholder: 'persistent://tenant/namespace/topic',
     },
-    producerName: { label: 'Producer Name', help: 'Optional; auto-generated if empty', placeholder: 'iot-bridge' },
+    producerName: {
+      label: 'Producer Name',
+      help: 'Optional; auto-generated if empty',
+      placeholder: 'iot-bridge',
+    },
     sendMode: {
       label: 'Send Mode',
       opt_ASYNC: 'ASYNC (high throughput)',
@@ -557,13 +589,14 @@ export default {
     jdbcUrl: { label: 'JDBC URL', placeholder: 'jdbc:dm://host:5236/DAMENG' },
     username: { label: 'Username', placeholder: 'SYSDBA' },
     schemaName: { label: 'Schema', help: 'Defaults to user-named schema; optional' },
-    table: { label: 'Target table', placeholder: 'iot_data or IOT.iot_data' },
+    table: { label: 'Target Table', placeholder: 'iot_data or IOT.iot_data' },
     columnMapping: {
-      label: 'Column mapping',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      label: 'Column Mapping',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onDuplicate: {
-      label: 'Conflict strategy',
+      label: 'Conflict Strategy',
       opt_INSERT: 'INSERT (throw on conflict)',
       opt_UPDATE: 'UPDATE (MERGE INTO)',
       opt_IGNORE: 'IGNORE (skip on conflict)',
@@ -581,19 +614,20 @@ export default {
     jdbcUrl: { label: 'JDBC URL', placeholder: 'jdbc:kingbase8://host:54321/dbname' },
     username: { label: 'Username', placeholder: 'system' },
     schemaName: { label: 'Schema', help: 'Defaults to public (PG-compatible)' },
-    table: { label: 'Target table', placeholder: 'iot_data' },
+    table: { label: 'Target Table', placeholder: 'iot_data' },
     columnMapping: {
-      label: 'Column mapping',
-      placeholder: ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
+      label: 'Column Mapping',
+      placeholder:
+        ' "device_id": "[deviceIdentification]", "ts": "[timestamp]", "payload": "[payload]" ',
     },
     onConflict: {
-      label: 'Conflict strategy',
+      label: 'Conflict Strategy',
       opt_INSERT: 'INSERT (throw on conflict)',
       opt_UPSERT: 'UPSERT (ON CONFLICT DO UPDATE)',
       opt_IGNORE: 'IGNORE (ON CONFLICT DO NOTHING)',
     },
     conflictKeys: {
-      label: 'UPSERT conflict keys',
+      label: 'UPSERT Conflict Keys',
       help: 'Required when onConflict=UPSERT; comma-separated column names',
       placeholder: 'device_id,ts',
     },

@@ -14,4 +14,7 @@ export default {
   entry: '辞書条目',
   dict: '辞書',
   basicInfo: '基本情報',
+  keyExists: 'この識別子は既に存在します',
+  rowError: '{row}行目 {column} の検証エラー：{message}',
+  validateFailed: '検証に失敗しました',
 };

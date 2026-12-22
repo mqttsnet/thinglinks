@@ -17,7 +17,7 @@
           :indent-with-tab="true"
           :style="{ height: '200px' }"
           :tab-size="2"
-          placeholder="groovy 脚本"
+          :placeholder="t('basic.msg.extendMsgTemplate.groovyPlaceholder')"
         />
       </template>
       <template #content="{ model, field }">
@@ -28,7 +28,7 @@
           :indent-with-tab="true"
           :style="{ height: '200px' }"
           :tab-size="2"
-          placeholder="Freemarker 脚本"
+          :placeholder="t('basic.msg.extendMsgTemplate.freemarkerPlaceholder')"
         />
       </template>
     </BasicForm>

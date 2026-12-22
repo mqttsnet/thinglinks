@@ -8,4 +8,5 @@ export default {
   keep30000: '30,000件保持',
   keep100000: '100,000件保持',
   clearAll: 'すべてクリア',
+  clearConfirm: 'データをクリーンアップしますか？',
 };

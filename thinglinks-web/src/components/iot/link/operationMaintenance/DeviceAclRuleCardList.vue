@@ -192,7 +192,8 @@
     props: {
       title: {
         type: String,
-        default: '列表',
+        default: () =>
+          useI18n().t('iot.link.operationMaintenance.accessControl.deviceAclRule.list'),
       },
       searchData: {
         type: Object,
@@ -260,6 +261,7 @@
       function handleView(record: Recordable, e: Event) {
         e?.stopPropagation();
         push({
+          // i18n-ignore: 路由名称(菜单定义),不是界面文字
           name: 'ACL规则详情',
           params: { id: record.id },
         });

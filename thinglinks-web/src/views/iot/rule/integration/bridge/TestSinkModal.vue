@@ -22,9 +22,9 @@
       v-if="result?.success"
       status="success"
       :title="t('iot.rule.integration.bridge.tips.testSinkSuccess')"
-      :sub-title="
-        `messageId: ${result.messageId ?? '-'} · ${t('iot.rule.integration.bridge.testSink.latency')} ${result.latencyMs} ms`
-      "
+      :sub-title="`messageId: ${result.messageId ?? '-'} · ${t(
+        'iot.rule.integration.bridge.testSink.latency',
+      )} ${result.latencyMs} ms`"
     >
       <template #extra>
         <a-descriptions size="small" :column="1" bordered>
@@ -46,7 +46,9 @@
     >
       <template #extra>
         <div v-if="result.errorCode">errorCode: {{ result.errorCode }}</div>
-        <div>{{ t('iot.rule.integration.bridge.testSink.latency') }}: {{ result.latencyMs }} ms</div>
+        <div
+          >{{ t('iot.rule.integration.bridge.testSink.latency') }}: {{ result.latencyMs }} ms</div
+        >
       </template>
     </a-result>
 
@@ -91,14 +93,16 @@
 
   async function handleTest() {
     if (!ruleId.value) {
-      createMessage.error('规则 ID 缺失');
+      createMessage.error(t('iot.rule.integration.bridge.tips.ruleIdMissing'));
       return;
     }
     let envelope: any;
     try {
       envelope = JSON.parse(sampleJson.value || '{}');
     } catch (e: any) {
-      createMessage.error('样例 envelope JSON 格式错误：' + e.message);
+      createMessage.error(
+        t('iot.rule.integration.bridge.tips.sampleJsonInvalid', { message: e.message }),
+      );
       return;
     }
     try {
@@ -111,18 +115,19 @@
       } else {
         createMessage.error(
           (t('iot.rule.integration.bridge.tips.testSinkFailed') as string) +
-            (r?.errorMessage ? '：' + r.errorMessage : ''),
+            (r?.errorMessage ? t('common.colon') + r.errorMessage : ''),
         );
       }
     } catch (e: any) {
       result.value = {
         success: false,
         latencyMs: 0,
-        errorMessage: e?.message ?? '未知错误',
+        errorMessage: e?.message ?? t('iot.rule.integration.bridge.testSink.unknownError'),
       };
       createMessage.error(
-        (t('iot.rule.integration.bridge.tips.testSinkFailed') as string) +
-          '：' + (e?.message ?? '未知错误'),
+        t('iot.rule.integration.bridge.tips.testSinkFailedReason', {
+          reason: e?.message ?? t('iot.rule.integration.bridge.testSink.unknownError'),
+        }),
       );
     } finally {
       loading.value = false;

@@ -164,7 +164,7 @@ export const generatorCodeFormSchema = (): FormSchema[] => {
         ...enumComponentProps(DictEnum.FileOverrideStrategyEnum),
         isBtn: true,
       },
-      helpMessage: ['仅支持覆盖和忽略'],
+      helpMessage: [t('devOperation.developer.defGenTable.overwriteIgnoreOnly')],
     },
     {
       field: 'divider-selects1',

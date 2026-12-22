@@ -13,4 +13,6 @@ export default {
   updatedBy: '修改人',
   setting: '接口设置',
   submit: '提交',
+  codeExists: '接口编码已经存在',
+  scriptPlaceholder: 'groovy 脚本',
 };

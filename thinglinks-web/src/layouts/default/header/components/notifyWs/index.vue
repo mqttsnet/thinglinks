@@ -9,7 +9,7 @@
         <a-empty
           v-if="!listData.length"
           :image="emptyImage"
-          :description="t('layout.header.tooltipNotify') || '暂无新通知'"
+          :description="t('layout.header.tooltipNotify')"
           class="notify-empty"
         />
         <Tabs v-else>
@@ -42,7 +42,7 @@
   import { NoticeRemindModeEnum } from '/@/enums/biz/base';
   import NoticeList from './NoticeList.vue';
   import { TabItem } from './data';
-  import { useI18n } from "/@/hooks/web/useI18n";
+  import { useI18n } from '/@/hooks/web/useI18n';
   import { useModal } from '/@/components/Modal';
   import { getToken } from '/@/utils/auth';
 

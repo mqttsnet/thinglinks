@@ -15,4 +15,13 @@ export default {
   unbind: '解绑',
   expire: '已期限切れ',
   notExpired: '未期限切れ',
+  renewSuccess: '更新しました',
+  grantSuccess: '認可しました',
+  cancelSuccess: '認可を取り消しました',
+  selectAll: 'すべて選択',
+  unselectAll: 'すべて解除',
+  grantOverwriteTip:
+    'この画面は以前の認可を上書きします。権限を変更する場合は「更新」機能を使用してください',
+  selectedCount: '{count}件選択中（複数ページ可）',
+  clearSelection: 'クリア',
 };

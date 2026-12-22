@@ -2,7 +2,9 @@
   import { useRouter } from 'vue-router';
 
   import { Button, Card, Result } from 'ant-design-vue';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
+  const { t } = useI18n();
   const { replace } = useRouter();
   function handleLogin() {
     replace({ path: '/login' });
@@ -17,11 +19,15 @@
 </script>
 <template>
   <Card class="h-full">
-    <Result title="欢迎访问 ThingLinks 开放平台" status="404" sub-title="想要调用文档？请立即注册">
+    <Result
+      :title="t('basic.open.openDoc.welcomeTitle')"
+      status="404"
+      :sub-title="t('basic.open.openDoc.welcomeSubtitle')"
+    >
       <template #extra>
-        <Button type="primary" @click="handleHome">已登录，去申请秘钥</Button>
-        <Button type="primary" @click="handleLogin">去登录</Button>
-        <Button @click="handleDoc">看文档</Button>
+        <Button type="primary" @click="handleHome">{{ t('basic.open.openDoc.applyKeys') }}</Button>
+        <Button type="primary" @click="handleLogin">{{ t('basic.open.openDoc.goLogin') }}</Button>
+        <Button @click="handleDoc">{{ t('basic.open.openDoc.readDocs') }}</Button>
       </template>
     </Result>
   </Card>

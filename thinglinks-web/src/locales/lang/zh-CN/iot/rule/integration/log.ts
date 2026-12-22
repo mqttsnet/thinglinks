@@ -120,4 +120,5 @@ export default {
     exportSuccess: 'CSV 已开始下载',
     statisticsComingSoon: '24h 折线图功能后续版本上线',
   },
+  startTimeTo: '至',
 };

@@ -64,7 +64,7 @@
       function getTree() {
         const tree = unref(treeRef);
         if (!tree) {
-          throw new Error('树结构加载失败,请刷新页面');
+          throw new Error(t('iot.link.group.deviceGroup.treeLoadFailed'));
         }
         return tree;
       }
@@ -194,7 +194,7 @@
       async function batchDelete(ids: string[]) {
         createConfirm({
           iconType: 'warning',
-          content: t('iot.link.group.deviceGroupRel.delChildNodeTip'),
+          content: t('iot.link.group.deviceGroup.delChildNodeTip'),
           onOk: async () => {
             try {
               await remove(ids);

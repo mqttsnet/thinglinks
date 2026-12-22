@@ -25,13 +25,13 @@
             <div class="meta-line">
               <span>
                 <NumberOutlined />
-                {{ t('iot.rule.integration.subscription.sourceCode') }}：
+                {{ t('iot.rule.integration.subscription.sourceCode') }}{{ t('common.colon') }}
                 {{ detailData.sourceCode || '-' }}
               </span>
               <a-divider type="vertical" />
               <span>
                 <DatabaseOutlined />
-                {{ t('iot.rule.integration.subscription.dataSourceId') }}：
+                {{ t('iot.rule.integration.subscription.dataSourceId') }}{{ t('common.colon') }}
                 {{ detailData.dataSourceCode || detailData.dataSourceId || '-' }}
                 <span v-if="detailData.dataSourceName" class="ds-name-secondary">
                   ({{ detailData.dataSourceName }})

@@ -65,11 +65,7 @@
                   :title="t('common.tips.confirmDelete')"
                   @confirm="handleDelete(selectedGroup)"
                 >
-                  <a-button
-                    size="small"
-                    danger
-                    v-hasAnyPermission="['video:device:group:delete']"
-                  >
+                  <a-button size="small" danger v-hasAnyPermission="['video:device:group:delete']">
                     <template #icon><DeleteOutlined /></template>
                     {{ t('video.device.group.deleteGroup') }}
                   </a-button>
@@ -85,7 +81,9 @@
               </a-descriptions-item>
               <a-descriptions-item :label="t('video.device.group.enable')">
                 <a-tag :color="selectedGroup.enable ? 'success' : 'default'">
-                  {{ selectedGroup.enable ? t('thinglinks.common.yes') : t('thinglinks.common.no') }}
+                  {{
+                    selectedGroup.enable ? t('thinglinks.common.yes') : t('thinglinks.common.no')
+                  }}
                 </a-tag>
               </a-descriptions-item>
               <a-descriptions-item :label="t('video.device.group.remark')" :span="3">
@@ -161,12 +159,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { PageWrapper } from '/@/components/Page';
   import { useModal } from '/@/components/Modal';
-  import {
-    PlusOutlined,
-    EditOutlined,
-    DeleteOutlined,
-    LinkOutlined,
-  } from '@ant-design/icons-vue';
+  import { PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons-vue';
   import { ActionEnum } from '/@/enums/commonEnum';
   import { tree, remove, detail } from '/@/api/video/device/group';
   import { listByGroup, bind, unbind } from '/@/api/video/device/groupRelation';
@@ -233,10 +226,7 @@
         return data
           .map((node) => {
             const children = node.children ? filterTree(node.children, keyword) : [];
-            if (
-              node.groupName?.includes(keyword) ||
-              children.length > 0
-            ) {
+            if (node.groupName?.includes(keyword) || children.length > 0) {
               return { ...node, children };
             }
             return null;
@@ -315,7 +305,7 @@
           createMessage.success(t('video.device.group.bindSuccess'));
           loadDevices(selectedGroup.value.id);
         } catch (e: any) {
-          createMessage.error(e?.message || t('common.tips.operationFailed'));
+          createMessage.error(e?.message || t('video.device.group.operationFailed'));
         }
       }
 

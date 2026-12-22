@@ -61,7 +61,7 @@
       function getTree() {
         const tree = unref(treeRef);
         if (!tree) {
-          throw new Error('树结构加载失败,请刷新页面');
+          throw new Error(t('devOperation.system.defArea.treeLoadFailed'));
         }
         return tree;
       }
@@ -235,7 +235,7 @@
       async function batchDelete(ids: string[]) {
         createConfirm({
           iconType: 'warning',
-          content: '选中节点及其子结点将被永久删除, 是否确定删除？',
+          content: t('devOperation.system.defArea.confirmDeleteTree'),
           onOk: async () => {
             await remove(ids);
             createMessage.success(t('common.tips.deleteSuccess'));

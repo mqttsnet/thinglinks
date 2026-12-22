@@ -38,7 +38,7 @@
               <pre>
               <a-button
                 preIcon="ant-design:copy-outlined" style="float: left" type="link"
-                @click="handleCopy(value)">复制</a-button>
+                @click="handleCopy(value)">{{ t('common.title.copy') }}</a-button>
               <code class="hljs" v-html="highlightedCode(value, key)"></code>
             </pre>
             </TabPane>
@@ -152,7 +152,7 @@
 
       function handleCopy(value) {
         if (!value) {
-          createMessage.warning('当前页面无内容，无需复制。');
+          createMessage.warning(t('devOperation.developer.defGenTable.nothingToCopy'));
           return;
         }
         clipboardRef.value = value;
@@ -181,7 +181,7 @@
       function getKey(key) {
         const k = key.substring(key.lastIndexOf('/') + 1, key.indexOf('.ftl'));
         if (key.startsWith('sub-')) {
-          return k + '(从表)';
+          return k + t('devOperation.developer.defGenTable.subTableSuffix');
         }
         return k;
       }
@@ -218,7 +218,7 @@
     font-size: 13px;
     line-height: 1.42857143;
     color: #333;
-    word-break: break-all;
+    word-break: break-word;
     word-wrap: break-word;
     background-color: #f5f5f5;
     border: 1px solid #ccc;

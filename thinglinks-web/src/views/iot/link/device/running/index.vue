@@ -928,7 +928,7 @@
         font-size: 14px;
         font-weight: 600;
         color: #2a3547;
-        word-break: break-all;
+        word-break: break-word;
       }
 
       .arrow {

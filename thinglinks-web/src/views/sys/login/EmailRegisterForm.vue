@@ -6,7 +6,7 @@
         <Input
           v-model:value="formData.email"
           class="fix-auto-fill"
-          placeholder="邮箱"
+          :placeholder="t('sys.login.email')"
           size="large"
         />
       </FormItem>
@@ -15,7 +15,7 @@
           v-model:value="formData.code"
           :sendCodeApi="handleSendCode"
           class="fix-auto-fill"
-          placeholder="验证码"
+          :placeholder="t('sys.login.captcha')"
           size="large"
         />
       </FormItem>
@@ -91,27 +91,27 @@
   const getFormRules = {
     code: {
       required: true,
-      message: '请填写验证码',
+      message: t('sys.login.codeRequired'),
       trigger: 'change',
     },
     email: {
       required: true,
-      message: '请填写邮箱',
+      message: t('sys.login.emailRequired'),
       trigger: 'change',
     },
     password: {
       required: true,
-      message: '请填写密码',
+      message: t('sys.login.passwordRequired'),
       trigger: 'change',
     },
     confirmPassword: {
       required: true,
-      message: '请填写确认密码',
+      message: t('sys.login.confirmPasswordRequired'),
       trigger: 'change',
     },
     policy: {
       required: true,
-      message: '请勾选隐私政策',
+      message: t('sys.login.policyRequired'),
       validator: async (_: RuleObject, value: boolean) => {
         return !value ? Promise.reject(t('sys.login.policyPlaceholder')) : Promise.resolve();
       },
@@ -140,10 +140,10 @@
     try {
       data.key = MsgTemplateCodeEnum.REGISTER_EMAIL;
       const username = await registerByEmail(data);
-      createMessage.success(`注册成功,请使用${username}登录系统`);
+      createMessage.success(t('sys.login.registerSuccess', { username }));
       handleBackLogin();
     } catch (error) {
-      createMessage.error('注册失败');
+      createMessage.error(t('sys.login.registerFail'));
     }
   }
 </script>

@@ -125,12 +125,12 @@ export const editFormSchema = (param): FormSchema[] => {
         },
         options: [
           {
-            label: '私有资源',
+            label: t('devOperation.system.defFile.privateResource'),
             value: 'dev',
             key: 'dev',
           },
           {
-            label: '公共资源',
+            label: t('devOperation.system.defFile.publicResource'),
             value: 'public',
             key: 'public',
           },
@@ -154,8 +154,7 @@ export const editFormSchema = (param): FormSchema[] => {
       label: t('basic.system.baseFile.file'),
       field: 'file',
       component: 'Upload',
-      helpMessage:
-        '上面的3个参数可以实时控制本组件传递到后台的对应的参数，此功能一般只开放给开发人员调试使用。',
+      helpMessage: t('devOperation.system.defFile.paramsTip'),
       componentProps: {
         uploadParams: param,
         multiple: false,

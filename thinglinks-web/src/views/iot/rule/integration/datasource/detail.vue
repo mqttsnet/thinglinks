@@ -29,7 +29,7 @@
             <div class="meta-line">
               <span>
                 <NumberOutlined />
-                {{ t('iot.rule.integration.datasource.dataSourceCode') }}：
+                {{ t('iot.rule.integration.datasource.dataSourceCode') }}{{ t('common.colon') }}
                 {{ detailData.dataSourceCode || '-' }}
               </span>
               <a-divider type="vertical" />
@@ -40,7 +40,7 @@
               <a-divider type="vertical" />
               <span v-if="detailData.lastHealthCheckTime">
                 <SafetyCertificateOutlined />
-                {{ t('iot.rule.integration.datasource.detail.healthLastCheck') }}：
+                {{ t('iot.rule.integration.datasource.detail.healthLastCheck') }}{{ t('common.colon') }}
                 {{ detailData.lastHealthCheckTime }}
               </span>
               <span v-else class="hint">

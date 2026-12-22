@@ -1,10 +1,6 @@
 <template>
   <PageWrapper dense contentFullHeight>
-    <BasicTable
-      @register="registerTable"
-      :switchFlag="switchFlag"
-      @switch-change="getSwitchChange"
-    >
+    <BasicTable @register="registerTable" :switchFlag="switchFlag" @switch-change="getSwitchChange">
       <template #cardView="{ searchData, title }">
         <BusinessCardList
           ref="cardListRef"
@@ -13,7 +9,7 @@
           :title="title"
           :searchData="searchData"
           nameField="planName"
-          :nameFallback="t('common.undefinedText')"
+          :nameFallback="t('component.cardList.unnamed')"
           :fields="cardFields"
           statusField="planStatus"
           :statusOnlineValue="'1'"
@@ -75,15 +71,25 @@
                 auth: 'video:record:plan:add',
               },
               {
-                tooltip: record.planStatus === '1' ? t('video.record.plan.deactivate') : t('video.record.plan.activate'),
-                icon: record.planStatus === '1' ? 'ant-design:pause-circle-outlined' : 'ant-design:play-circle-outlined',
+                tooltip:
+                  record.planStatus === '1'
+                    ? t('video.record.plan.deactivate')
+                    : t('video.record.plan.activate'),
+                icon:
+                  record.planStatus === '1'
+                    ? 'ant-design:pause-circle-outlined'
+                    : 'ant-design:play-circle-outlined',
                 color: record.planStatus === '1' ? 'warning' : 'success',
                 auth: 'video:record:plan:activate',
-                popConfirm: record.planStatus === '1' ? {
-                  title: t('video.record.plan.confirmDeactivate'),
-                  confirm: handleToggleStatus.bind(null, record),
-                } : undefined,
-                onClick: record.planStatus !== '1' ? handleToggleStatus.bind(null, record) : undefined,
+                popConfirm:
+                  record.planStatus === '1'
+                    ? {
+                        title: t('video.record.plan.confirmDeactivate'),
+                        confirm: handleToggleStatus.bind(null, record),
+                      }
+                    : undefined,
+                onClick:
+                  record.planStatus !== '1' ? handleToggleStatus.bind(null, record) : undefined,
               },
               {
                 tooltip: t('common.title.delete'),

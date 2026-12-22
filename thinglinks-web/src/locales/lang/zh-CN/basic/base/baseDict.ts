@@ -9,4 +9,9 @@ export default {
   importDict: '导入系统字典',
   dictTitle: '字典【{name}】的明细列表',
   pleaseSelectDict: '请选择字典',
+  keyExists: '标识已经存在',
+  selectDictFirst: '请先选择字典',
+  titleHelp1: '1. 个性字典不能新增，只能导入系统字典，并对系统字典进行个性化调整',
+  titleHelp2: '2. 个性字典不存在，则使用系统字典',
+  titleHelp3: '3. 个性字典存在，则使用个性字典',
 };

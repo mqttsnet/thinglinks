@@ -25,4 +25,10 @@ export default {
   download: 'ダウンロード開発者秘钥',
   settingSuccess: '設定成功',
   notifyUrl: '通知アドレス',
+  validRange: '{start}～{end}',
+  validUntil: '{end}まで',
+  validFrom: '{start}から無期限',
+  required: '必須項目',
+  approve: '承認',
+  reject: '差し戻し',
 };

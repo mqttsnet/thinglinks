@@ -9,12 +9,13 @@ export default {
   streamIdentification: 'ストリームID',
   url: 'ソースURL',
   urlHelp:
-    'ZLM が直接プルするURL。RTSP / RTMP / HLS 等。\n例：rtsp://admin:pass＠192.168.1.108:554/h264/ch1/main/av_stream',
+    "ZLM が直接プルするURL。RTSP / RTMP / HLS 等。\n例：rtsp://admin:pass{'@'}192.168.1.108:554/h264/ch1/main/av_stream",
   srcUrl: 'ソースURL（FFmpeg）',
   srcUrlHelp:
     'FFmpeg 入力。HTTP-MP4 / MMS / 特殊な RTSP 等、ffmpeg のリマックス・トランスコードが必要な場面で使用。',
   dstUrl: '出力URL',
-  dstUrlHelp: 'FFmpeg モード時のみ。バックエンドが「メディアノード + アプリ + ストリーム識別子」で自動組み立て。表示のみ。',
+  dstUrlHelp:
+    'FFmpeg モード時のみ。バックエンドが「メディアノード + アプリ + ストリーム識別子」で自動組み立て。表示のみ。',
   timeoutMs: 'タイムアウト(s)',
   timeoutMsHelp: 'FFmpeg 起動後、ストリーム準備完了を待つ秒数。既定 15 秒。',
   ffmpegCmdKey: 'FFmpegテンプレートキー',

@@ -36,9 +36,11 @@ export default {
   },
   confirm: {
     rollbackTitle: 'Rollback to this version?',
-    rollbackContent: 'The latest live version will be switched back to {version} and any canary config will be cleared. Continue?',
+    rollbackContent:
+      'The latest live version will be switched back to {version} and any canary config will be cleared. Continue?',
     purgeTitle: 'Archive this version?',
-    purgeContent: '{version} will be marked archived and its TD historical resources will be cleaned up. This is irreversible.',
+    purgeContent:
+      '{version} will be marked archived and its TD historical resources will be cleaned up. This is irreversible.',
   },
   tip: {
     rollbackOk: 'Rolled back',
@@ -46,7 +48,8 @@ export default {
     archiveOk: 'Archived',
     archiveFail: 'Archive failed',
     noLiveVersion: 'This product has never been published — no live version to diff against',
-    noPreviousPublished: 'This is the earliest published version — no older version to diff against',
+    noPreviousPublished:
+      'This is the earliest published version — no older version to diff against',
   },
   diffVsCurrent: 'Diff vs latest live version',
   changeLogDrawerTitle: 'Change log',
@@ -56,7 +59,7 @@ export default {
     tabVisual: 'Visual',
     tabRaw: 'Raw JSON',
     productInfo: 'Product basics',
-    productIdentification: 'Product ID',
+    productIdentification: 'Product Identifier',
     publishTime: 'Published at',
     services: 'Services',
     noServices: 'No services defined in this version',
@@ -105,7 +108,7 @@ export default {
       protocolType: 'Protocol',
       activeVersionNo: 'Version ID',
       appId: 'App ID',
-      remark: 'Remark',
+      remark: 'Remarks',
       serviceCode: 'Service code',
       serviceName: 'Service name',
       serviceType: 'Service type',

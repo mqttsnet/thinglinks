@@ -14,16 +14,19 @@
           <TableAction
             :actions="[
               {
+                /* i18n-ignore: 未使用的 activiti 页面 */
                 label: '编辑',
                 auth: RoleEnum.BASIC_FLOW_ACTIVITI_MODEL_EDIT,
                 onClick: handleEdit.bind(null, record),
               },
               {
+                /* i18n-ignore: 未使用的 activiti 页面 */
                 label: '发布',
                 auth: RoleEnum.BASIC_FLOW_ACTIVITI_MODEL_PUBLISH,
                 onClick: handlePublish.bind(null, record),
               },
               {
+                /* i18n-ignore: 未使用的 activiti 页面 */
                 label: '下载',
                 auth: RoleEnum.BASIC_FLOW_ACTIVITI_MODEL_DOWNLOAD,
                 onClick: handleDownload.bind(null, record),
@@ -75,6 +78,7 @@
 
       // 表格
       const [registerTable, { reload }] = useTable({
+        // i18n-ignore: 未使用的 activiti 页面
         title: '流程管理',
         api: page,
         columns,
@@ -152,6 +156,7 @@
         try {
           openFullLoading();
           await publish(record.id);
+          // i18n-ignore: 未使用的 activiti 页面
           createMessage.success('发布成功');
         } finally {
           closeFullLoading();

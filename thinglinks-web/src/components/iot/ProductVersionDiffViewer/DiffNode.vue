@@ -286,7 +286,7 @@
       min-width: 96px;
       max-width: 160px;
       color: #8c97a5;
-      word-break: break-all;
+      word-break: break-word;
     }
 
     .f-val {
@@ -305,7 +305,7 @@
       border-radius: 4px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       white-space: pre-wrap;
-      word-break: break-all;
+      word-break: break-word;
     }
 
     .v-before {

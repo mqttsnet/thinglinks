@@ -45,4 +45,8 @@ export default {
     used: '已经使用量',
     usage: 'リソース的使用率',
   },
+  druid: {
+    tips: '監視ページはデフォルトで無効です。バックエンドサービスに環境変数 DRUID_LOGIN_USERNAME と DRUID_LOGIN_PASSWORD を設定して再起動した後、このアカウントでログインしてください。',
+    visit: 'Druidを開く',
+  },
 };

@@ -59,11 +59,14 @@ export function useIsvIndex() {
         width: 350,
         format: (_, row) => {
           if (row.startExpirationTime !== null && row.endExpirationTime !== null) {
-            return `${row.startExpirationTime}至${row.endExpirationTime}`;
+            return t('devOperation.sop.sopIsvInfo.validRange', {
+              start: row.startExpirationTime,
+              end: row.endExpirationTime,
+            });
           } else if (row.startExpirationTime === null && row.endExpirationTime !== null) {
-            return `截止至${row.endExpirationTime}`;
+            return t('devOperation.sop.sopIsvInfo.validUntil', { end: row.endExpirationTime });
           } else if (row.startExpirationTime !== null && row.endExpirationTime === null) {
-            return `${row.startExpirationTime}至永久`;
+            return t('devOperation.sop.sopIsvInfo.validFrom', { start: row.startExpirationTime });
           } else {
             return t('common.permanentlyValid');
           }

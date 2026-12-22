@@ -318,7 +318,7 @@
 
             p {
               width: 100%;
-              word-break: break-all;
+              word-break: break-word;
               text-overflow: ellipsis;
               display: -webkit-box;
               -webkit-box-orient: vertical;

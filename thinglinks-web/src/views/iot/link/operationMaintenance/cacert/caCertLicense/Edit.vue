@@ -192,7 +192,7 @@
     .mono-text {
       color: #2a3547;
       font-family: ui-monospace, SFMono-Regular, 'Roboto Mono', monospace;
-      word-break: break-all;
+      word-break: break-word;
     }
   }
 </style>

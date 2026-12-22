@@ -54,7 +54,7 @@
                     class="biz-card__field"
                     :class="{ 'biz-card__field--multiline': field.multiline }"
                   >
-                    <div class="biz-card__label">{{ field.label }}</div>
+                    <div class="biz-card__label" :title="field.label">{{ field.label }}</div>
                     <div class="biz-card__value" :title="getFieldValue(record, field)">
                       {{ getFieldValue(record, field) }}
                     </div>
@@ -256,7 +256,7 @@
   );
 
   const getRecordName = (record: any): string => {
-    return record[props.nameField] || props.nameFallback || t('common.undefinedText');
+    return record[props.nameField] || props.nameFallback || t('component.cardList.unnamed');
   };
 
   /**
@@ -538,10 +538,10 @@
 
       .biz-card__label {
         font-size: 11px;
+        overflow: hidden;
         color: @text-color-help-dark;
+        text-overflow: ellipsis;
         white-space: nowrap;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
         margin-bottom: 1px;
       }
 
@@ -808,6 +808,10 @@
         column-gap: 8px;
         margin-bottom: 6px;
 
+        &:lang(en) {
+          grid-template-columns: 90px minmax(0, 1fr);
+        }
+
         .biz-card__label {
           margin-bottom: 0;
           overflow: hidden;
@@ -826,7 +830,7 @@
           font-size: 13px;
           line-height: 1.45;
           white-space: normal;
-          word-break: break-all;
+          word-break: break-word;
           -webkit-box-orient: vertical;
           -webkit-line-clamp: 2;
         }

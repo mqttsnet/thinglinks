@@ -4,7 +4,7 @@ const { t } = useI18n();
 export const paramTableColumns = (emit: any, tableRef: any): VxeGridPropTypes.Columns => {
   return [
     {
-      title: '序号',
+      title: t('devOperation.ops.defMsgTemplate.seq'),
       field: 'seq',
       type: 'seq',
       fixed: 'left',
@@ -12,13 +12,13 @@ export const paramTableColumns = (emit: any, tableRef: any): VxeGridPropTypes.Co
       align: 'center',
     },
     {
-      title: '参数名称',
+      title: t('devOperation.ops.defMsgTemplate.paramName'),
       field: 'key',
       showOverflow: 'tooltip',
       align: 'center',
       editRender: {
         name: 'AInput',
-        placeholder: '请点击输入',
+        placeholder: t('devOperation.ops.defMsgTemplate.clickToInput'),
         events: {
           change: () => {
             const recordset = tableRef.value?.getRecordset();
@@ -29,13 +29,13 @@ export const paramTableColumns = (emit: any, tableRef: any): VxeGridPropTypes.Co
       },
     },
     {
-      title: '值',
+      title: t('devOperation.ops.defMsgTemplate.paramValue'),
       field: 'value',
       showOverflow: 'tooltip',
       align: 'center',
       editRender: {
         name: 'AInput',
-        placeholder: '请点击输入',
+        placeholder: t('devOperation.ops.defMsgTemplate.clickToInput'),
         events: {
           change: () => {
             const recordset = tableRef.value?.getRecordset();
@@ -47,7 +47,7 @@ export const paramTableColumns = (emit: any, tableRef: any): VxeGridPropTypes.Co
     },
     {
       width: 160,
-      title: '操作',
+      title: t('devOperation.ops.defMsgTemplate.action'),
       align: 'center',
       slots: { default: 'action' },
       fixed: 'right',
@@ -58,7 +58,7 @@ export const paramTableColumns = (emit: any, tableRef: any): VxeGridPropTypes.Co
 export const recipientTableColumns = (emit: any, tableRef: any): VxeGridPropTypes.Columns => {
   return [
     {
-      title: '序号',
+      title: t('devOperation.ops.defMsgTemplate.seq'),
       field: 'seq',
       type: 'seq',
       fixed: 'left',
@@ -72,7 +72,7 @@ export const recipientTableColumns = (emit: any, tableRef: any): VxeGridPropType
       align: 'center',
       editRender: {
         name: 'AInput',
-        placeholder: '请点击输入',
+        placeholder: t('devOperation.ops.defMsgTemplate.clickToInput'),
         events: {
           change: () => {
             const recordset = tableRef.value?.getRecordset();
@@ -83,13 +83,13 @@ export const recipientTableColumns = (emit: any, tableRef: any): VxeGridPropType
       },
     },
     {
-      title: '扩展信息',
+      title: t('devOperation.ops.defMsgTemplate.ext'),
       field: 'ext',
       showOverflow: 'tooltip',
       align: 'center',
       editRender: {
         name: 'AInput',
-        placeholder: '请点击输入',
+        placeholder: t('devOperation.ops.defMsgTemplate.clickToInput'),
         events: {
           change: () => {
             const recordset = tableRef.value?.getRecordset();
@@ -101,7 +101,7 @@ export const recipientTableColumns = (emit: any, tableRef: any): VxeGridPropType
     },
     {
       width: 160,
-      title: '操作',
+      title: t('devOperation.ops.defMsgTemplate.action'),
       align: 'center',
       slots: { default: 'action' },
       fixed: 'right',

@@ -35,7 +35,8 @@ export default {
     ruleCode: '外部システムから参照する業務コード。空欄なら自動生成',
     appId: 'マルチテナント環境でのルール所属アプリケーション分離単位',
     direction: '送信=プラットフォーム→外部 / 受信=外部→プラットフォーム',
-    dataSourceId: '既存のデータソースを選択。下の「アクション設定」が選択した protocol に応じて動的変化',
+    dataSourceId:
+      '既存のデータソースを選択。下の「アクション設定」が選択した protocol に応じて動的変化',
     qos: 'ルール単位の QoS 上書き。NULL = データソースの default_qos を継承',
     rateLimitQps: 'ルール単位の QPS 制限上書き。NULL = 継承 / 0 = 無制限',
     retryMaxTimes: 'ルール単位の最大リトライ上書き。NULL = データソース default を継承',
@@ -90,6 +91,9 @@ export default {
     logEmpty: 'ログがありません',
     viewAllLogs: 'すべてのログを見る',
     encryptedHint: 'アクション設定は暗号化保存。本番環境では機密フィールドが自動マスク',
+    field: '項目',
+    ruleValue: 'ルール値',
+    dsDefault: 'データソースの既定値',
   },
   action: {
     add: 'ルール追加',
@@ -113,10 +117,14 @@ export default {
       '注：アクション設定は暗号化保存され、リストAPIではマスクされます（インライントークン漏洩防止）',
     testSinkSuccess: '送信成功',
     testSinkFailed: '送信失敗',
+    ruleIdMissing: 'ルール ID がありません',
+    sampleJsonInvalid: 'サンプル envelope の JSON 形式が不正です：{message}',
+    testSinkFailedReason: '送信に失敗しました：{reason}',
   },
   testSink: {
     sampleLabel: 'サンプル envelope（JSON 形式、byte[] ボディとしてシンクに送信）',
-    samplePlaceholder: 'JSON envelope を入力。tenantId / productIdentification / deviceIdentification / actionType / topic / payload / ts フィールドを含めてください',
+    samplePlaceholder:
+      'JSON envelope を入力。tenantId / productIdentification / deviceIdentification / actionType / topic / payload / ts フィールドを含めてください',
     result: '送信結果',
     latency: '所要時間',
     unknownError: '不明なエラー',
@@ -137,7 +145,8 @@ export default {
       topicPatterns: {
         label: 'MQTT トピックパターン',
         // ${} プレースホルダの字面値;関数式メッセージで vue-i18n の補間を回避
-        help: () => '複数選択可;「トピック選択」ボタンで製品の基本 topic から選ぶか、+/# ワイルドカードや ${app_id}/${device_identification} 等のプレースホルダー含む独自テンプレートを記述可能。空 = topic 制約なし、全 topic マッチ。',
+        help: () =>
+          '複数選択可;「トピック選択」ボタンで製品の基本 topic から選ぶか、+/# ワイルドカードや ${app_id}/${device_identification} 等のプレースホルダー含む独自テンプレートを記述可能。空 = topic 制約なし、全 topic マッチ。',
       },
       payloadKinds: {
         label: 'データ形態',
@@ -240,7 +249,8 @@ export default {
         },
         fieldMapping: {
           label: 'フィールドマッピング',
-          placeholder: '["sourceField":"device_id","targetField":"deviceIdentification","sourceField":"ts","targetField":"timestamp","transform":"TIMESTAMP_TO_LONG"]',
+          placeholder:
+            '["sourceField":"device_id","targetField":"deviceIdentification","sourceField":"ts","targetField":"timestamp","transform":"TIMESTAMP_TO_LONG"]',
           help: 'JSON 配列：サードパーティフィールド → プラットフォームフィールド',
         },
       },
@@ -261,7 +271,10 @@ export default {
     },
     proto: {
       kafka: {
-        partitionKey: { label: 'パーティションキーテンプレート', help: 'デバイス ID で一貫性ハッシュパーティショニング' },
+        partitionKey: {
+          label: 'パーティションキーテンプレート',
+          help: 'デバイス ID で一貫性ハッシュパーティショニング',
+        },
         headers: { label: 'カスタム Headers', help: 'JSON 形式' },
       },
       redis: {
@@ -271,7 +284,10 @@ export default {
       },
       rocketmq: {
         tag: { label: 'Tag テンプレート' },
-        hashKey: { label: '順序メッセージ hashKey', help: '同じ hashKey は同じキューへ；順序消費保証' },
+        hashKey: {
+          label: '順序メッセージ hashKey',
+          help: '同じ hashKey は同じキューへ；順序消費保証',
+        },
       },
       rabbitmq: {
         routingKey: { label: 'Routing Key' },
@@ -280,7 +296,8 @@ export default {
       mysql: {
         columnMapping: {
           label: 'フィールドマッピング',
-          placeholder: '"device_id":"[deviceIdentification]","ts":"[timestamp]","payload":"[payload]"',
+          placeholder:
+            '"device_id":"[deviceIdentification]","ts":"[timestamp]","payload":"[payload]"',
           help: 'JSON 形式；空欄 = データソースデフォルト',
         },
         onDuplicate: { label: '競合戦略' },
@@ -288,7 +305,10 @@ export default {
       http: {
         headers: { label: 'カスタム Headers' },
         queryParams: { label: 'Query Params' },
-        bodyWrap: { label: 'Body ラップ', help: 'false = payload を直接送信；true = data: payload でラップ' },
+        bodyWrap: {
+          label: 'Body ラップ',
+          help: () => 'false=payload をそのまま送信；true={data: payload} でラップ',
+        },
       },
       webhook: {
         headers: { label: 'カスタム Headers' },
@@ -323,7 +343,10 @@ export default {
         columnMapping: { label: 'フィールドマッピング' },
       },
       postgresql: {
-        tableOverride: { label: 'ターゲットテーブル', placeholder: '空欄 = データソースデフォルト（schema.table）' },
+        tableOverride: {
+          label: 'ターゲットテーブル',
+          placeholder: '空欄 = データソースデフォルト（schema.table）',
+        },
         columnMapping: {
           label: 'フィールドマッピング',
           placeholder: '"device_id":"[deviceIdentification]","payload":"[payload]"',
@@ -336,7 +359,10 @@ export default {
       },
       pulsar: {
         topicOverride: { label: 'Topic' },
-        messageKey: { label: 'メッセージ Key', help: 'Pulsar ルーティング / Key_Shared 購読に影響' },
+        messageKey: {
+          label: 'メッセージ Key',
+          help: 'Pulsar ルーティング / Key_Shared 購読に影響',
+        },
         messageProperties: { label: 'Message Properties' },
         sendModeOverride: { label: '送信モード' },
       },
@@ -352,13 +378,87 @@ export default {
         onDuplicate: { label: '競合戦略' },
       },
       kingbase: {
-        tableOverride: { label: 'ターゲットテーブル', placeholder: '空欄 = データソースデフォルト（schema.table）' },
+        tableOverride: {
+          label: 'ターゲットテーブル',
+          placeholder: '空欄 = データソースデフォルト（schema.table）',
+        },
         columnMapping: {
           label: 'フィールドマッピング',
           placeholder: '"device_id":"[deviceIdentification]","payload":"[payload]"',
         },
         onConflict: { label: '競合戦略' },
       },
+    },
+  },
+  presets: {
+    all_publish_kafka: {
+      label: 'すべての PUBLISH → Kafka',
+      description: '全デバイスデータを外部 Kafka にミラー（最も一般的、設定不要）',
+    },
+    alarm_temperature_kafka: {
+      label: '温度アラーム → Kafka',
+      description: 'JSONPath で温度 > 80 を抽出し、アラームチャネルへ送信',
+    },
+    heartbeat_redis: {
+      label: 'ハートビートイベント → Redis Stream',
+      description:
+        'CONNECT/DISCONNECT イベントを Redis Stream に書き込み、監視ダッシュボードで利用',
+    },
+    all_to_http: {
+      label: '全データ → HTTP 業務 API',
+      description: 'すべての PUBLISH イベントを業務側の HTTP API に POST',
+    },
+    webhook_dingtalk: {
+      label: 'アラームイベント → DingTalk Webhook',
+      description: '高温アラームを DingTalk ボットに送信（HMAC_SHA256 署名付き）',
+    },
+    storage_mysql: {
+      label: 'デバイスデータ → MySQL 履歴テーブル',
+      description: 'すべての PUBLISH イベントを製品別テーブルで MySQL に保存（データアーカイブ）',
+    },
+    iot_to_tdengine: {
+      label: 'IoT データ → TDengine 時系列',
+      description:
+        'デバイスの PUBLISH データを TDengine のスーパーテーブルに書き込み（IoT 時系列に最適）',
+    },
+    iot_to_clickhouse: {
+      label: 'IoT データ → ClickHouse OLAP',
+      description: 'デバイスデータを ClickHouse のワイドテーブルに書き込み（リアルタイム分析向け）',
+    },
+    iot_to_influxdb: {
+      label: 'IoT データ → InfluxDB v2',
+      description:
+        'デバイスデータを InfluxDB v2 の measurement に書き込み（OSS 時系列エコシステム）',
+    },
+    iot_to_iotdb: {
+      label: 'IoT データ → Apache IoTDB',
+      description: 'デバイスデータを IoTDB の時系列に書き込み（エッジ + クラウド）',
+    },
+    iot_to_postgresql: {
+      label: 'IoT データ → PostgreSQL UPSERT',
+      description: 'デバイスデータを PostgreSQL に UPSERT（device_id+ts 主キーで冪等）',
+    },
+    iot_to_mongodb: {
+      label: 'IoT データ → MongoDB UPSERT',
+      description: 'デバイス単位で MongoDB に UPSERT（デバイスごとに最新 1 件を保持）',
+    },
+    iot_to_pulsar: {
+      label: 'IoT データ → Apache Pulsar',
+      description: 'デバイスデータを Pulsar の topic に配信（マルチテナント・高スループット）',
+    },
+    mqtt_forward: {
+      label: 'MQTT 転送（デバイス publish を模擬）',
+      description:
+        '外部メッセージをプラットフォームのデバイス publish として扱い、既存のデータ経路を再利用',
+    },
+    raw_insert: {
+      label: 'DeviceAction に直接書き込み',
+      description:
+        'プロトコル経路を通さず device_action テーブルに直接書き込み（外部の履歴データの取り込み向け）',
+    },
+    rule_trigger: {
+      label: 'シーン連携をトリガー',
+      description: '受信メッセージをルールエンジンに渡し、定義済みのシーン連携をトリガー',
     },
   },
 };

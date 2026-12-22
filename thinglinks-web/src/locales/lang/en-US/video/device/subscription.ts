@@ -10,9 +10,9 @@ export default {
   priorityFilter: 'Priority Filter',
   priorityFilterAll: 'All',
   receiverScope: 'Receiver Scope',
-  atAll: '＠All',
+  atAll: "{'@'}All",
   status: 'Status',
-  createdTime: 'Created',
+  createdTime: 'Created At',
 
   event: {
     ALARM: 'Alarm',
@@ -23,7 +23,7 @@ export default {
 
   scope: {
     SELF: 'Creator',
-    ORG: 'Creator Org',
+    ORG: "Creator's Org",
     CUSTOM: 'Custom',
   },
 
@@ -40,22 +40,22 @@ export default {
   priorityFilterHelp: 'Comma-separated, e.g. 1,2,3,4 (empty = all)',
   recipientIds: 'Recipient IDs',
   recipientIdsHelp: 'User IDs, comma-separated (within your dept only)',
-  atAllLabel: '＠All',
+  atAllLabel: "{'@'}All",
   jumpUrlTemplate: 'Jump URL Template',
   jumpUrlTemplateHelp: 'Supports variables: [sys.domain], [bizId] etc.',
   msgTemplate: 'Message Template',
   msgTemplatePlaceholder: 'Supports [var] placeholders, Markdown for DingTalk/WeChat',
   msgTemplateHelp: 'Leave empty to use base template default content',
-  remark: 'Remark',
+  remark: 'Remarks',
 
   rule: {
-    subscriptionName: 'Please input subscription name',
-    channelType: 'Please select channel type',
-    templateCode: 'Please input template code',
-    eventTypes: 'Please select event types',
-    token: 'Please input Token',
-    secret: 'Please input Secret',
-    appId: 'Please input AppId',
-    appSecret: 'Please input AppSecret',
+    subscriptionName: 'Enter the subscription name',
+    channelType: 'Select a channel type',
+    templateCode: 'Enter the template code',
+    eventTypes: 'Select event types',
+    token: 'Enter the token',
+    secret: 'Enter the secret',
+    appId: 'Enter the AppId',
+    appSecret: 'Enter the AppSecret',
   },
 };

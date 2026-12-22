@@ -19,4 +19,10 @@ export default {
   createdBy: '创建人id',
   updatedBy: '修改人id',
   tenantId: '租户ID',
+  retry: '重试',
+  endPush: '结束推送',
+  confirmEnd: '是否确认要结束重试',
+  endSuccess: '结束成功',
+  confirmPush: '是否确认要推送吗？',
+  pushSuccess: '推送成功',
 };
