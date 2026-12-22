@@ -63,6 +63,123 @@ WHERE parent.parent_id = 0 AND parent.key_ = 'BRIDGE_PAYLOAD_KIND'
       SELECT 1 FROM def_dict existing WHERE existing.parent_id = parent.id AND existing.key_ = seed.dict_key
   );
 
+-- 字典英文翻译更正。只更新英文仍为出厂值的字典，改过翻译的条目保持不变。
+DROP TEMPORARY TABLE IF EXISTS tmp_dict_en_fix;
+CREATE TEMPORARY TABLE tmp_dict_en_fix (
+  parent_key varchar(255) COLLATE utf8mb4_bin NOT NULL,
+  key_ varchar(255) COLLATE utf8mb4_bin NOT NULL,
+  old_en varchar(255) COLLATE utf8mb4_bin NOT NULL,
+  new_en varchar(255) COLLATE utf8mb4_bin NOT NULL
+);
+INSERT INTO tmp_dict_en_fix (parent_key, key_, old_en, new_en) VALUES
+  ('', 'TEST_ADD_DICT', 'Plastic Dictionary', 'Integer Dictionary'),
+  ('', 'DefTenantStatusEnum', 'Status', 'Tenant Review Status'),
+  ('DateType', 'MONTH', 'January', 'One Month'),
+  ('', 'AuditStatusEnum', 'Audit Status', 'Review Status'),
+  ('ACCESS_MODE', 'R', 'Readable', 'Read Only'),
+  ('ACCESS_MODE', 'RE', 'Readable Report', 'Read Only + Report'),
+  ('ACCESS_MODE', 'RWE', 'Read/Write Report', 'Read/Write + Report'),
+  ('AuditStatusEnum', '0', 'Initialization', 'Initial'),
+  ('AuditStatusEnum', '1', 'Applying', 'Pending'),
+  ('AuditStatusEnum', '2', 'Passed', 'Approved'),
+  ('BASE_POSITION_STATUS', '10', 'On Duty', 'Employed'),
+  ('CARD_SIMINFO_CARD_TYPE', '0', 'Plug-in Card', 'Removable SIM'),
+  ('CARD_SIMINFO_CARD_TYPE', '1', 'Patch IC Card', 'Embedded SIM'),
+  ('CARD_SIMINFO_USETYPE', '3', 'Traffic Pool', 'Data Pool'),
+  ('CreationMethodEnum', '0', 'Backend creation', 'Created by Admin'),
+  ('CreationMethodEnum', '1', 'User application', 'User Request'),
+  ('FileStorageType', 'ALI_OSS', 'aliyun OSS', 'Alibaba Cloud OSS'),
+  ('PopupTypeEnum', 'JUMP', 'Jump', 'New Page'),
+  ('GenTypeEnum', 'ZIP', 'Package Download', 'Download as Package'),
+  ('GenTypeEnum', 'GEN', 'Direct Generation', 'Generate Directly'),
+  ('LINK_CA_CERT_AUDIT_TYPE', 'DOWNLOAD_PACK', 'Download Pack', 'Download Client Package'),
+  ('LINK_CA_LICENSE_STATUS', '1', 'Enable', 'Enabled'),
+  ('LINK_DEVICE_ACTION_STATUS', '1', 'Failure', 'Failed'),
+  ('LINK_DEVICE_ACTION_TYPE', 'DISCONNECT', 'Client Disconnect', 'Client Disconnected'),
+  ('LINK_DEVICE_ACTION_TYPE', 'KICKED', 'Device Kicked', 'Kicked Offline'),
+  ('LINK_DEVICE_ACTION_TYPE', 'CLOSE', 'Server Close', 'Closed by Server'),
+  ('LINK_DEVICE_ACTION_TYPE', 'PUBLISH', 'Device PUBLISH (uplink)', 'Device Data Uplink'),
+  ('LINK_DEVICE_ACTION_TYPE', 'SUBSCRIBE', 'Subscribe Acked', 'Subscribed'),
+  ('LINK_DEVICE_ACTION_TYPE', 'UNSUBSCRIBE', 'Unsubscribe Acked', 'Unsubscribed'),
+  ('LINK_DEVICE_ACTION_TYPE', 'PING', 'Ping (Heartbeat)', 'Heartbeat'),
+  ('LINK_DEVICE_ACTION_TYPE', 'INBOUND', 'Inbound', 'Inbound Event'),
+  ('LINK_DEVICE_ACTION_TYPE', 'DISPATCH_ERROR', 'Broker Dispatch Error', 'Broker Dispatch Failed'),
+  ('LINK_DEVICE_ACTION_TYPE', 'UNKNOWN', 'Unknown', 'Unknown Action'),
+  ('LINK_DEVICE_COMMAND_STATUS', '2', 'Failure', 'Failed'),
+  ('LINK_DEVICE_COMMAND_TYPE', '0', 'Named Delivery', 'Command Delivery'),
+  ('LINK_DEVICE_CONNECT_STATUS', '0', 'Disconnected', 'Not Connected'),
+  ('LINK_OTA_TASK_RECORD_STATUS', '2', 'Upgrade Success', 'Upgrade Successful'),
+  ('LINK_OTA_UPGRADE_METHOD', '0', 'StaticUpgrade', 'Static Upgrade'),
+  ('LINK_OTA_UPGRADE_METHOD', '1', 'DynamicUpgrade', 'Dynamic Upgrade'),
+  ('LINK_OTA_UPGRADE_SCOPE', '0', 'AllDevices', 'All Devices'),
+  ('LINK_OTA_UPGRADE_SCOPE', '1', 'TargetedUpgrade', 'Targeted Upgrade'),
+  ('LINK_OTA_UPGRADE_SCOPE', '2', 'GroupUpgrade', 'Group Upgrade'),
+  ('LINK_OTA_UPGRADE_SCOPE', '3', 'RegionalUpgrade', 'Regional Upgrade'),
+  ('LINK_PRODUCT_TOPIC_FUNCTION_TYPE', '0', 'default', 'Default'),
+  ('LINK_PRODUCT_TOPIC_FUNCTION_TYPE', '5', 'OTA Update', 'OTA Upgrade'),
+  ('LINK_PRODUCT_TOPIC_PUBLISHER', '0', 'IoT Cloud Platform', 'IoT Platform'),
+  ('LINK_PRODUCT_TOPIC_SUBSCRIBER', '0', 'IoT Cloud Platform', 'IoT Platform'),
+  ('LINK_PRODUCT_TOPIC_TYPE', '0', 'BasicTopic', 'Basic Topic'),
+  ('LINK_PRODUCT_TOPIC_TYPE', '1', 'CustomTopic', 'Custom Topic'),
+  ('LoginStatusEnum', '01', 'loginsuccess', 'Login Successful'),
+  ('LoginStatusEnum', '02', 'Verification Code Error', 'Incorrect Captcha'),
+  ('LoginStatusEnum', '03', 'Account Password Error', 'Incorrect Username or Password'),
+  ('LoginStatusEnum', '04', 'Account Exception', 'Account Error'),
+  ('LoginStatusEnum', '06', 'SMS Verification Code Error', 'Incorrect SMS Code'),
+  ('LogType', 'EX', 'Exception', 'Error'),
+  ('MsgInterfaceLoggingStatusEnum', '01', 'Initialization', 'Initial'),
+  ('MsgTemplateCodeEnum', 'MOBILE_EDIT', 'Modify Mobile Number', 'Change Mobile Number'),
+  ('MsgTemplateCodeEnum', 'EMAIL_EDIT', 'Modify Email', 'Change Email'),
+  ('MsgTemplateTypeEnum', '03', 'Internal Message', 'In-App Message'),
+  ('MsgTemplateTypeEnum', '04', 'robot', 'Bot'),
+  ('NoticeRemindModeEnum', '01', 'Todo', 'To-do'),
+  ('NotificationChannelType', 'WEWORK', 'WeWork', 'WeCom'),
+  ('NOTIFY_CHANNEL_TYPE', 'NOTICE', 'In-App Notice', 'In-App Message'),
+  ('NOTIFY_CHANNEL_TYPE', 'ENTERPRISE_WECHAT', 'Enterprise WeChat', 'WeCom'),
+  ('RULE_ACTION_TYPE', '0', 'Issue Command', 'Send Command'),
+  ('RULE_ALARM_CHANNEL_TYPE', '1', 'Enterprise WeChat', 'WeCom'),
+  ('RULE_ALARM_SCENE', '0', 'Scenario Linkage', 'Scene Linkage'),
+  ('RULE_ALARM_SCENE', '1', 'Chain Rule', 'Rule Chain'),
+  ('RULE_ANTI_SHAKE_STATUS', '0', 'Enable', 'Enabled'),
+  ('RULE_ANTI_SHAKE_STATUS', '1', 'Disable', 'Disabled'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'CONNECT', 'Device Connect', 'Device Connected'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'DISCONNECT', 'Client Disconnect', 'Client Disconnected'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'KICKED', 'Device Kicked', 'Kicked Offline'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'CLOSE', 'Server Close', 'Closed by Server'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'PUBLISH', 'Device PUBLISH (uplink)', 'Device Data Uplink'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'SUBSCRIBE', 'Subscribe Acked', 'Subscribed'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'UNSUBSCRIBE', 'Unsubscribe Acked', 'Unsubscribed'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'PING', 'Ping (Heartbeat)', 'Heartbeat'),
+  ('RULE_CONDITION_DEVICE_ACTION_TIRGGER_TYPE', 'DISPATCH_ERROR', 'Broker Dispatch Error', 'Broker Dispatch Failed'),
+  ('RULE_EVENT_TYPE', '1', 'Timed Trigger', 'Scheduled Trigger'),
+  ('RULE_PLUGIN_INFO_STATUS', '0', 'Upload Success', 'Uploaded'),
+  ('RULE_PLUGIN_INFO_STATUS', '1', 'Preload Success', 'Preloaded'),
+  ('SOP_API_INFO_API_MODE', '1', 'Open Interface', 'Open API'),
+  ('SOP_ISV_CREATION_METHOD', '0', 'Background Creation', 'Created by Admin'),
+  ('SOP_ISV_CREATION_METHOD', '1', 'User Application', 'User Request'),
+  ('TaskStatus', 'WAITING', 'Waiting for Execution', 'Waiting'),
+  ('TaskStatus', 'SUCCESS', 'zxcg', 'Successful'),
+  ('TaskStatus', 'FAIL', 'Execution Failed', 'Failed'),
+  ('TENANT_LOGIN_STATUS', '01', 'Login Success', 'Login Successful'),
+  ('TENANT_LOGIN_STATUS', '02', 'Verification Code Error', 'Incorrect Captcha'),
+  ('TENANT_LOGIN_STATUS', '03', 'Password Error', 'Incorrect Password'),
+  ('TENANT_LOGIN_STATUS', '06', 'SMS Code Error', 'Incorrect SMS Code'),
+  ('TplEnum', 'MAIN_SUB', 'Master-Slave Structure', 'Master-Detail Structure'),
+  ('VIDEO_DEVICE_CHANNEL_PTZ_TYPE', '1', 'Dome Camera', 'PTZ Dome Camera'),
+  ('VIDEO_DEVICE_CHANNEL_PTZ_TYPE', '2', 'Hemisphere Camera', 'Fixed Dome Camera'),
+  ('VIDEO_DEVICE_CHANNEL_PTZ_TYPE', '4', 'Remote Bullet Camera', 'PTZ Bullet Camera'),
+  ('VIDEO_DEVICE_CHANNEL_TYPE', '143', 'Voucher Recognition', 'Credential Recognition Unit');
+UPDATE def_dict d
+JOIN tmp_dict_en_fix f
+  ON f.parent_key = COALESCE(d.parent_key, '') COLLATE utf8mb4_bin AND f.key_ = d.key_ COLLATE utf8mb4_bin
+SET d.i18n_json = JSON_SET(d.i18n_json, '$."en-US"', f.new_en)
+WHERE IF(JSON_VALID(d.i18n_json), JSON_UNQUOTE(JSON_EXTRACT(d.i18n_json, '$."en-US"')), NULL) COLLATE utf8mb4_bin = f.old_en;
+UPDATE def_dict
+SET i18n_json = JSON_SET(i18n_json, '$.ja', '成功')
+WHERE parent_key = 'TaskStatus' AND key_ = 'SUCCESS'
+  AND IF(JSON_VALID(i18n_json), JSON_UNQUOTE(JSON_EXTRACT(i18n_json, '$.ja')), NULL) = '执行成功2';
+DROP TEMPORARY TABLE tmp_dict_en_fix;
+
 COMMIT;
 
 -- 2. 敏感接口权限
