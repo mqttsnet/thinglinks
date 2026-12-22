@@ -27061,7 +27061,7 @@ DROP TEMPORARY TABLE tmp_thinglinks_109_routes;
 -- 3. 菜单及数据范围
 -- thinglinks Cloud 默认库 1.5.0。先备份，使用同一 MySQL 会话执行。
 -- 来源为社区版种子与 Pro 公共资源配置。只对仍保留旧种子值的字段应用差异。
--- 预置菜单升级 378 项，新增资源 85 项（含 70 项数据范围）。保留已存在的同名资源。
+-- 预置菜单升级 376 项，新增资源 85 项（含 70 项数据范围）。保留已存在的同名资源。
 -- 已有企业、用户和业务角色的授权由各部署自行维护。
 SET NAMES utf8mb4;
 START TRANSACTION;
@@ -27128,8 +27128,6 @@ INSERT INTO tmp_109_resource_change (id, code, parent_id, before_data_scope, aft
   (337596429604225203, 'link:product:product:copy', 337596429604225200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 1, '/336810613797814274/337596429604225200/', '/337596429604225200/'),
   (337596429604225204, 'link:product:product:delete', 337596429604225200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 1, '/336810613797814274/337596429604225200/', '/337596429604225200/'),
   (337596429604225205, 'link:product:product:view', 337596429604225200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 1, '/336810613797814274/337596429604225200/', '/337596429604225200/'),
-  (361593919420497920, 'view:project:project', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL, NULL, NULL, NULL),
-  (361593919420497921, 'view:project:template', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL, NULL, NULL, NULL),
   (379966883274686464, 'rule:engine', 0, NULL, NULL, NULL, NULL, '/engine/engine', '/engine/chained', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
   (404111325396992012, 'rule:alarm', 0, NULL, NULL, NULL, NULL, '/alarm/alarm', '/alarm/channel', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
   (432835495441989632, 'link:dashboard', 0, NULL, NULL, NULL, NULL, '/dashboard/dashboard', '/dashboard/assetmap', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
@@ -27489,6 +27487,13 @@ WHERE (NOT (s.before_tree_path <=> s.after_tree_path) OR NOT (s.before_tree_grad
   AND ((s.before_tree_path <=> s.after_tree_path) OR (BINARY r.`tree_path` <=> BINARY s.before_tree_path)) AND ((s.before_tree_grade <=> s.after_tree_grade) OR (r.`tree_grade` <=> s.before_tree_grade));
 DROP TEMPORARY TABLE tmp_109_resource_change;
 
+-- 大屏可视化是独立的前端工程，控制台里没有对应页面，但大屏的接口都绑定在这两项资源上，停用后所有账号都打不开大屏。
+-- 早期的升级脚本曾误将它们停用，这里恢复为启用；已经升级过的环境重新执行本文件即可。
+UPDATE def_resource SET state = 1
+WHERE state = 0
+  AND ((id = 361593919420497920 AND code = BINARY 'view:project:project')
+    OR (id = 361593919420497921 AND code = BINARY 'view:project:template'));
+
 -- 新资源要求所属应用和父资源已存在。相同编码或主键发生冲突时保留部署侧记录。
 DROP TEMPORARY TABLE IF EXISTS tmp_109_resource_new;
 CREATE TEMPORARY TABLE tmp_109_resource_new LIKE def_resource;
@@ -27693,6 +27698,18 @@ INSERT INTO tmp_109_route_delta (op,route_id,app_id,method,uri,code,controller,s
     ('A', 698000000001900003, 403369958207127552, 'POST', '/video/mobilePosition/unsubscribe', 'video:device:position:unsubscribe', 'VideoDeviceMobilePositionController', 'thinglinks-video-server', '取消订阅移动位置'),
     ('A', 698000000001900009, 403369958207127552, 'GET', '/video/recordPlan/detail', 'video:record:plan', 'VideoRecordPlanController', 'thinglinks-video-server', '查询录像计划详情'),
     ('A', 698000000001900015, 3, 'PUT', '/link/caCertLicense/revoke/{id}', 'link:cacert:caCertLicense:revoke', 'CaCertLicenseController', 'thinglinks-link-server', '吊销CA证书'),
+    ('A', 698000000001900024, 343406236160491521, 'POST', '/view/project/page', 'view:project:project', 'ProjectController', 'thinglinks-view-server', '分页查询项目'),
+    ('A', 698000000001900025, 343406236160491521, 'POST', '/view/project/saveProject', 'view:project:project', 'ProjectController', 'thinglinks-view-server', '保存项目'),
+    ('A', 698000000001900026, 343406236160491521, 'PUT', '/view/project/updateProject', 'view:project:project', 'ProjectController', 'thinglinks-view-server', '修改项目'),
+    ('A', 698000000001900027, 343406236160491521, 'GET', '/view/project/getProjectDetails/{projectIdentification}', 'view:project:project', 'ProjectController', 'thinglinks-view-server', '查询项目详情'),
+    ('A', 698000000001900028, 343406236160491521, 'PUT', '/view/project/updateProjectStatus/{id}', 'view:project:project', 'ProjectController', 'thinglinks-view-server', '修改项目状态'),
+    ('A', 698000000001900029, 343406236160491521, 'DELETE', '/view/project/deleteProject/{id}', 'view:project:project', 'ProjectController', 'thinglinks-view-server', '删除项目'),
+    ('A', 698000000001900030, 343406236160491521, 'POST', '/view/projectTemplate/page', 'view:project:template', 'ProjectTemplateController', 'thinglinks-view-server', '分页查询模板'),
+    ('A', 698000000001900031, 343406236160491521, 'POST', '/view/projectTemplate/saveTemplate', 'view:project:template', 'ProjectTemplateController', 'thinglinks-view-server', '保存模板'),
+    ('A', 698000000001900032, 343406236160491521, 'PUT', '/view/projectTemplate/updateTemplate', 'view:project:template', 'ProjectTemplateController', 'thinglinks-view-server', '修改模板'),
+    ('A', 698000000001900033, 343406236160491521, 'GET', '/view/projectTemplate/getProjectTemplateDetails/{templateIdentification}', 'view:project:template', 'ProjectTemplateController', 'thinglinks-view-server', '查询模板详情'),
+    ('A', 698000000001900034, 343406236160491521, 'PUT', '/view/projectTemplate/updateTemplateStatus/{id}', 'view:project:template', 'ProjectTemplateController', 'thinglinks-view-server', '修改模板状态'),
+    ('A', 698000000001900035, 343406236160491521, 'DELETE', '/view/projectTemplate/deleteTemplate/{id}', 'view:project:template', 'ProjectTemplateController', 'thinglinks-view-server', '删除模板'),
     ('A', 698000000001900037, 2, 'GET', '/system/defDictItem/{id}', 'tenant:system:defDict', 'DefDictItemController', 'thinglinks-system-server', '单体查询'),
     ('A', 698000000001900038, 2, 'GET', '/system/defDictItem/{id}', 'tenant:system:dict', 'DefDictItemController', 'thinglinks-system-server', '单体查询'),
     ('A', 698000000001900039, 2, 'GET', '/system/defDictItem/{id}', 'tenant:system:dict2:dictItem', 'DefDictItemController', 'thinglinks-system-server', '单体查询'),

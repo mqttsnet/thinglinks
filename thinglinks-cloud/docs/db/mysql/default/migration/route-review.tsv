@@ -71,8 +71,8 @@
 新增	698000000001000609	DELETE	/video/videoStreamProxy/deleteStreamProxy/{id}	video:media:proxy:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000622	DELETE	/video/videoStreamPush	video:media:push:delete	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
 新增	698000000001000625	DELETE	/video/videoStreamPush/deleteStreamPush/{id}	video:media:push:delete	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900029	DELETE	/view/project/deleteProject/{id}	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900035	DELETE	/view/projectTemplate/deleteTemplate/{id}	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900029	DELETE	/view/project/deleteProject/{id}	view:project:project	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectController 有同名方法；数据在租户库 view_project 表
+新增	698000000001900035	DELETE	/view/projectTemplate/deleteTemplate/{id}	view:project:template	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectTemplateController 有同名方法；数据在租户库 view_project_template 表
 新增	698000000001000001	GET	/base/baseDict/check	basic:base:dict	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000002	GET	/base/baseDictItem/check	basic:base:dict	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001900036	GET	/base/baseDictItem/{id}	basic:base:dict	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
@@ -269,8 +269,8 @@
 新增	698000000001000626	GET	/video/videoStreamPush/detail	video:media:push:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000627	GET	/video/videoStreamPush/getPlayUrl/{id}	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000628	GET	/video/videoStreamPush/getPlayUrl/{id}	video:media:push:detail	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900027	GET	/view/project/getProjectDetails/{projectIdentification}	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900033	GET	/view/projectTemplate/getProjectTemplateDetails/{templateIdentification}	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900027	GET	/view/project/getProjectDetails/{projectIdentification}	view:project:project	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectController 有同名方法；数据在租户库 view_project 表
+新增	698000000001900033	GET	/view/projectTemplate/getProjectTemplateDetails/{templateIdentification}	view:project:template	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectTemplateController 有同名方法；数据在租户库 view_project_template 表
 新增	698000000001000000	POST	/base/baseDict	basic:base:dict:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000000019202	POST	/base/baseEmployee/bindTenantAdmin	tenant:tenant:tenant:bindUser	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
 新增	698000000000019203	POST	/base/baseEmployee/bindTenantAdmin	tenant:tenant:tenant:view:unBind	前置补丁	前置安全补丁	default-data.sql 的敏感接口权限部分 已维护此映射
@@ -671,10 +671,10 @@
 新增	698000000001000623	POST	/video/videoStreamPush	video:media:push:add	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
 新增	698000000001000629	POST	/video/videoStreamPush/page	video:device:live	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000630	POST	/video/videoStreamPush/page	video:media:push	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
-新增	698000000001900024	POST	/view/project/page	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900025	POST	/view/project/saveProject	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900030	POST	/view/projectTemplate/page	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900031	POST	/view/projectTemplate/saveTemplate	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900024	POST	/view/project/page	view:project:project	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectController 有同名方法；数据在租户库 view_project 表
+新增	698000000001900025	POST	/view/project/saveProject	view:project:project	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectController 有同名方法；数据在租户库 view_project 表
+新增	698000000001900030	POST	/view/projectTemplate/page	view:project:template	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectTemplateController 有同名方法；数据在租户库 view_project_template 表
+新增	698000000001900031	POST	/view/projectTemplate/saveTemplate	view:project:template	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectTemplateController 有同名方法；数据在租户库 view_project_template 表
 新增	698000000001000040	PUT	/card/cardChannelInfoConfig	card:channel:cardChannelInfo:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000047	PUT	/card/cardSimInfo/updateCardSimInfo	card:sim:cardSimInfo:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000048	PUT	/generator/defGenTable	tenant:developer:tools:generator:edit:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
@@ -739,7 +739,7 @@
 新增	698000000001000606	PUT	/video/videoMediaServer/updateMediaServer	video:media:server:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000621	PUT	/video/videoStreamProxy/updateStreamProxy	video:media:proxy:edit	待审	原页面候选	核对实际后端方法、目标数据归属和业务角色后再登记
 新增	698000000001000624	PUT	/video/videoStreamPush	video:media:push:edit	已核对新增	原页面候选	同模块 CRUD，前端 video/media/push/index.vue 和同名控制器（含继承接口）
-新增	698000000001900026	PUT	/view/project/updateProject	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900028	PUT	/view/project/updateProjectStatus/{id}	view:project:project	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900032	PUT	/view/projectTemplate/updateTemplate	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
-新增	698000000001900034	PUT	/view/projectTemplate/updateTemplateStatus/{id}	view:project:template	待审	实库差异	核对实际后端方法、目标数据归属和业务角色后再登记
+新增	698000000001900026	PUT	/view/project/updateProject	view:project:project	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectController 有同名方法；数据在租户库 view_project 表
+新增	698000000001900028	PUT	/view/project/updateProjectStatus/{id}	view:project:project	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectController 有同名方法；数据在租户库 view_project 表
+新增	698000000001900032	PUT	/view/projectTemplate/updateTemplate	view:project:template	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectTemplateController 有同名方法；数据在租户库 view_project_template 表
+新增	698000000001900034	PUT	/view/projectTemplate/updateTemplateStatus/{id}	view:project:template	已核对新增	实库差异	大屏前端调用的全部业务接口，ProjectTemplateController 有同名方法；数据在租户库 view_project_template 表
