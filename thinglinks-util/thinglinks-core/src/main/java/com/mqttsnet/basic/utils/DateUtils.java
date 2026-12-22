@@ -4,6 +4,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
+import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.converter.String2DateConverter;
 import com.mqttsnet.basic.exception.BaseException;
 import com.mqttsnet.basic.exception.BizException;
@@ -1186,11 +1187,15 @@ public final class DateUtils {
 
 
     /**
-     * 转换时间显示方式
-     * @param duration 时间
-     * @return
+     * 把时间差转成便于阅读的文字，按请求语言返回，例如“4天20小时前”或“4 d 20 h ago”。
+     *
+     * @param duration 时间差，正数表示过去，负数表示将来
+     * @return 时间差的文字
      */
     public static String tranDurationToShow(Duration duration) {
+        if (StrUtil.startWithIgnoreCase(ContextUtil.getLocale(), "en")) {
+            return durationInEnglish(duration);
+        }
 
         StringBuilder result = new StringBuilder();
         long days = Math.abs(duration.toDays());
@@ -1225,5 +1230,30 @@ public final class DateUtils {
         } else {
             return result.append(duration.toSeconds() > 0 ? "前" : "后").toString();
         }
+    }
+
+    /**
+     * 英文的时间差，最多显示两级单位，与中文的取值规则一致
+     */
+    private static String durationInEnglish(Duration duration) {
+        Duration abs = duration.abs();
+        long days = abs.toDays();
+        long hours = abs.toHoursPart();
+        long minutes = abs.toMinutesPart();
+        List<String> parts = new ArrayList<>();
+        if (days > 0) {
+            parts.add(days + " d");
+        }
+        if (hours > 0) {
+            parts.add(hours + " h");
+        }
+        if (days == 0 && minutes > 0) {
+            parts.add(minutes + " min");
+        }
+        if (parts.isEmpty()) {
+            return "within 1 min";
+        }
+        String text = String.join(" ", parts);
+        return duration.isNegative() ? "in " + text : text + " ago";
     }
 }

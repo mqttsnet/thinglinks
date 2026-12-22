@@ -3,7 +3,9 @@ package com.mqttsnet.thinglinks.gateway.config;
 
 import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.base.R;
+import com.mqttsnet.basic.context.ContextConstants;
 import com.mqttsnet.basic.exception.code.ExceptionCode;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.webflux.error.ErrorWebExceptionHandler;
@@ -111,7 +113,8 @@ public class JsonExceptionHandler implements ErrorWebExceptionHandler {
 
 //        String msg = "{\"code\":" + httpStatus + ",\"message\": \"" + body + "\"}";
         ServerHttpRequest request = exchange.getRequest();
-        String msg = R.result(httpStatus.value(), null, body, body).setPath(request.getPath().toString()).toString();
+        String tip = MessageTranslator.translate(body, request.getHeaders().getFirst(ContextConstants.LOCALE_HEADER));
+        String msg = R.result(httpStatus.value(), null, tip, body).setPath(request.getPath().toString()).toString();
         result.put("body", msg);
         //错误记录
         log.error("[全局异常处理]异常请求路径:{},记录异常信息:{}", request.getPath(), ex.getMessage());

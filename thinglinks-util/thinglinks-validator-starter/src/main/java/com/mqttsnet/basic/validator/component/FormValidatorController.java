@@ -2,7 +2,10 @@ package com.mqttsnet.basic.validator.component;
 
 import cn.hutool.core.util.StrUtil;
 import com.mqttsnet.basic.base.R;
+import com.mqttsnet.basic.context.ContextConstants;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import com.mqttsnet.basic.validator.component.extract.IConstraintExtract;
+import com.mqttsnet.basic.validator.model.ConstraintInfo;
 import com.mqttsnet.basic.validator.model.FieldValidatorDesc;
 import com.mqttsnet.basic.validator.model.ValidConstraint;
 import com.mqttsnet.basic.validator.wrapper.HttpServletRequestValidatorWrapper;
@@ -23,8 +26,11 @@ import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import static com.mqttsnet.basic.validator.utils.ValidatorConstants.MESSAGE;
 
 /**
  * 统一获取校验规则入口。<br>
@@ -128,7 +134,32 @@ public class FormValidatorController {
             return Collections.emptyList();
         }
         HandlerMethod method = (HandlerMethod) chains.getHandler();
-        return loadValidatorDescribe(method);
+        return translateMessages(loadValidatorDescribe(method), request.getHeader(ContextConstants.LOCALE_HEADER));
+    }
+
+    /**
+     * 按请求语言转换校验提示。提取器会缓存提取结果，这里返回新对象，不改动缓存。
+     *
+     * @param fields 提取出的校验规则
+     * @param locale 请求语言
+     * @return 提示已转换的校验规则
+     */
+    static Collection<FieldValidatorDesc> translateMessages(Collection<FieldValidatorDesc> fields, String locale) {
+        return fields.stream().map(field -> new FieldValidatorDesc()
+                .setField(field.getField())
+                .setName(field.getName())
+                .setFieldType(field.getFieldType())
+                .setConstraints(field.getConstraints().stream().map(constraint -> translateMessage(constraint, locale)).toList())
+        ).toList();
+    }
+
+    private static ConstraintInfo translateMessage(ConstraintInfo constraint, String locale) {
+        if (constraint == null || !(constraint.getAttrs().get(MESSAGE) instanceof String message)) {
+            return constraint;
+        }
+        Map<String, Object> attrs = new HashMap<>(constraint.getAttrs());
+        attrs.put(MESSAGE, MessageTranslator.translate(message, locale));
+        return new ConstraintInfo().setType(constraint.getType()).setAttrs(attrs);
     }
 
     /**

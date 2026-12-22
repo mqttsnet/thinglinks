@@ -24,6 +24,7 @@ import com.mqttsnet.basic.easyexcel.EasyExcelUtils;
 import com.mqttsnet.basic.easyexcel.ExcelCheckManager;
 import com.mqttsnet.basic.easyexcel.ExcelImportErrDto;
 import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.basic.jackson.JsonUtil;
 import com.mqttsnet.basic.model.cache.CacheKey;
@@ -538,7 +539,14 @@ public class DeviceController extends SuperController<DeviceService, Long, Devic
     @Operation(summary = "SSL 证书认证测试", description = "端到端模拟设备 SSL 认证,分步返回结果")
     @PostMapping("/sslTest")
     public R<DeviceSslTestResultVO> sslTest(@Validated @RequestBody DeviceSslTestQuery query) {
-        return R.success(superService.sslTest(query));
+        DeviceSslTestResultVO result = superService.sslTest(query);
+        String locale = ContextUtil.getLocale();
+        result.setSummary(MessageTranslator.translate(result.getSummary(), locale));
+        result.getSteps().forEach(step -> {
+            step.setName(MessageTranslator.translate(step.getName(), locale));
+            step.setReason(MessageTranslator.translate(step.getReason(), locale));
+        });
+        return R.success(result);
     }
 
 }

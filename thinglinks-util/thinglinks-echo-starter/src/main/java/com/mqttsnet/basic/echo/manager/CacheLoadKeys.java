@@ -42,6 +42,10 @@ public class CacheLoadKeys {
      */
     private Set<Serializable> keys = new HashSet<>();
     private Long tenantId;
+    /**
+     * 请求语言，字典名称按它取对应的翻译
+     */
+    private String locale;
     private LoadService loadService;
 
     public CacheLoadKeys(Echo rf) {
@@ -51,6 +55,7 @@ public class CacheLoadKeys {
     public CacheLoadKeys(LoadKey lk, LoadService loadService, Set<Serializable> keys) {
         this.api = lk.getApi();
         this.tenantId = ContextUtil.getTenantId();
+        this.locale = ContextUtil.getLocale();
         this.loadService = loadService;
         this.keys = keys;
     }
@@ -61,6 +66,9 @@ public class CacheLoadKeys {
      * 而字典键跨租户完全相同（都是 {@code LINK_DEVICE_STATUS###1} 这种字面量），
      * 只按 (api, keys) 判等的话，先查的租户会把自己的文案写进缓存，
      * 后查的租户直接命中——拿到的是别人改的叫法，且看不出错。
+     *
+     * <p><b>locale 同理。</b>同一个字典键在不同语言下返回不同的名称，不区分的话，
+     * 先访问的人用什么语言，其他语言的用户在缓存过期前看到的就是什么语言。
      */
     @Override
     public boolean equals(Object o) {
@@ -74,13 +82,14 @@ public class CacheLoadKeys {
 
         boolean apiMethod = Objects.equal(api, that.api);
         boolean sameTenant = Objects.equal(tenantId, that.tenantId);
+        boolean sameLocale = Objects.equal(locale, that.locale);
         boolean isEqualsKeys = keys.size() == that.keys.size() && keys.containsAll(that.keys);
-        return apiMethod && sameTenant && isEqualsKeys;
+        return apiMethod && sameTenant && sameLocale && isEqualsKeys;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(api, tenantId, keys);
+        return Objects.hashCode(api, tenantId, locale, keys);
     }
 
 

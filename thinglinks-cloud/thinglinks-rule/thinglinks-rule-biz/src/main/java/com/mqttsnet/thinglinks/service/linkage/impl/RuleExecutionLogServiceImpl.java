@@ -9,6 +9,7 @@ import com.mqttsnet.basic.base.service.impl.SuperServiceImpl;
 import com.mqttsnet.basic.cache.utils.CachePlusUtil;
 import com.mqttsnet.basic.context.ContextUtil;
 import com.mqttsnet.basic.exception.BizException;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import com.mqttsnet.basic.model.cache.CacheKey;
 import com.mqttsnet.basic.utils.BeanPlusUtil;
 import com.mqttsnet.basic.utils.SnowflakeIdUtil;
@@ -149,7 +150,7 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
         ruleExecutionLogDetailsResultVO.setStepCount(steps.size());
         ruleExecutionLogDetailsResultVO.setTotalLatencyMs(resolveTotalLatency(ruleExecutionLogDetailsResultVO, steps));
         ruleExecutionLogDetailsResultVO.setTriggerSource(resolveTriggerSource(conditions));
-        ruleExecutionLogDetailsResultVO.setResultSummary(buildResultSummary(ruleExecutionLogDetailsResultVO, steps));
+        ruleExecutionLogDetailsResultVO.setResultSummary(localize(buildResultSummary(ruleExecutionLogDetailsResultVO, steps)));
 
         return ruleExecutionLogDetailsResultVO;
     }
@@ -463,11 +464,11 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
         return RuleExecutionLogStepResultVO.builder()
                 .id(ruleLog.getId())
                 .stepType(STEP_TRIGGER)
-                .stepName("规则触发")
+                .stepName(localize("规则触发"))
                 .status(resolveRuleStepStatus(ruleLog.getStatus()))
                 .latencyMs(resolveLatency(ruleLog.getExtendParams(), ruleLog.getStartTime(), ruleLog.getEndTime()))
                 .inputSummary(toJson(input))
-                .outputSummary(StrUtil.blankToDefault(ruleLog.getRemark(), "规则执行完成"))
+                .outputSummary(StrUtil.blankToDefault(ruleLog.getRemark(), localize("规则执行完成")))
                 .startedAt(ruleLog.getStartTime())
                 .extendParams(normalizeSummary(ruleLog.getExtendParams()))
                 .remark(ruleLog.getRemark())
@@ -528,7 +529,7 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
             summary.put("version", config.getVersion());
         } catch (Exception e) {
             summary.put("parseStatus", "FAILED");
-            summary.put("message", "告警动作内容无法解析");
+            summary.put("message", localize("告警动作内容无法解析"));
             summary.put("raw", normalizeSummary(actionContent));
         }
         return summary;
@@ -546,13 +547,14 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
 
     private String resolveConditionName(Integer conditionType) {
         ConditionTypeEnum conditionTypeEnum = ConditionTypeEnum.fromValue(conditionType);
-        return conditionTypeEnum == null ? "规则匹配" : conditionTypeEnum.getDesc();
+        return localize(conditionTypeEnum == null ? "规则匹配" : conditionTypeEnum.getDesc());
     }
 
     private String resolveActionName(Integer actionType) {
         return RuleActionTypeEnum.fromValue(actionType)
                 .map(RuleActionTypeEnum::getDesc)
-                .orElse("执行动作");
+                .map(this::localize)
+                .orElseGet(() -> localize("执行动作"));
     }
 
     private String resolveTriggerSource(List<RuleConditionExecutionLogDetailsResultVO> conditions) {
@@ -560,7 +562,14 @@ public class RuleExecutionLogServiceImpl extends SuperServiceImpl<RuleExecutionL
                 .map(RuleConditionExecutionLogDetailsResultVO::getConditionType)
                 .findFirst()
                 .map(this::resolveConditionName)
-                .orElse("场景联动");
+                .orElseGet(() -> localize("场景联动"));
+    }
+
+    /**
+     * 步骤名称和触发来源由后端给出，按请求语言返回；没有对应译文时保留中文。
+     */
+    private String localize(String text) {
+        return MessageTranslator.translate(text, ContextUtil.getLocale());
     }
 
     private String buildResultSummary(RuleExecutionLogDetailsResultVO ruleLog,

@@ -14,6 +14,8 @@ import com.mqttsnet.basic.annotation.log.WebLog;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.base.controller.SuperExcelController;
 import com.mqttsnet.basic.base.request.PageParams;
+import com.mqttsnet.basic.context.ContextUtil;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import com.mqttsnet.basic.interfaces.echo.EchoService;
 import com.mqttsnet.basic.utils.DateUtils;
 import com.mqttsnet.thinglinks.system.entity.tenant.DefUser;
@@ -277,7 +279,7 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
                 bean.setExpireTime(currentTime.plusSeconds(timeout));
                 bean.setExpireStr(DateUtils.tranDurationToShow(Duration.between(bean.getExpireTime(), currentTime)));
             } else {
-                bean.setExpireStr("长期有效");
+                bean.setExpireStr(MessageTranslator.translate("长期有效", ContextUtil.getLocale()));
             }
 
             loginUserList.add(bean);
@@ -312,7 +314,7 @@ public class DefUserController extends SuperExcelController<DefUserService, Long
                 bean.setExpireTime(currentTime.plusSeconds(timeout));
                 bean.setExpireStr(DateUtils.tranDurationToShow(Duration.between(bean.getExpireTime(), currentTime)));
             } else {
-                bean.setExpireStr("长期有效");
+                bean.setExpireStr(MessageTranslator.translate("长期有效", ContextUtil.getLocale()));
             }
             loginUserList.add(bean);
         }

@@ -72,6 +72,7 @@ public class DefCacheLoader extends CacheLoader<CacheLoadKeys, Map<Serializable,
         return backgroundRefreshPools.submit(() -> {
             try {
                 ContextUtil.setTenantId(key.getTenantId());
+                ContextUtil.setLocale(key.getLocale());
                 return load(key);
             } finally {
                 ContextUtil.remove();

@@ -62,6 +62,18 @@ class CacheLoadKeysTenantTest {
         assertNotEquals(keyOf(1L, SAME_KEYS), keyOf(1L, Set.of("LINK_DEVICE_STATUS###2")));
     }
 
+    /** 字典名称按语言返回不同的翻译，中文用户先查过之后，英文用户不能命中中文的缓存 */
+    @Test
+    void 同一字典键在不同语言下不是同一个缓存项() {
+        ContextUtil.setLocale("zh-CN");
+        CacheLoadKeys chinese = keyOf(1L, SAME_KEYS);
+        ContextUtil.setLocale("en-US");
+        CacheLoadKeys english = keyOf(1L, SAME_KEYS);
+
+        assertNotEquals(chinese, english, "键里没带语言，先访问的语言会被其他语言的用户命中");
+        assertEquals(english, keyOf(1L, SAME_KEYS), "同一语言必须命中同一个缓存项");
+    }
+
     /** 无租户上下文（如定时任务）走平台默认字典，不能和某个具体租户混用同一份缓存 */
     @Test
     void 无租户与有租户不是同一个缓存项() {

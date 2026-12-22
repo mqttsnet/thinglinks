@@ -10,6 +10,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.mqttsnet.basic.base.R;
 import com.mqttsnet.basic.context.ContextConstants;
 import com.mqttsnet.basic.context.ContextUtil;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import com.mqttsnet.thinglinks.common.properties.IgnoreProperties;
 import com.mqttsnet.thinglinks.gateway.cache.ResourceApiLocalCache;
 import lombok.RequiredArgsConstructor;
@@ -70,16 +71,16 @@ public class AuthenticationSaInterceptor implements WebFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         return SaReactorHolder.sync(() -> SaHolder.getRequest().getRequestPath())
                 .flatMap(path -> prepare(exchange, path))
-                .onErrorResume(ResponseStatusException.class, e -> reject(exchange.getResponse(),
+                .onErrorResume(ResponseStatusException.class, e -> reject(exchange,
                         HttpStatus.valueOf(e.getStatusCode().value()), e.getStatusCode().value(), e.getReason()))
                 .onErrorResume(SaTokenException.class, e -> {
                     HttpStatus status = e instanceof NotLoginException ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN;
-                    return reject(exchange.getResponse(), status, e.getCode(),
+                    return reject(exchange, status, e.getCode(),
                             status == HttpStatus.UNAUTHORIZED ? "请重新登录" : "无权访问该接口");
                 })
                 .onErrorResume(Exception.class, e -> {
                     log.error("网关鉴权不可用 path={}", exchange.getRequest().getPath(), e);
-                    return reject(exchange.getResponse(), HttpStatus.SERVICE_UNAVAILABLE, R.TIMEOUT_CODE, "鉴权服务不可用");
+                    return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE, R.TIMEOUT_CODE, "鉴权服务不可用");
                 })
                 .flatMap(chain::filter)
                 .contextWrite(ctx -> SaReactorHolder.setContext(ctx, exchange, chain));
@@ -154,10 +155,12 @@ public class AuthenticationSaInterceptor implements WebFilter, Ordered {
         return new NotPermissionException(path, StpUtil.TYPE).setCode(SaErrorCode.CODE_11051);
     }
 
-    private static Mono<ServerWebExchange> reject(ServerHttpResponse response, HttpStatus status, int code, String message) {
+    private static Mono<ServerWebExchange> reject(ServerWebExchange exchange, HttpStatus status, int code, String message) {
+        ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(status);
         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
-        byte[] bytes = R.fail(code, message).toString().getBytes(StandardCharsets.UTF_8);
+        String locale = exchange.getRequest().getHeaders().getFirst(ContextConstants.LOCALE_HEADER);
+        byte[] bytes = R.fail(code, MessageTranslator.translate(message, locale)).toString().getBytes(StandardCharsets.UTF_8);
         return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes))).then(Mono.empty());
     }
 }

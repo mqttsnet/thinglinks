@@ -2,7 +2,9 @@ package com.mqttsnet.thinglinks.gateway.fallback;
 
 
 import com.mqttsnet.basic.base.R;
+import com.mqttsnet.basic.context.ContextConstants;
 import com.mqttsnet.basic.exception.code.ExceptionCode;
+import com.mqttsnet.basic.i18n.MessageTranslator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,6 +30,8 @@ public class FallbackController {
 //        } else {
 //            log.warn("接口调用失败");
 //        }
-        return Mono.just(R.validFail(ExceptionCode.SYSTEM_TIMEOUT));
+        String locale = exchange.getRequest().getHeaders().getFirst(ContextConstants.LOCALE_HEADER);
+        R result = R.validFail(ExceptionCode.SYSTEM_TIMEOUT);
+        return Mono.just(result.setMsg(MessageTranslator.translate(result.getMsg(), locale)));
     }
 }
