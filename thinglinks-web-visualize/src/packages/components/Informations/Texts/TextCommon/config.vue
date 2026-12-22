@@ -104,21 +104,21 @@ const textAlignOptions = computed(() => [
 
 const verticalOptions = [
   {
-    label: WritingModeEnum.HORIZONTAL,
+    label: t('ui.horizontal'),
     value: WritingModeObject[WritingModeEnum.HORIZONTAL]
   },
   {
-    label: WritingModeEnum.VERTICAL,
+    label: t('ui.vertical'),
     value: WritingModeObject[WritingModeEnum.VERTICAL]
   }
 ]
 const fontWeightOptions = [
   {
-    label: FontWeightEnum.NORMAL,
+    label: window['$t']('ui.fontNormal'),
     value: FontWeightObject[FontWeightEnum.NORMAL]
   },
   {
-    label: FontWeightEnum.BOLD,
+    label: window['$t']('ui.fontBold'),
     value: FontWeightObject[FontWeightEnum.BOLD]
   }
 ]

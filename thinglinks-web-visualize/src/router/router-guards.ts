@@ -2,6 +2,8 @@ import { Router } from 'vue-router';
 import { PageEnum, PreviewEnum } from '@/enums/pageEnum'
 import { useUserStore } from '@/store/modules/user/user';
 import { loginCheck } from '@/utils'
+import i18n from '@/i18n'
+import { translateDataText } from '@/i18n/dataText'
 
 // 路由白名单
 const routerAllowList = [
@@ -37,7 +39,8 @@ export function createRouterGuards(router: Router) {
 
   router.afterEach((to, _, failure) => {
     const Loading = window['$loading'];
-    document.title = (to?.meta?.title as string) || document.title;
+    const title = to?.meta?.title as string
+    document.title = title ? translateDataText(title, i18n.global.t) : document.title
     Loading && Loading.finish();
   })
 

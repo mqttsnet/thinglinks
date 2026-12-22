@@ -25,22 +25,22 @@ export enum ComponentInteractParamsEnum {
 const time = [
   {
     value: ComponentInteractParamsEnum.DATE,
-    label: '日期'
+    label: '日期'  // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
   }
 ]
 
 const timeRange = [
   {
     value: ComponentInteractParamsEnum.DATE_START,
-    label: '开始时间'
+    label: '开始时间'  // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
   },
   {
     value: ComponentInteractParamsEnum.DATE_END,
-    label: '结束时间'
+    label: '结束时间'  // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
   },
   {
     value: ComponentInteractParamsEnum.DATE_RANGE,
-    label: '日期范围'
+    label: '日期范围'  // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
   }
 ]
 
@@ -48,7 +48,7 @@ const timeRange = [
 export const interactActions: InteractActionsType[] = [
   {
     interactType: InteractEventOn.CHANGE,
-    interactName: '选择完成',
+    interactName: '选择完成',  // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
     componentEmitEvents: {
       [ComponentInteractEventEnum.DATE]: time,
       [ComponentInteractEventEnum.DATE_TIME]: time,

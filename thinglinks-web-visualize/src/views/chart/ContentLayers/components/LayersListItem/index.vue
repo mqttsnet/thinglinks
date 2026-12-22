@@ -8,9 +8,9 @@
         :src="imageInfo"
         :fallback-src="requireErrorImg()"
       ></n-image>
-      <n-ellipsis style="margin-right: auto">
+      <n-ellipsis style="margin-right: auto" :line-clamp="selectText ? 1 : 2">
         <span class="list-text">
-          {{ props.componentData.chartConfig.title }}
+          {{ getComponentTitle(props.componentData.chartConfig.title) }}
         </span>
       </n-ellipsis>
       <layers-status :isGroup="isGroup" :hover="hover" :status="status"></layers-status>
@@ -21,7 +21,7 @@
 
 <script setup lang="ts">
 import { computed, PropType, ref } from 'vue'
-import { requireErrorImg } from '@/utils'
+import { requireErrorImg, getComponentTitle } from '@/utils'
 import { useDesignStore } from '@/store/modules/designStore/designStore'
 import { useChartEditStore } from '@/store/modules/chartEditStore/chartEditStore'
 import { LayerModeEnum } from '@/store/modules/chartLayoutStore/chartLayoutStore.d'

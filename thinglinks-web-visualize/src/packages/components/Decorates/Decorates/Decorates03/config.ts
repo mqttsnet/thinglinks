@@ -5,7 +5,7 @@ import cloneDeep from 'lodash/cloneDeep'
 import { chartInitConfig } from '@/settings/designSetting'
 
 export const option = {
-  dataset: '我是标题',
+  dataset: '我是标题', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   textColor: '#fff',
   textSize: 32,
   colors: ['#1dc1f5', '#1dc1f5']

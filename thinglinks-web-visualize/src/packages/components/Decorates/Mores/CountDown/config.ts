@@ -5,7 +5,7 @@ import cloneDeep from 'lodash/cloneDeep'
 import { chartInitConfig } from '@/settings/designSetting'
 import { FlipType } from '@/components/Pages/Flipper'
 
-type STYLE = '时分秒' | '冒号'
+type STYLE = '时分秒' | '冒号' // i18n-ignore 组件示例数据或样式取值，随项目数据保存
 
 export interface OptionType {
   dataset: number
@@ -27,7 +27,7 @@ export const option: OptionType = {
   dataset: 10 * 60, // 10分钟
   useEndDate: false,
   endDate: new Date().getTime(), // 当前时间
-  style: '时分秒',
+  style: '时分秒', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   showDay: false,
   flipperBgColor: '#16293E',
   flipperTextColor: '#4A9EF8FF',

@@ -10,6 +10,7 @@
         </n-text>
         <n-text depth="3">
           <n-a italic href="https://beian.miit.gov.cn/#/Integrated/recordQuery" target="_blank">
+            <!-- i18n-ignore 网站备案号 -->
             豫ICP备2021021629号-5
           </n-a>
         </n-text>

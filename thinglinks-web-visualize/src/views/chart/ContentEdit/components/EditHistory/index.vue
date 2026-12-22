@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { getComponentTitle } from '@/utils'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { icon } from '@/plugins'
@@ -144,7 +145,7 @@ const labelHandle = (e: HistoryItemType) => {
   } else if (e.actionType === HistoryActionTypeEnum.GROUP || e.actionType === HistoryActionTypeEnum.UN_GROUP) {
     return getHistoryActionName(e.actionType)
   } else if (e.historyData.length) {
-    return `${getHistoryActionName(e.actionType)} - ${(e.historyData[0] as CreateComponentType).chartConfig.title}`
+    return `${getHistoryActionName(e.actionType)} - ${getComponentTitle((e.historyData[0] as CreateComponentType).chartConfig.title)}`
   }
 }
 

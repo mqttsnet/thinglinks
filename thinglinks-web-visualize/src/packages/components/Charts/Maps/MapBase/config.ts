@@ -87,7 +87,7 @@ export const option = {
       data: []
     },
     {
-      name: '区域',
+      name: '区域',  // i18n-ignore 图表系列名，随大屏项目数据保存
       type: 'map',
       map: 'china',
       data: [],

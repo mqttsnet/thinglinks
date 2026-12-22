@@ -4,34 +4,34 @@
   <CollapseItem
     v-for="(item, index) in seriesList"
     :key="index"
-    :name="`样式`"
+    :name="$t('ui.style')"
     :expanded="true"
   >
-    <SettingItemBox name="线条">
-      <SettingItem name="颜色">
+    <SettingItemBox :name="$t('ui.line')">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
           v-model:value="item.lineStyle.color.colorStops[0].color"
        ></n-color-picker>
       </SettingItem>
-      <SettingItem name="颜色">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
           v-model:value="item.lineStyle.color.colorStops[1].color"
        ></n-color-picker>
       </SettingItem>
-      <SettingItem name="宽度">
+      <SettingItem :name="$t('ui.width')">
         <n-input-number
           v-model:value="item.lineStyle.width"
           :min="1"
           :max="100"
           size="small"
-          placeholder="自动计算"
+          :placeholder="$t('ui.autoCalc')"
        ></n-input-number>
       </SettingItem>
-      <SettingItem name="类型">
+      <SettingItem :name="$t('ui.type')">
         <n-select
           v-model:value="item.lineStyle.type"
           size="small"
@@ -39,19 +39,19 @@
        ></n-select>
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="实心点">
-      <SettingItem name="大小">
+    <SettingItemBox :name="$t('ui.solidPoint')">
+      <SettingItem :name="$t('ui.size')">
         <n-input-number
           v-model:value="item.symbolSize"
           :min="1"
           :max="100"
           size="small"
-          placeholder="自动计算"
+          :placeholder="$t('ui.autoCalc')"
         ></n-input-number>
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="阴影" :alone="true">
-      <SettingItem name="颜色">
+    <SettingItemBox :name="$t('ui.shadow')" :alone="true">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -60,13 +60,13 @@
       </SettingItem>
       
     </SettingItemBox>
-    <SettingItemBox name="设置">
-     <SettingItem name="阴影">
+    <SettingItemBox :name="$t('ui.settings')">
+     <SettingItem :name="$t('ui.shadow')">
         <n-button
           size="small"
           @click="item.lineStyle.shadowColor = 'rgba(0, 0, 0, 0)'"
         >
-          去除阴影
+          {{ $t('ui.removeShadow') }}
         </n-button>
       </SettingItem>
     </SettingItemBox>

@@ -49,7 +49,7 @@ const option = {
       animationDuration: 2000,
     },
     {
-      name: '外部刻度',
+      name: '外部刻度',  // i18n-ignore 图表系列名，随大屏项目数据保存
       type: 'gauge',
       center: ['50%', '55%'],
       radius: '90%',

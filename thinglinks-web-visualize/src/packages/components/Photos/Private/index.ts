@@ -55,7 +55,7 @@ const addConfig = {
   get categoryName() { return getChatCategoryEnumName().PRIVATE },
   package: PackagesCategoryEnum.PHOTOS,
   chartFrame: ChartFrameEnum.STATIC,
-  title: '点击上传图片', // 此字段在组件注册时使用，多语在显示时处理
+  title: '点击上传图片', // 此字段在组件注册时使用，多语在显示时处理  // i18n-ignore 组件标题会存进项目数据，显示时由 getComponentTitle 翻译
   image: 'upload.png',
   redirectComponent: `${ImageConfig.package}/${ImageConfig.category}/${ImageConfig.key}`, // 跳转组件路径规则：packageName/categoryName/componentKey
   disabled: true,

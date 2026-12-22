@@ -11,7 +11,7 @@ const chartRoutes: RouteRecordRaw = {
   name: EditEnum.CHART_EDIT_NAME,
   component: importPath[EditEnum.CHART_EDIT_NAME],
   meta: {
-    title: '编辑',
+    title: '编辑',  // i18n-ignore 路由标题在 router-guards 里翻译
     isRoot: true
   }
 }

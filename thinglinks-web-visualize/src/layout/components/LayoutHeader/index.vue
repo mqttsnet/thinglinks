@@ -2,7 +2,7 @@
   <n-layout-header bordered class="go-header">
     <header class="go-header-box">
       <div class="header-item left">
-        <n-space>
+        <n-space :wrap="false">
           <slot name="left"></slot>
         </n-space>
       </div>

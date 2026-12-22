@@ -1,5 +1,5 @@
 //语言
-import { lang } from '@/settings/designSetting'
+import { htmlLang, lang } from '@/settings/designSetting'
 import { createI18n } from 'vue-i18n' //引入vue-i18n组件
 import { getLocalStorage } from '@/utils'
 import { StorageEnum }from '@/enums/storageEnum'
@@ -26,6 +26,8 @@ export const langList = [
     key: LangEnum.JA
   }
 ]
+
+document.documentElement.lang = htmlLang[langStorage?.lang || lang]
 
 const i18n = createI18n({
   legacy: false,

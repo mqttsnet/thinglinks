@@ -17,7 +17,7 @@
       <template #action>
         <n-space justify="space-between">
           <n-space v-if="targetDataRequest">
-            <n-tag  :bordered="false" type="primary">名称：</n-tag>
+            <n-tag  :bordered="false" type="primary">{{ $t('ui.nameColon') }}</n-tag>
             <n-input
               v-model:value="targetDataRequest.dataPondName"
               ref="inputInstRef"
@@ -27,13 +27,13 @@
               :clearable="true"
               :minlength="1"
               :maxlength="16"
-              placeholder="请输入名称"
+              :placeholder="$t('ui.enterName')"
             ></n-input>
           </n-space>
           <span v-else></span>
           <n-space>
-            <n-button @click="closeHandle">取消</n-button>
-            <n-button type="primary" @click="closeAndSendHandle">保存</n-button>
+            <n-button @click="closeHandle">{{ $t('ui.cancel') }}</n-button>
+            <n-button type="primary" @click="closeAndSendHandle">{{ $t('ui.save') }}</n-button>
           </n-space>
         </n-space>
       </template>
@@ -73,12 +73,12 @@ const closeHandle = () => {
 
 const closeAndSendHandle = () => {
   if (!props.targetDataRequest?.dataPondName) {
-    window.$message.warning('请在左下角输入名称！')
+    window.$message.warning(window['$t']('ui.enterNameBottomLeft'))
     inputInstRef.value?.focus()
     return
   }
   goDialog({
-    message: '保存内容将同步修改所有使用此接口的组件, 是否继续?',
+    message: window['$t']('ui.saveSyncConfirm'),
     isMaskClosable: true,
     transformOrigin: 'center',
     onPositiveCallback: () => {

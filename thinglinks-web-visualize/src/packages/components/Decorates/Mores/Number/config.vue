@@ -1,21 +1,21 @@
 <template>
-  <CollapseItem name="内容" :expanded="true">
-    <SettingItemBox name="数值">
-      <SettingItem name="终点值">
+  <CollapseItem :name="$t('ui.content')" :expanded="true">
+    <SettingItemBox :name="$t('ui.value')">
+      <SettingItem :name="$t('ui.endValue')">
         <n-input-number
           v-model:value="optionData.dataset"
           size="small"
           :min="1"
         ></n-input-number>
       </SettingItem>
-      <SettingItem name="大小">
+      <SettingItem :name="$t('ui.size')">
         <n-input-number
           v-model:value="optionData.numberSize"
           size="small"
           :min="1"
         ></n-input-number>
       </SettingItem>
-      <SettingItem name="精度">
+      <SettingItem :name="$t('ui.precision')">
         <n-input-number
           v-model:value="optionData.precision"
           size="small"
@@ -25,36 +25,36 @@
       <SettingItem>
         <n-space>
           <n-switch v-model:value="optionData.showSeparator" size="small" />
-          <n-text>展示分割符</n-text>
+          <n-text>{{ $t('ui.showSeparator') }}</n-text>
         </n-space>
       </SettingItem>
     </SettingItemBox>
 
-    <SettingItemBox name="数值">
-      <SettingItem name="前缀">
+    <SettingItemBox :name="$t('ui.value')">
+      <SettingItem :name="$t('ui.prefix')">
         <n-input v-model:value="optionData.prefixText" size="small"></n-input>
       </SettingItem>
-      <SettingItem name="后缀">
+      <SettingItem :name="$t('ui.suffix')">
         <n-input v-model:value="optionData.suffixText" size="small"></n-input>
       </SettingItem>
     </SettingItemBox>
 
-    <SettingItemBox name="颜色">
-      <SettingItem name="前缀">
+    <SettingItemBox :name="$t('ui.color')">
+      <SettingItem :name="$t('ui.prefix')">
         <n-color-picker
           size="small"
           :modes="['hex']"
           v-model:value="optionData.prefixColor"
         ></n-color-picker>
       </SettingItem>
-      <SettingItem name="后缀">
+      <SettingItem :name="$t('ui.suffix')">
         <n-color-picker
           size="small"
           :modes="['hex']"
           v-model:value="optionData.suffixColor"
         ></n-color-picker>
       </SettingItem>
-      <SettingItem name="数值">
+      <SettingItem :name="$t('ui.value')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -64,8 +64,8 @@
     </SettingItemBox>
   </CollapseItem>
 
-  <CollapseItem name="动画" :expanded="true">
-    <SettingItemBox name="速度(s)">
+  <CollapseItem :name="$t('ui.animation')" :expanded="true">
+    <SettingItemBox :name="$t('ui.speedSeconds')">
       <SettingItem>
         <n-input-number
           v-model:value="optionData.dur"

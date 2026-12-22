@@ -1,11 +1,11 @@
 <template>
-  <CollapseItem name="线条" :expanded="true">
+  <CollapseItem :name="$t('ui.line')" :expanded="true">
     <SettingItemBox
-      :name="`颜色-${index + 1}`"
+      :name="$t('ui.colorDashN', [index + 1])"
       v-for="(item, index) in optionData.colors"
       :key="index"
     >
-      <SettingItem name="颜色">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -17,7 +17,7 @@
           size="small"
           @click="optionData.colors[index] = option.colors[index]"
         >
-          恢复默认
+          {{ $t('ui.restoreDefault') }}
         </n-button>
       </SettingItem>
     </SettingItemBox>

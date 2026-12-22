@@ -1,5 +1,5 @@
 <template>
-  <n-collapse-item title="基础事件配置" name="2">
+  <n-collapse-item :title="$t('ui.basicEventConfig')" name="2">
     <template #header-extra>
       <n-button type="primary" tertiary size="small" @click.stop="showModal = true">
         <template #icon>
@@ -7,7 +7,7 @@
             <pencil-icon />
           </n-icon>
         </template>
-        编辑
+        {{ $t('ui.edit') }}
       </n-button>
     </template>
     <n-card class="collapse-show-box">
@@ -31,7 +31,7 @@
     <n-card :bordered="false" role="dialog" size="small" aria-modal="true" style="width: 1200px; height: 700px">
       <template #header>
         <n-space>
-          <n-text>基础事件编辑器</n-text>
+          <n-text>{{ $t('ui.basicEditor') }}</n-text>
         </n-space>
       </template>
 
@@ -41,7 +41,7 @@
           <n-tabs v-model:value="editTab" type="card" tab-style="min-width: 100px;">
             <!-- 提示 -->
             <template #suffix>
-              <n-text class="tab-tip" type="warning">提示: ECharts 组件会拦截鼠标事件</n-text>
+              <n-text class="tab-tip" type="warning">{{ $t('ui.echartsMouseHint') }}</n-text>
             </template>
             <n-tab-pane
               v-for="(eventName, index) in BaseEvent"
@@ -70,29 +70,29 @@
         >
           <n-tabs default-value="1" justify-content="space-evenly" type="segment">
             <!-- 验证结果 -->
-            <n-tab-pane tab="验证结果" name="1" size="small">
+            <n-tab-pane :tab="$t('ui.validation')" name="1" size="small">
               <n-scrollbar trigger="none" style="max-height: 505px">
                 <n-collapse class="go-px-3" arrow-placement="right" :default-expanded-names="[1, 2, 3]">
                   <template v-for="error in [validEvents()]" :key="error">
-                    <n-collapse-item title="错误函数" :name="1">
-                      <n-text depth="3">{{ error.errorFn || '暂无' }}</n-text>
+                    <n-collapse-item :title="$t('ui.errorFunction')" :name="1">
+                      <n-text depth="3">{{ error.errorFn || $t('ui.notAvailable') }}</n-text>
                     </n-collapse-item>
-                    <n-collapse-item title="错误信息" :name="2">
-                      <n-text depth="3">{{ error.name || '暂无' }}</n-text>
+                    <n-collapse-item :title="$t('ui.errorMessage')" :name="2">
+                      <n-text depth="3">{{ error.name || $t('ui.notAvailable') }}</n-text>
                     </n-collapse-item>
-                    <n-collapse-item title="堆栈信息" :name="3">
-                      <n-text depth="3">{{ error.message || '暂无' }}</n-text>
+                    <n-collapse-item :title="$t('ui.stackTrace')" :name="3">
+                      <n-text depth="3">{{ error.message || $t('ui.notAvailable') }}</n-text>
                     </n-collapse-item>
                   </template>
                 </n-collapse>
               </n-scrollbar>
             </n-tab-pane>
             <!-- 辅助说明 -->
-            <n-tab-pane tab="变量说明" name="2">
+            <n-tab-pane :tab="$t('ui.variables')" name="2">
               <n-scrollbar trigger="none" style="max-height: 505px">
                 <n-collapse class="go-px-3" arrow-placement="right" :default-expanded-names="[1, 2]">
                   <n-collapse-item title="mouseEvent" :name="1">
-                    <n-text depth="3">鼠标事件对象</n-text>
+                    <n-text depth="3">{{ $t('ui.mouseEventObject') }}</n-text>
                   </n-collapse-item>
                 </n-collapse>
               </n-scrollbar>
@@ -108,14 +108,14 @@
               <template #icon>
                 <n-icon :component="DocumentTextIcon" />
               </template>
-              说明
+              {{ $t('ui.note') }}
             </n-tag>
-            <n-text class="go-ml-2" depth="2">编写方式同正常 JavaScript 写法</n-text>
+            <n-text class="go-ml-2" depth="2">{{ $t('ui.writeJs') }}</n-text>
           </div>
 
           <n-space>
-            <n-button size="medium" @click="closeEvents">取消</n-button>
-            <n-button size="medium" type="primary" @click="saveEvents">保存</n-button>
+            <n-button size="medium" @click="closeEvents">{{ $t('ui.cancel') }}</n-button>
+            <n-button size="medium" type="primary" @click="saveEvents">{{ $t('ui.save') }}</n-button>
           </n-space>
         </n-space>
       </template>
@@ -134,10 +134,10 @@ const { targetData, chartEditStore } = useTargetData()
 const { DocumentTextIcon, ChevronDownIcon, PencilIcon } = icon.ionicons5
 
 const EventTypeName = {
-  [BaseEvent.ON_CLICK]: '单击',
-  [BaseEvent.ON_DBL_CLICK]: '双击',
-  [BaseEvent.ON_MOUSE_ENTER]: '鼠标进入',
-  [BaseEvent.ON_MOUSE_LEAVE]: '鼠标移出'
+  [BaseEvent.ON_CLICK]: window['$t']('ui.click'),
+  [BaseEvent.ON_DBL_CLICK]: window['$t']('ui.dblclick'),
+  [BaseEvent.ON_MOUSE_ENTER]: window['$t']('ui.mouseEnter'),
+  [BaseEvent.ON_MOUSE_LEAVE]: window['$t']('ui.mouseLeave')
 }
 
 // 受控弹窗
@@ -183,7 +183,7 @@ const closeEvents = () => {
 // 新增事件
 const saveEvents = () => {
   if (validEvents().errorFn) {
-    window['$message'].error('事件函数错误，无法进行保存')
+    window['$message'].error(window['$t']('ui.eventError'))
     return
   }
   if (Object.values(baseEvent.value).join('').trim() === '') {

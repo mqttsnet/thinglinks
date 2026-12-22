@@ -8,7 +8,7 @@
     style="padding-right: 25px"
   >
     <template #name>
-      地址
+      {{ $t('ui.address') }}
       <n-tooltip trigger="hover" v-if="isDev()">
         <template #trigger>
           <n-icon size="21" :depth="3">
@@ -16,17 +16,19 @@
           </n-icon>
         </template>
         <ul class="go-pl-0">
-          开发环境使用 mock 数据，请输入
+          {{
+            $t('ui.devMockHint')
+          }}
           <li v-for="item in apiList" :key="item.value">
             <n-text type="info"> {{ item.value }} </n-text>
           </li>
         </ul>
       </n-tooltip>
     </template>
-    <setting-item name="请求方式 & URL 地址">
+    <setting-item :name="$t('ui.methodAndUrl')">
       <n-input-group>
         <n-select class="select-type-options" v-model:value="requestHttpType" :options="selectTypeOptions" />
-        <n-input v-model:value.trim="requestUrl" :min="1" placeholder="请输入地址（去除前置URL）">
+        <n-input v-model:value.trim="requestUrl" :min="1" :placeholder="$t('ui.enterPath')">
           <template #prefix>
             <n-text>{{ requestOriginUrl }}</n-text>
             <n-divider vertical />
@@ -35,14 +37,14 @@
       </n-input-group>
       <!-- 组件url -->
     </setting-item>
-    <setting-item name="更新间隔，为 0 只会初始化">
+    <setting-item :name="$t('ui.updateInterval')">
       <n-input-group>
         <n-input-number
           v-model:value.trim="requestInterval"
           class="select-time-number"
           min="0"
           :show-button="false"
-          placeholder="默认使用全局数据"
+          :placeholder="$t('ui.useGlobal')"
         >
         </n-input-number>
         <!-- 单位 -->
@@ -50,7 +52,7 @@
       </n-input-group>
     </setting-item>
   </setting-item-box>
-  <setting-item-box name="选择方式" class="go-mt-0">
+  <setting-item-box :name="$t('ui.requestMode')" class="go-mt-0">
     <request-header :targetDataRequest="targetDataRequest"></request-header>
   </setting-item-box>
 </template>
@@ -98,58 +100,58 @@ const { requestInterval, requestIntervalUnit, requestHttpType, requestUrl } = to
 
 const apiList = [
   {
-    value: `【图表】${chartDataUrl}`
+    value: window['$t']('ui.mockChart', [chartDataUrl])
   },
   {
-    value: `【单数据图表】${chartSingleDataUrl}`
+    value: window['$t']('ui.mockSingleChart', [chartSingleDataUrl])
   },
   {
-    value: `【文本】${textUrl}`
+    value: window['$t']('ui.mockText', [textUrl])
   },
   {
-    value: `【0~100 整数】${numberIntUrl}`
+    value: window['$t']('ui.mockInt', [numberIntUrl])
   },
   {
-    value: `【0~1小数】${numberFloatUrl}`
+    value: window['$t']('ui.mockFloat', [numberFloatUrl])
   },
   {
-    value: `【图片地址】${imageUrl}`
+    value: window['$t']('ui.mockImage', [imageUrl])
   },
   {
-    value: `【排名列表】${rankListUrl}`
+    value: window['$t']('ui.mockRank', [rankListUrl])
   },
   {
-    value: `【滚动表格】${scrollBoardUrl}`
+    value: window['$t']('ui.mockScrollTable', [scrollBoardUrl])
   },
   {
-    value: `【雷达】${radarUrl}`
+    value: window['$t']('ui.mockRadar', [radarUrl])
   },
   {
-    value: `【热力图】${heatMapUrl}`
+    value: window['$t']('ui.mockHeatmap', [heatMapUrl])
   },
   {
-    value: `【基础散点图】${scatterBasicUrl}`
+    value: window['$t']('ui.mockScatter', [scatterBasicUrl])
   },
   {
-    value: `【地图数据】${mapUrl}`
+    value: window['$t']('ui.mockMap', [mapUrl])
   },
   {
-    value: `【胶囊柱图】${capsuleUrl}`
+    value: window['$t']('ui.mockCapsule', [capsuleUrl])
   },
   {
-    value: `【词云】${wordCloudUrl}`
+    value: window['$t']('ui.mockWordCloud', [wordCloudUrl])
   },
   {
-    value: `【树图】${treemapUrl}`
+    value: window['$t']('ui.mockTreemap', [treemapUrl])
   },
   {
-    value: `【三维地球】${threeEarth01Url}`
+    value: window['$t']('ui.mockEarth', [threeEarth01Url])
   },
   {
-    value: `【桑基图】${sankeyUrl}`
+    value: window['$t']('ui.mockSankey', [sankeyUrl])
   },
   {
-    value: `【关系图】${graphUrl}`
+    value: window['$t']('ui.mockGraph', [graphUrl])
   }
 ]
 </script>

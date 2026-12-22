@@ -67,7 +67,7 @@ watch(
 onMounted(() => {
   try {
     if (navigator.userAgent.indexOf('Chrome') < -1 || navigator.userAgent.indexOf('Edg') < -1) {
-      window['$message'].error('三维地图组件仅在【谷歌】浏览器上能正常展示！')
+      window['$message'].error(window['$t']('ui.chromeOnly'))
       chartEditStore.removeComponentList(undefined, false)
       return
     }

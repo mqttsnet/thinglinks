@@ -5,7 +5,7 @@ import cloneDeep from 'lodash/cloneDeep'
 import dataJson from './data.json'
 
 export const option = {
-  header: ['列1', '列2', '列3'],
+  header: ['列1', '列2', '列3'], // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   dataset: dataJson,
   index: true,
   columnWidth: [30, 100, 100],

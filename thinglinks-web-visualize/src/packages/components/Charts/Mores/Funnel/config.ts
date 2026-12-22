@@ -8,15 +8,45 @@ export const includes = ['legend']
 
 // 排序枚举
 export const FunnelOrderEnumList = [
-  { label: '倒三角', value: 'descending' },
-  { label: '正三角', value: 'ascending' }
+  {
+    get label() {
+      return window['$t']('ui.funnelDescending')
+    },
+    value: 'descending'
+  },
+  {
+    get label() {
+      return window['$t']('ui.funnelAscending')
+    },
+    value: 'ascending'
+  }
 ]
 // 标签位置枚举
 export const FunnelLabelPositionEnumList = [
-  { label: '内部', value: 'inside' },
-  { label: '外部', value: 'outside' },
-  { label: '内部左侧', value: 'insideLeft' },
-  { label: '内部右侧', value: 'insideRight' }
+  {
+    get label() {
+      return window['$t']('ui.inside')
+    },
+    value: 'inside'
+  },
+  {
+    get label() {
+      return window['$t']('ui.outside')
+    },
+    value: 'outside'
+  },
+  {
+    get label() {
+      return window['$t']('ui.insideLeft')
+    },
+    value: 'insideLeft'
+  },
+  {
+    get label() {
+      return window['$t']('ui.insideRight')
+    },
+    value: 'insideRight'
+  }
 ]
 
 export const option = {

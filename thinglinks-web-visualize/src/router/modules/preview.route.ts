@@ -11,7 +11,7 @@ const chartRoutes: RouteRecordRaw = {
   name: PreviewEnum.CHART_PREVIEW_NAME,
   component: importPath['PreviewEnum.CHART_PREVIEW_NAME'],
   meta: {
-    title: '预览',
+    title: '预览',  // i18n-ignore 路由标题在 router-guards 里翻译
     isRoot: true
   }
 }

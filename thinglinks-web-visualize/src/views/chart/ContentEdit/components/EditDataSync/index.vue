@@ -6,7 +6,7 @@
           {{ statusDesc }}
         </n-text>
       </template>
-      <span>{{saveInterval}}s 更新一次</span>
+      <span>{{ $t('ui.updateEvery', [saveInterval]) }}</span>
     </n-tooltip>
     <n-spin
       v-show="statusDesc === statusDescObj[1]['text']"
@@ -44,19 +44,19 @@ let setTimeoutIns: NodeJS.Timeout = setTimeout(() => {})
 
 const statusDescObj = {
   [SyncEnum.PENDING]: {
-    text: '等待自动同步',
+    text: window['$t']('ui.syncWaiting'),
     type: '',
   },
   [SyncEnum.START]: {
-    text: '正在同步中',
+    text: window['$t']('ui.syncing'),
     type: 'success',
   },
   [SyncEnum.SUCCESS]: {
-    text: '同步成功！',
+    text: window['$t']('ui.syncSuccess'),
     type: 'success',
   },
   [SyncEnum.FAILURE]: {
-    text: '同步失败!',
+    text: window['$t']('ui.syncFailed'),
     type: 'error',
   },
 }

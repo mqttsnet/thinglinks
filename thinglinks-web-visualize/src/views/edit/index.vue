@@ -147,7 +147,7 @@ async function updateSync() {
       try {
         const parsedDetail = JSONParse(content.value)
         if (!parsedDetail || typeof parsedDetail !== 'object' || Array.isArray(parsedDetail)) {
-          throw new Error('源码内容不是项目对象')
+          throw new Error(window['$t']('ui.notProjectObject'))
         }
         const { id: _sessionId, ...projectStorage } = parsedDetail
         detail = projectStorage as ChartEditStorage

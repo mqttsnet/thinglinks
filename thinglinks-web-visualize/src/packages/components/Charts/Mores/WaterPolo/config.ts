@@ -5,31 +5,31 @@ import cloneDeep from 'lodash/cloneDeep'
 
 export const shapes = [
   {
-    label: '圆形',
+    get label() { return window['$t']('ui.circle') },
     value: 'circle'
   },
   {
-    label: '正方形',
+    get label() { return window['$t']('ui.squareShape') },
     value: 'rect'
   },
   {
-    label: '带圆角的正方形',
+    get label() { return window['$t']('ui.squareRounded') },
     value: 'roundRect'
   },
   {
-    label: '正三角形',
+    get label() { return window['$t']('ui.uprightTriangle') },
     value: 'triangle'
   },
   {
-    label: '菱形',
+    get label() { return window['$t']('ui.diamond') },
     value: 'diamond'
   },
   {
-    label: '水滴',
+    get label() { return window['$t']('ui.drop') },
     value: 'pin'
   },
   {
-    label: '箭头',
+    get label() { return window['$t']('ui.arrow') },
     value: 'arrow'
   },
 ]

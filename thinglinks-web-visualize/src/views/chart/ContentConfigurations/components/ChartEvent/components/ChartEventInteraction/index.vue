@@ -131,7 +131,7 @@ import { RequestParamsTypeEnum } from '@/enums/httpEnum'
 import { InteractEventOn, COMPONENT_INTERACT_EVENT_KET } from '@/enums/eventEnum'
 import { icon } from '@/plugins'
 import noData from '@/assets/images/canvas/noData.png'
-import { goDialog } from '@/utils'
+import { goDialog, getComponentTitle } from '@/utils'
 import { useTargetData } from '../../../hooks/useTargetData.hook'
 
 const { t } = useI18n()
@@ -145,7 +145,7 @@ const interactActions = computed(() => {
   const interactActions = targetData.value.interactActions
   if (!interactActions) return []
   return interactActions.map(value => ({
-    label: value.interactName,
+    label: getComponentTitle(value.interactName),
     value: value.interactType
   }))
 })
@@ -168,7 +168,8 @@ const fnDimensionsAndSource = (interactOn: InteractEventOn | undefined) => {
     return item.interactType === interactOn
   })
 
-  return tableData?.componentEmitEvents[option.value[COMPONENT_INTERACT_EVENT_KET]] || []
+  const params = tableData?.componentEmitEvents[option.value[COMPONENT_INTERACT_EVENT_KET]] || []
+  return params.map(param => ({ ...param, label: getComponentTitle(param.label) }))
 }
 
 // 绑定组件列表
@@ -206,7 +207,7 @@ const fnEventsOptions = (): Array<SelectOption | SelectGroupOption> => {
 
   const mapOptionList = filterOptionList.map(item => ({
     id: item.id,
-    title: item.chartConfig.title,
+    title: getComponentTitle(item.chartConfig.title),
     disabled: false
   }))
 

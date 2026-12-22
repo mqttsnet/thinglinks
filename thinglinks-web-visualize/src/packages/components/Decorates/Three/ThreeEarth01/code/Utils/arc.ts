@@ -68,7 +68,7 @@ function createFlyLine(radius, startAngle, endAngle, color) {
   }
   const FlyLine = new Points(geometry, material)
   material.color = new Color(color)
-  FlyLine.name = '飞行线'
+  FlyLine.name = '飞行线' // i18n-ignore 三维对象内部名称，不显示
 
   return FlyLine
 }

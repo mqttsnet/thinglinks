@@ -7,26 +7,26 @@ import cloneDeep from 'lodash/cloneDeep'
 
 export const types = [
   {
-    label: '线形',
+    get label() { return window['$t']('ui.progressLine') },
     value: 'line'
   },
   {
-    label: '圆形',
+    get label() { return window['$t']('ui.circle') },
     value: 'circle'
   },
   {
-    label: '仪表盘',
+    get label() { return window['$t']('ui.dashboardGauge') },
     value: 'dashboard'
   },
 ]
 
 export const indicatorPlacements = [
   {
-    label: '内部',
+    get label() { return window['$t']('ui.inside') },
     value: 'inside'
   },
   {
-    label: '外部',
+    get label() { return window['$t']('ui.outside') },
     value: 'outside'
   }
 ]

@@ -81,11 +81,11 @@ const props = defineProps({
 
 const fontWeightOptions = [
   {
-    label: FontWeightEnum.NORMAL,
+    label: window['$t']('ui.fontNormal'),
     value: FontWeightObject[FontWeightEnum.NORMAL]
   },
   {
-    label: FontWeightEnum.BOLD,
+    label: window['$t']('ui.fontBold'),
     value: FontWeightObject[FontWeightEnum.BOLD]
   }
 ]

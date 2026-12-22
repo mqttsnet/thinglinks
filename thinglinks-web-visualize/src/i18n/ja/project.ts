@@ -133,6 +133,7 @@ export default {
   data_exception: 'データ異常、パラメータを確認してください！',
   filter_function_error: 'フィルター関数エラー、ログ：',
   filter_function_error_cannot_save: 'フィルター関数エラー、保存できません',
+  request_component: '「 {name} 」—— ',
 
   // Packages
   // Package Categories

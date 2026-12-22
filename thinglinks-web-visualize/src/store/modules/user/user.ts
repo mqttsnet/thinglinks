@@ -137,12 +137,12 @@ export const useUserStore = defineStore({
           this.setTenantId(tenantId);
 
           this.setSessionTimeout(false);
-          window['$message'].success('切换成功，即将刷新页面');
+          window['$message'].success(window['$t']('ui.tenantSwitched'));
           setTimeout(() => {
             location.reload();
           }, 200);
         } else {
-          window['$message'].error(errorMsg || '切换租户失败，请重试');
+          window['$message'].error(errorMsg || window['$t']('ui.tenantSwitchFailed'));
         }
       } catch (error) {
         return Promise.reject(error);
@@ -179,7 +179,7 @@ export const useUserStore = defineStore({
       } catch (error) {
         if (isAxiosError<ApiErrorPayload>(error) && error.response?.data) {
           const errorData = error.response.data
-          window['$message'].error(errorData.msg || '登录失败')
+          window['$message'].error(errorData.msg || window['$t']('ui.loginFailed'))
           return Promise.reject(errorData);
         }
         return Promise.reject(error);
@@ -192,7 +192,7 @@ export const useUserStore = defineStore({
     ): Promise<DefUserInfoResultVO> {
       const response = await getUserInfoById()
       if (!response.isSuccess || !response.data) {
-        throw new Error(response.errorMsg || response.msg || '获取用户信息失败')
+        throw new Error(response.errorMsg || response.msg || window['$t']('ui.userInfoFailed'))
       }
       const userInfo = response.data
       if (isSetAppId) {

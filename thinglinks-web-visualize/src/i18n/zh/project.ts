@@ -133,6 +133,7 @@ export default {
   data_exception: '数据异常，请检查参数！',
   filter_function_error: '过滤函数错误，日志：',
   filter_function_error_cannot_save: '过滤函数错误，无法进行保存',
+  request_component: '「 {name} 」—— ',
 
   // Packages
   // Package Categories

@@ -30,15 +30,15 @@ const { targetData } = useTargetData()
 // 选项
 const selectOptions: SelectCreateDataType[] = [
   {
-    label: SelectCreateDataEnum.STATIC,
+    label: window['$t']('ui.staticData') as SelectCreateDataEnum,
     value: RequestDataTypeEnum.STATIC
   },
   {
-    label: SelectCreateDataEnum.AJAX,
+    label: window['$t']('ui.dynamicRequest') as SelectCreateDataEnum,
     value: RequestDataTypeEnum.AJAX
   },
   {
-    label: SelectCreateDataEnum.Pond,
+    label: window['$t']('ui.publicApi') as SelectCreateDataEnum,
     value: RequestDataTypeEnum.Pond
   }
 ]

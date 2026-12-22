@@ -2,22 +2,30 @@ export const axisConfig = {
   // X轴位置
   xposition: [
     {
-      label: '顶部',
+      get label() {
+        return window['$t']('ui.posTop')
+      },
       value: 'top'
     },
     {
-      label: '底部',
+      get label() {
+        return window['$t']('ui.posBottom')
+      },
       value: 'bottom'
     }
   ],
   // Y轴位置
   yposition: [
     {
-      label: '左侧',
+      get label() {
+        return window['$t']('ui.posLeft')
+      },
       value: 'left'
     },
     {
-      label: '右侧',
+      get label() {
+        return window['$t']('ui.posRight')
+      },
       value: 'right'
     }
   ],
@@ -26,15 +34,21 @@ export const axisConfig = {
     lineStyle: {
       type: [
         {
-          label: '实线',
+          get label() {
+            return window['$t']('ui.lineSolid')
+          },
           value: 'solid'
         },
         {
-          label: '虚线',
+          get label() {
+            return window['$t']('ui.lineDashed')
+          },
           value: 'dashed'
         },
         {
-          label: '点线',
+          get label() {
+            return window['$t']('ui.lineDotted')
+          },
           value: 'dotted'
         }
       ]
@@ -44,11 +58,15 @@ export const axisConfig = {
   visualMap: {
     orient: [
       {
-        label: '竖直',
+        get label() {
+          return window['$t']('ui.orientUpright')
+        },
         value: 'vertical'
       },
       {
-        label: '水平',
+        get label() {
+          return window['$t']('ui.horizontal')
+        },
         value: 'horizontal'
       }
     ]

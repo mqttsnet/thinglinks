@@ -43,7 +43,7 @@ import { useChartEditStore } from '@/store/modules/chartEditStore/chartEditStore
 await getSessionStorageInfo()
 const chartEditStore = useChartEditStore() as unknown as ChartEditStorageType
 
-setTitle(`预览-${chartEditStore.editCanvasConfig.projectName}`)
+setTitle(window['$t']('ui.previewTitle', [chartEditStore.editCanvasConfig.projectName]))
 
 const previewRefStyle = computed(() => {
   return {

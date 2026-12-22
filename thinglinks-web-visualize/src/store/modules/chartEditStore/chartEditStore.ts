@@ -506,7 +506,7 @@ export const useChartEditStore = defineStore({
             type: isCut ? HistoryActionTypeEnum.CUT : HistoryActionTypeEnum.COPY
           }
           this.setRecordChart(copyData)
-          window['$message'].success(isCut ? '剪切图表成功' : '复制图表成功！')
+          window['$message'].success(isCut ? window['$t']('ui.cutChartSuccess') : window['$t']('ui.copyChartSuccess'))
           loadingFinish()
         }
       } catch (value) {
@@ -817,7 +817,7 @@ export const useChartEditStore = defineStore({
         loadingFinish()
       } catch (error) {
         console.log(error)
-        window['$message'].error('创建分组失败，请联系管理员！')
+        window['$message'].error(window['$t']('ui.groupFailed'))
         loadingFinish()
       }
     },
@@ -862,7 +862,7 @@ export const useChartEditStore = defineStore({
         loadingFinish()
       } catch (error) {
         console.log(error)
-        window['$message'].error('解除分组失败，请联系管理员！')
+        window['$message'].error(window['$t']('ui.ungroupFailed'))
         loadingFinish()
       }
     },
@@ -963,7 +963,7 @@ export const useChartEditStore = defineStore({
           this.setScale(scaleHeight > 1 ? 1 : scaleHeight)
         }
       } else {
-        window['$message'].warning('请先创建画布，再进行缩放')
+        window['$message'].warning(window['$t']('ui.createCanvasFirst'))
       }
     },
     // * 监听缩放

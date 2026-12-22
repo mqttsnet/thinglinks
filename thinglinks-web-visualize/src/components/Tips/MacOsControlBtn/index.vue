@@ -68,17 +68,17 @@ const btnList: {
   icon: any
 }[] = [
   {
-    title: '关闭',
+    title: window['$t']('ui.close'),
     key: 'close',
     icon: CloseIcon
   },
   {
-    title: '缩小',
+    title: window['$t']('ui.zoomOut'),
     key: 'remove',
     icon: RemoveIcon
   },
   {
-    title: isFull.value ? '缩小' : '放大',
+    title: isFull.value ? window['$t']('ui.zoomOut') : window['$t']('ui.zoomIn'),
     key: props.narrow ? 'fullResize' : 'resize',
     icon: ResizeIcon
   }

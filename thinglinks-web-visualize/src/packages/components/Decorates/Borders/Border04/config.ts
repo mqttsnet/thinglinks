@@ -4,7 +4,7 @@ import { Border04Config } from './index'
 import cloneDeep from 'lodash/cloneDeep'
 
 export const option = {
-  borderTitle: '边框-04',
+  borderTitle: '边框-04', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   borderTitleWidth: 250,
   borderTitleHeight: 32,
   borderTitleSize: 18,

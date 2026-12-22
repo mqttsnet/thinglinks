@@ -1,38 +1,38 @@
 <template>
-  <CollapseItem name="标题" :expanded="true">
-    <SettingItemBox name="内容" :alone="true">
+  <CollapseItem :name="$t('ui.title')" :expanded="true">
+    <SettingItemBox :name="$t('ui.content')" :alone="true">
       <n-input
         size="small"
         v-model:value="optionData.borderTitle"
         :minlength="1"
         type="text"
-        placeholder="请输入标题内容"
+        :placeholder="$t('ui.enterTitle')"
       />
     </SettingItemBox>
 
-    <SettingItemBox name="样式">
-      <SettingItem name="颜色">
+    <SettingItemBox :name="$t('ui.style')">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
           v-model:value="optionData.borderTitleColor"
         ></n-color-picker>
       </SettingItem>
-      <SettingItem name="文字大小">
+      <SettingItem :name="$t('ui.textSize')">
         <n-input-number
           size="small"
           v-model:value="optionData.borderTitleSize"
           :min="12"
         />
       </SettingItem>
-      <SettingItem name="高度">
+      <SettingItem :name="$t('ui.height')">
         <n-input-number
           size="small"
           v-model:value="optionData.borderTitleHeight"
           :min="24"
         />
       </SettingItem>
-      <SettingItem name="宽度">
+      <SettingItem :name="$t('ui.width')">
         <n-input-number
           size="small"
           v-model:value="optionData.borderTitleWidth"
@@ -43,13 +43,13 @@
     </SettingItemBox>
   </CollapseItem>
 
-  <CollapseItem name="边框" :expanded="true">
+  <CollapseItem :name="$t('ui.border')" :expanded="true">
     <SettingItemBox
-      :name="`颜色-${index + 1}`"
+      :name="$t('ui.colorDashN', [index + 1])"
       v-for="(item, index) in optionData.colors"
       :key="index"
     >
-      <SettingItem name="颜色">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -61,14 +61,14 @@
           size="small"
           @click="optionData.colors[index] = option.colors[index]"
         >
-          恢复默认
+          {{ $t('ui.restoreDefault') }}
         </n-button>
       </SettingItem>
     </SettingItemBox>
   </CollapseItem>
 
-  <CollapseItem name="背景" :expanded="true">
-    <SettingItemBox name="颜色">
+  <CollapseItem :name="$t('ui.background')" :expanded="true">
+    <SettingItemBox :name="$t('ui.color')">
       <SettingItem>
         <n-color-picker
           size="small"

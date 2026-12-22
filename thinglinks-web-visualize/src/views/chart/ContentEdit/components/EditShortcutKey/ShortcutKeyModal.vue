@@ -3,11 +3,11 @@
     <n-table class="model-content" :bordered="false" :single-line="false">
       <thead>
         <tr>
-          <th>功能</th>
-          <th>Win 快捷键</th>
+          <th>{{ $t('ui.feature') }}</th>
+          <th>{{ $t('ui.winShortcut') }}</th>
           <th>
             <n-space justify="space-between">
-              <span> Mac 快捷键 </span>
+              <span> {{ $t('ui.macShortcut') }} </span>
               <n-icon size="20" class="go-cursor-pointer" @click="closeHandle">
                 <close-icon></close-icon>
               </n-icon>
@@ -52,83 +52,83 @@ watch(() => props.modelShow, (newValue) => {
 // 快捷键
 const shortcutKeyOptions = [
   {
-    label: '拖拽画布',
+    label: window['$t']('ui.dragCanvas'),
     win: `${WinKeyboard.SPACE.toUpperCase()} + 🖱️ `,
     mac: `${MacKeyboard.SPACE.toUpperCase()} + 🖱️ `,
     macSource: true
   },
   {
-    label: '向 上/右/下/左 移动',
-    win: `${WinKeyboard.CTRL.toUpperCase()} + ↑ 或 → 或 ↓ 或 ←`,
+    label: window['$t']('ui.moveArrows'),
+    win: window['$t']('ui.arrowsOr', [WinKeyboard.CTRL.toUpperCase()]),
     mac: `${MacKeyboard.CTRL.toUpperCase()} + ↑ `
   },
   {
-    label: '锁定',
+    label: window['$t']('ui.lock'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + L `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + L `
   },
   {
-    label: '解锁',
+    label: window['$t']('ui.unlock'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + ${WinKeyboard.SHIFT.toUpperCase()}+ L `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + ${MacKeyboard.SHIFT.toUpperCase()} + L `
   },
   {
-    label: '展示',
+    label: window['$t']('ui.display'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + H `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + H `
   },
   {
-    label: '隐藏',
+    label: window['$t']('ui.hide'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + ${WinKeyboard.SHIFT.toUpperCase()} + H `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + ${MacKeyboard.SHIFT.toUpperCase()} + H `
   },
   {
-    label: '删除',
+    label: window['$t']('ui.delete'),
     win: 'Delete'.toUpperCase(),
     mac: `${MacKeyboard.CTRL.toUpperCase()} + Backspace `
   },
   {
-    label: '复制',
+    label: window['$t']('ui.copy'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + C `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + C `
   },
   {
-    label: '剪切',
+    label: window['$t']('ui.cut'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + X `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + X `
   },
   {
-    label: '粘贴',
+    label: window['$t']('ui.paste'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + V `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + V `
   },
   {
-    label: '后退',
+    label: window['$t']('ui.undo'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + Z `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + Z `
   },
   {
-    label: '前进',
+    label: window['$t']('ui.redo'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + ${WinKeyboard.SHIFT.toUpperCase()} + Z `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + ${MacKeyboard.SHIFT.toUpperCase()} + Z `
   },
   {
-    label: '保存',
+    label: window['$t']('ui.save'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + S `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + S `,
   },
   {
-    label: '多选',
+    label: window['$t']('ui.multiSelect'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + 🖱️ `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + 🖱️ `
   },
   {
-    label: '创建分组',
+    label: window['$t']('ui.createGroup'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + G / 🖱️ `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + G / 🖱️`
   },
   {
-    label: '解除分组',
+    label: window['$t']('ui.ungroup'),
     win: `${WinKeyboard.CTRL.toUpperCase()} + ${WinKeyboard.SHIFT.toUpperCase()} + G `,
     mac: `${MacKeyboard.CTRL.toUpperCase()} + ${WinKeyboard.SHIFT.toUpperCase()} + G `
   }

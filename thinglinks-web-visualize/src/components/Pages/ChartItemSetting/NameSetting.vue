@@ -2,13 +2,13 @@
   <setting-item-box :name="t('project.setting_name')" :alone="true">
     <n-input
       type="text"
-      maxlength="12"
+      maxlength="30"
       minlength="1"
       :placeholder="t('project.setting_name_placeholder')"
       size="small"
       clearable
       show-count
-      v-model:value="chartConfig.title"
+      v-model:value="displayTitle"
       @focus="handleFocus"
       @blur="handleBlur"
     ></n-input>
@@ -16,10 +16,11 @@
 </template>
 
 <script setup lang="ts">
-import { PropType } from 'vue'
+import { computed, PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SettingItemBox } from '@/components/Pages/ChartItemSetting'
 import { ConfigType } from '@/packages/index.d'
+import { getComponentTitle } from '@/utils'
 
 const { t } = useI18n()
 
@@ -28,6 +29,14 @@ const props = defineProps({
     type: Object as PropType<ConfigType>,
     required: true
   },
+})
+
+// 没有改过名的组件保存的是多语键，输入框里显示当前语言的名称
+const displayTitle = computed({
+  get: () => getComponentTitle(props.chartConfig.title),
+  set: (value: string) => {
+    props.chartConfig.title = value
+  }
 })
 
 let valueCatch = ''

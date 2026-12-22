@@ -1,40 +1,40 @@
 <template>
   <div class="go-chart-configurations-data-ajax">
     <n-card class="n-card-shallow">
-      <setting-item-box name="请求配置">
-        <setting-item name="类型">
+      <setting-item-box :name="$t('ui.requestConfig')">
+        <setting-item :name="$t('ui.type')">
           <n-tag :bordered="false" type="primary" style="border-radius: 5px">
-            {{ targetData.request.requestContentType === RequestContentTypeEnum.DEFAULT ? '普通请求' : 'SQL请求' }}
+            {{ targetData.request.requestContentType === RequestContentTypeEnum.DEFAULT ? $t('ui.normalRequest') : $t('ui.sqlRequestCompact') }}
           </n-tag>
         </setting-item>
 
-        <setting-item name="方式">
-          <n-input size="small" :placeholder="targetData.request.requestHttpType || '暂无'" :disabled="true"></n-input>
+        <setting-item :name="$t('ui.method')">
+          <n-input size="small" :placeholder="targetData.request.requestHttpType || $t('ui.notAvailable')" :disabled="true"></n-input>
         </setting-item>
 
-        <setting-item name="组件间隔">
-          <n-input size="small" :placeholder="`${targetData.request.requestInterval || '暂无'}`" :disabled="true">
+        <setting-item :name="$t('ui.componentInterval')">
+          <n-input size="small" :placeholder="`${targetData.request.requestInterval || $t('ui.notAvailable')}`" :disabled="true">
             <template #suffix> {{ SelectHttpTimeNameObj[targetData.request.requestIntervalUnit] }} </template>
           </n-input>
         </setting-item>
 
-        <setting-item name="全局间隔（默认）">
-          <n-input size="small" :placeholder="`${GlobalRequestInterval || '暂无'} `" :disabled="true">
+        <setting-item :name="$t('ui.globalInterval')">
+          <n-input size="small" :placeholder="`${GlobalRequestInterval || $t('ui.notAvailable')} `" :disabled="true">
             <template #suffix> {{ SelectHttpTimeNameObj[GlobalRequestIntervalUnit] }} </template>
           </n-input>
         </setting-item>
       </setting-item-box>
 
-      <setting-item-box name="源地址" :alone="true">
-        <n-input size="small" :placeholder="requestOriginUrl || '暂无'" :disabled="true">
+      <setting-item-box :name="$t('ui.originUrl')" :alone="true">
+        <n-input size="small" :placeholder="requestOriginUrl || $t('ui.notAvailable')" :disabled="true">
           <template #prefix>
             <n-icon :component="PulseIcon" />
           </template>
         </n-input>
       </setting-item-box>
 
-      <setting-item-box name="组件地址" :alone="true">
-        <n-input size="small" :placeholder="targetData.request.requestUrl || '暂无'" :disabled="true">
+      <setting-item-box :name="$t('ui.componentUrl')" :alone="true">
+        <n-input size="small" :placeholder="targetData.request.requestUrl || $t('ui.notAvailable')" :disabled="true">
           <template #prefix>
             <n-icon :component="FlashIcon" />
           </template>
@@ -43,21 +43,21 @@
 
       <div class="edit-text" @click="requestModelHandle">
         <div class="go-absolute-center">
-          <n-button type="primary" secondary>编辑配置</n-button>
+          <n-button type="primary" secondary>{{ $t('ui.editConfig') }}</n-button>
         </div>
       </div>
     </n-card>
 
     <setting-item-box :alone="true">
       <template #name>
-        测试
+        {{ $t('ui.test') }}
         <n-tooltip trigger="hover">
           <template #trigger>
             <n-icon size="21" :depth="3">
               <help-outline-icon></help-outline-icon>
             </n-icon>
           </template>
-          默认赋值给 dataset 字段
+          {{ $t('ui.assignedToDataset') }}
         </n-tooltip>
       </template>
       <n-button type="primary" ghost @click="sendHandle">
@@ -66,7 +66,7 @@
             <flash-icon />
           </n-icon>
         </template>
-        发送请求
+        {{ $t('ui.sendRequest') }}
       </n-button>
     </setting-item-box>
 
@@ -131,16 +131,16 @@ const sendHandle = async () => {
     loading.value = false
     if (res) {
       const { data } = res
-      if (!data && !targetData.value.filter) window['$message'].warning('您的数据不符合默认格式，请配置过滤器！')
+      if (!data && !targetData.value.filter) window['$message'].warning(window['$t']('ui.dataFormatMismatch'))
       targetData.value.option.dataset = newFunctionHandle(data, res, targetData.value.filter)
       showMatching.value = true
       return
     }
-    window['$message'].warning('没有拿到返回值，请检查接口！')
+    window['$message'].warning(window['$t']('ui.noResponse'))
   } catch (error) {
     console.error(error);
     loading.value = false
-    window['$message'].warning('数据异常，请检查参数！')
+    window['$message'].warning(window['$t']('ui.dataAbnormal'))
   }
 }
 

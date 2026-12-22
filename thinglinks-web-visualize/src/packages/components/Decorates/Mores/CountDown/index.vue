@@ -22,7 +22,8 @@
           :key="index"
           class="go-d-block"
         />
-        <div v-if="style === '时分秒'">天</div>
+        <!-- i18n-ignore 样式取值随项目数据保存 -->
+        <div v-if="style === '时分秒'">{{ $t('ui.day') }}</div>
         <div v-else>:</div>
       </template>
       <flipper
@@ -38,7 +39,8 @@
         :key="index"
         class="go-d-block"
       />
-      <div v-if="style === '时分秒'">时</div>
+      <!-- i18n-ignore 样式取值随项目数据保存 -->
+      <div v-if="style === '时分秒'">{{ $t('ui.hourUnit') }}</div>
       <div v-else>:</div>
       <flipper
         :count="item"
@@ -53,7 +55,8 @@
         :key="index"
         class="go-d-block"
       />
-      <div v-if="style === '时分秒'">分</div>
+      <!-- i18n-ignore 样式取值随项目数据保存 -->
+      <div v-if="style === '时分秒'">{{ $t('ui.minuteUnit') }}</div>
       <div v-else>:</div>
       <flipper
         :count="item"
@@ -68,7 +71,8 @@
         :key="index"
         class="go-d-block"
       />
-      <div v-if="style === '时分秒'">秒</div>
+      <!-- i18n-ignore 样式取值随项目数据保存 -->
+      <div v-if="style === '时分秒'">{{ $t('ui.secondUnit') }}</div>
     </n-space>
   </div>
 </template>

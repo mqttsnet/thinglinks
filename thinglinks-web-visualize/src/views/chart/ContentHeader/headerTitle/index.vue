@@ -1,5 +1,5 @@
 <template>
-  <n-space>
+  <n-space :wrap="false">
     <n-icon size="20" :depth="3">
       <fish-icon></fish-icon>
     </n-icon>
@@ -62,7 +62,7 @@ const comTitle = computed(() => {
   // eslint-disable-next-line vue/no-side-effects-in-computed-properties
   title.value = title.value.replace(/\s/g, '')
   const newTitle = title.value.length ? title.value : t('project.new_project')
-  setTitle(`${t('project.workspace')}${newTitle}`)
+  setTitle(`${t('project.workspace')} ${newTitle}`)
   chartEditStore.setEditCanvasConfig(EditCanvasConfigEnum.PROJECT_NAME, newTitle)
   return newTitle
 })
@@ -95,6 +95,10 @@ const handleBlur = async () => {
 .title {
   padding-left: 5px;
   padding-right: 5px;
+  max-width: 180px;
+  overflow: hidden;
   font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

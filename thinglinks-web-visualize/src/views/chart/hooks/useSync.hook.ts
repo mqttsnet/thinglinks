@@ -276,7 +276,7 @@ export const useSync = () => {
         }
       } catch (error) {
         console.error('获取项目背景图失败', error)
-        window['$message'].warning('项目已加载，但背景图获取失败')
+        window['$message'].warning(window['$t']('ui.backgroundLoadFailed'))
       }
     }
   }
@@ -327,7 +327,7 @@ export const useSync = () => {
 
     if (!projectId) {
       chartEditStore.setEditCanvas(EditCanvasTypeEnum.SAVE_STATUS, SyncEnum.FAILURE)
-      if (notifyFailure) window['$message'].error('项目数据未初始化成功，请刷新页面')
+      if (notifyFailure) window['$message'].error(window['$t']('ui.projectNotInitialized'))
       return false
     }
 
@@ -339,7 +339,7 @@ export const useSync = () => {
       if (updateImg) {
         try {
           const range = document.querySelector<HTMLElement>('.go-edit-range')
-          if (!range) throw new Error('未找到可视化编辑区域')
+          if (!range) throw new Error(window['$t']('ui.editorAreaMissing'))
 
           const canvasImage = await html2canvas(range, {
             backgroundColor: null,
@@ -356,12 +356,12 @@ export const useSync = () => {
             bizType: 'DEF__VIEW__AVATAR'
           })
           if (uploadRes?.code !== ResultEnum.DATA_SUCCESS || !uploadRes.data?.id) {
-            throw new Error(uploadRes?.msg || '缩略图上传接口返回失败')
+            throw new Error(uploadRes?.msg || window['$t']('ui.thumbnailUploadFailed'))
           }
           indexImageId = uploadRes.data.id
         } catch (error) {
           console.error('更新项目缩略图失败', error)
-          window['$message'].warning('缩略图更新失败，项目数据仍会继续保存')
+          window['$message'].warning(window['$t']('ui.thumbnailUpdateFailed'))
         }
       }
 
@@ -373,7 +373,7 @@ export const useSync = () => {
 
       const res = await updateProjectApi(params, isMyProject)
       if (!res || res.code !== ResultEnum.DATA_SUCCESS) {
-        throw new Error(res?.msg || '保存接口返回失败')
+        throw new Error(res?.msg || window['$t']('ui.saveApiFailed'))
       }
 
       chartEditStore.setEditCanvas(EditCanvasTypeEnum.SAVE_STATUS, SyncEnum.SUCCESS)
@@ -381,7 +381,7 @@ export const useSync = () => {
     } catch (error) {
       console.error('保存项目数据失败', error)
       chartEditStore.setEditCanvas(EditCanvasTypeEnum.SAVE_STATUS, SyncEnum.FAILURE)
-      if (notifyFailure) window['$message'].error('项目数据保存失败，请稍后重试')
+      if (notifyFailure) window['$message'].error(window['$t']('ui.projectSaveFailed'))
       return false
     }
   }

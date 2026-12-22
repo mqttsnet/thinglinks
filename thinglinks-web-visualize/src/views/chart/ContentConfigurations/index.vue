@@ -48,7 +48,7 @@
             <template #tab>
               <n-space>
                 <span>{{ item.title }}</span>
-                <n-icon size="16" class="icon-position">
+                <n-icon v-if="locale === LangEnum.ZH" size="16" class="icon-position">
                   <component :is="item.icon"></component>
                 </n-icon>
               </n-space>
@@ -67,12 +67,14 @@ import { useI18n } from 'vue-i18n'
 import { icon } from '@/plugins'
 import { loadAsyncComponent } from '@/utils'
 import { ContentBox } from '../ContentBox/index'
+import { LangEnum } from '@/enums/styleEnum'
 import { TabsEnum } from './index.d'
 import { useChartLayoutStore } from '@/store/modules/chartLayoutStore/chartLayoutStore'
 import { ChartLayoutStoreEnum } from '@/store/modules/chartLayoutStore/chartLayoutStore.d'
 import { useChartEditStore } from '@/store/modules/chartEditStore/chartEditStore'
 
-const { t } = useI18n()
+// 英文和日文的标签名较长，编辑组件时只显示文字
+const { t, locale } = useI18n()
 const { getDetails } = toRefs(useChartLayoutStore())
 const { setItem } = useChartLayoutStore()
 const chartEditStore = useChartEditStore()

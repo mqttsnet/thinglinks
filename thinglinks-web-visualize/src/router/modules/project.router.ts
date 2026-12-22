@@ -15,7 +15,7 @@ const projectRoutes: RouteRecordRaw = {
   component: importPath['PageEnum.BASE_HOME_NAME'],
   redirect: PageEnum.BASE_HOME_TEMPLATE,
   meta: {
-    title: '项目',
+    title: '项目', // i18n-ignore 路由标题在 router-guards 里翻译
     isRoot: true
   },
   children: [
@@ -24,7 +24,7 @@ const projectRoutes: RouteRecordRaw = {
       name: PageEnum.BASE_HOME_TEMPLATE_NAME,
       component: importPath['PageEnum.BASE_HOME_TEMPLATE_NAME'],
       meta: {
-        title: '我的项目'
+        title: '我的项目' // i18n-ignore 路由标题在 router-guards 里翻译
       }
     },
     {
@@ -32,7 +32,7 @@ const projectRoutes: RouteRecordRaw = {
       name: PageEnum.BASE_HOME_ITEMS_NAME,
       component: importPath['PageEnum.BASE_HOME_ITEMS_NAME'],
       meta: {
-        title: '项目模版'
+        title: '项目模版' // i18n-ignore 路由标题在 router-guards 里翻译
       }
     },
     {
@@ -40,7 +40,7 @@ const projectRoutes: RouteRecordRaw = {
       name: PageEnum.BASE_HOME_TEMPLATE_MARKET_NAME,
       component: importPath['PageEnum.BASE_HOME_TEMPLATE_MARKET_NAME'],
       meta: {
-        title: '模板市场'
+        title: '模板市场' // i18n-ignore 路由标题在 router-guards 里翻译
       }
     }
   ]

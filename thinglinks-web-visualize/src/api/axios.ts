@@ -11,6 +11,7 @@ import { fetchAllowList } from './axios.config'
 import includes from 'lodash/includes'
 import { Base64 } from 'js-base64';
 import i18n from '@/i18n';
+import { LangEnum } from '@/enums/styleEnum';
 import router from '@/router';
 import type { Result } from '/#/axios'
 
@@ -32,6 +33,12 @@ const {
   applicationIdKey,
   authorizationKey,
 } = useGlobSetting();
+
+// 后端按 zh-CN / en-US / ja 识别语言
+const toLocaleHeader = (locale: string) => {
+  const localeMap: Record<string, string> = { [LangEnum.ZH]: 'zh-CN', [LangEnum.EN]: 'en-US', [LangEnum.JA]: 'ja' }
+  return localeMap[locale] || locale
+}
 
 const axiosInstance = axios.create({
   // baseURL: `${import.meta.env.PROD ? import.meta.env.VITE_PRODUCTION_PATH : ''}${axiosPre}`,
@@ -69,7 +76,7 @@ axiosInstance.interceptors.request.use(
     // 当前请求地址#号后的路径，需要用户后台判断该页面的数据权限
     (config as Recordable).headers['Path'] = router?.currentRoute?.value?.fullPath;
     // // 多语言标识
-    (config as Recordable).headers['Locale'] = i18n.global.locale.value;
+    (config as Recordable).headers['Locale'] = toLocaleHeader(i18n.global.locale.value);
 
     return config
   },

@@ -1,7 +1,22 @@
 export const labelConfig = {
   position: [
-    { label: '外侧', value: 'outside' },
-    { label: '内部', value: 'inside' },
-    { label: '中心', value: 'center' }
+    {
+      get label() {
+        return window['$t']('ui.labelOuter')
+      },
+      value: 'outside'
+    },
+    {
+      get label() {
+        return window['$t']('ui.inside')
+      },
+      value: 'inside'
+    },
+    {
+      get label() {
+        return window['$t']('ui.center')
+      },
+      value: 'center'
+    }
   ]
 }

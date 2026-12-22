@@ -5,8 +5,8 @@ import cloneDeep from 'lodash/cloneDeep'
 import { chartInitConfig } from '@/settings/designSetting'
 
 export enum FontWeightEnum {
-  NORMAL = '常规',
-  BOLD = '加粗'
+  NORMAL = '常规',  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
+  BOLD = '加粗'  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
 }
 
 export const FontWeightObject = {

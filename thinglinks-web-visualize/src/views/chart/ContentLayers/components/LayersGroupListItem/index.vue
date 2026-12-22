@@ -20,7 +20,7 @@
         </n-icon>
         <n-ellipsis style="margin-right: auto">
           <n-text class="go-ml-2 list-text" :depth="2">
-            {{ componentGroupData.chartConfig.title }}
+            {{ getComponentTitle(componentGroupData.chartConfig.title) }}
           </n-text>
         </n-ellipsis>
         <layers-status :isGroup="false" :hover="hover" :status="status"></layers-status>
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { getComponentTitle } from '@/utils'
 import { ref, computed, PropType } from 'vue'
 import { MouseEventButton, WinKeyboard, MacKeyboard } from '@/enums/editPageEnum'
 import { MenuEnum } from '@/enums/editPageEnum'

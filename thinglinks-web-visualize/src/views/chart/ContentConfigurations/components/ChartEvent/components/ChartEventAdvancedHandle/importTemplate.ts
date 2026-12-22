@@ -18,6 +18,7 @@ console.log(node_modules)
 `
 
 // 添加点击事件
+// i18n-ignore 写进用户脚本模板的内容
 const addClickTemplateString = `
 // 在渲染之后才能获取 dom 实例
 e.el.addEventListener('click', () => {
@@ -26,6 +27,7 @@ e.el.addEventListener('click', () => {
 `
 
 // 异步引入
+// i18n-ignore 写进用户脚本模板的内容
 const importTemplateString = `
 await import('https://lf3-cdn-tos.bytecdntp.com/cdn/expire-1-M/lodash.js/4.17.21/lodash.js')
 
@@ -35,6 +37,7 @@ console.log('isEqual', _.isEqual(['1'], ['1']))
 
 // 修改图表 tooltip
 const tooltipTemplateString =
+  // i18n-ignore 写进用户脚本模板的内容
   `
 // 获取echart实例
 const chart = this.refs.vChartRef.chart
@@ -47,6 +50,7 @@ chart.setOption({
     formatter (params) {
       return` +
   '`' +
+  // i18n-ignore 写进用户脚本模板的内容
   `
         <div>
           <img src="https://portrait.gitee.com/uploads/avatars/user/1654/4964818_MTrun_1653229420.png!avatar30">
@@ -75,6 +79,7 @@ chart.setOption({
 
 // 添加【轮播列表】样式
 const addStyleString =
+  // i18n-ignore 写进用户脚本模板的内容
   `
 // 组件样式作用域标识
 const scoped = this.subTree.scopeId
@@ -121,6 +126,7 @@ loadStyleString(` +
 `
 
 // 修改地图原点大小
+// i18n-ignore 写进用户脚本模板的内容
 const editMapPointString = `
 const chart = this.refs.vChartRef.chart
 // 定义地图原点大小 同理可自定义标签等等内容
@@ -151,39 +157,39 @@ const len = 3; // 轮播部分提示
 
 export const templateList = [
   {
-    description: '获取当前组件实例',
+    description: 'ui.tplInstance',
     code: eTemplateString
   },
   {
-    description: '获取全局 echarts 实例',
+    description: 'ui.tplEcharts',
     code: echartsTemplateString
   },
   {
-    description: '获取组件图表集合',
+    description: 'ui.tplComponents',
     code: componentsTemplateString
   },
   {
-    description: '获取 nodeModules 实例',
+    description: 'ui.tplNodeModules',
     code: nodeModulesTemplateString
   },
   {
-    description: '获取远程 CDN 库',
+    description: 'ui.tplCdn',
     code: importTemplateString
   },
   {
-    description: '设置文字组件点击事件',
+    description: 'ui.tplTextClick',
     code: addClickTemplateString
   },
   {
-    description: '修改图表 tooltip',
+    description: 'ui.tplTooltip',
     code: tooltipTemplateString
   },
   {
-    description: '添加【轮播列表】样式',
+    description: 'ui.tplScrollStyle',
     code: addStyleString
   },
   {
-    description: '修改【地图】圆点，新增提示自动轮播',
+    description: 'ui.tplMapDot',
     code: editMapPointString
   }
 ]

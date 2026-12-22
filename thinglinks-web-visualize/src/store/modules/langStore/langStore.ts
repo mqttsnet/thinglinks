@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { lang } from '@/settings/designSetting'
+import { htmlLang, lang } from '@/settings/designSetting'
 import { LangStateType } from './langStore.d'
 import { LangEnum } from '@/enums/styleEnum'
 import { setLocalStorage, getLocalStorage, reloadRoutePage } from '@/utils'
@@ -26,6 +26,7 @@ export const useLangStore = defineStore({
       const settingStore = useSettingStore()
       if (this.lang === lang) return
       this.lang = lang
+      document.documentElement.lang = htmlLang[lang]
       setLocalStorage(GO_LANG_STORE, this.$state)
 
       if (settingStore.getChangeLangReload) {

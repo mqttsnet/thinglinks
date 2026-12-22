@@ -8,23 +8,23 @@ export const includes = []
 
 // 关系图布局
 export const GraphLayout = [
-  { label: '无', value: 'none' },
-  { label: '环形', value: 'circular' }
+  { get label() { return window['$t']('ui.none') }, value: 'none' },
+  { get label() { return window['$t']('ui.circular') }, value: 'circular' }
 ]
 
 // 标签开关
 export const LabelSwitch = [
-  { label: '开启', value: 1 },
-  { label: '关闭', value: 0 }
+  { get label() { return window['$t']('ui.on') }, value: 1 },
+  { get label() { return window['$t']('ui.close') }, value: 0 }
 ]
 
 // 标签位置
 export const LabelPosition = [
-  { label: '左侧', value: 'left' },
-  { label: '右侧', value: 'right' },
-  { label: '顶部', value: 'top' },
-  { label: '底部', value: 'bottom' },
-  { label: '内部', value: 'inside' },
+  { get label() { return window['$t']('ui.posLeft') }, value: 'left' },
+  { get label() { return window['$t']('ui.posRight') }, value: 'right' },
+  { get label() { return window['$t']('ui.posTop') }, value: 'top' },
+  { get label() { return window['$t']('ui.posBottom') }, value: 'bottom' },
+  { get label() { return window['$t']('ui.inside') }, value: 'inside' },
 ]
 
 export const option = {

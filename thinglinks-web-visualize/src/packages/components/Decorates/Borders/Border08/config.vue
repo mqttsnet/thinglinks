@@ -1,11 +1,11 @@
 <template>
-  <CollapseItem name="边框" :expanded="true">
+  <CollapseItem :name="$t('ui.border')" :expanded="true">
     <SettingItemBox
-      :name="`颜色-${index + 1}`"
+      :name="$t('ui.colorDashN', [index + 1])"
       v-for="(item, index) in optionData.colors"
       :key="index"
     >
-      <SettingItem name="颜色">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -17,14 +17,14 @@
           size="small"
           @click="optionData.colors[index] = option.colors[index]"
         >
-          恢复默认
+          {{ $t('ui.restoreDefault') }}
         </n-button>
       </SettingItem>
     </SettingItemBox>
   </CollapseItem>
-  <CollapseItem name="动画" :expanded="true">
-    <SettingItemBox name="设置">
-      <SettingItem name="速度(s)">
+  <CollapseItem :name="$t('ui.animation')" :expanded="true">
+    <SettingItemBox :name="$t('ui.settings')">
+      <SettingItem :name="$t('ui.speedSeconds')">
         <n-input-number
           v-model:value="optionData.dur"
           size="small"
@@ -35,13 +35,13 @@
       <SettingItem>
         <n-space>
           <n-switch size="small" v-model:value="optionData.reverse" />
-          <n-text>开启反向</n-text>
+          <n-text>{{ $t('ui.reverseOn') }}</n-text>
         </n-space>
       </SettingItem>
     </SettingItemBox>
   </CollapseItem>
-  <CollapseItem name="背景" :expanded="true">
-    <SettingItemBox name="颜色">
+  <CollapseItem :name="$t('ui.background')" :expanded="true">
+    <SettingItemBox :name="$t('ui.color')">
       <SettingItem>
         <n-color-picker
           size="small"

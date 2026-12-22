@@ -14,7 +14,7 @@ export const option = {
   numberColor: '#4a9ef8',
   prefixText: '￥',
   prefixColor: '#4a9ef8',
-  suffixText: '元',
+  suffixText: '元',  // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   suffixColor: '#4a9ef8',
 }
 

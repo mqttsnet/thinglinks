@@ -1,6 +1,6 @@
 <template>
-  <collapse-item name="标签页配置" :expanded="true">
-    <setting-item-box name="默认值" :alone="true">
+  <collapse-item :name="$t('ui.tabConfig')" :expanded="true">
+    <setting-item-box :name="$t('ui.defaultValue')" :alone="true">
       <n-select size="small" v-model:value="optionData.tabType" :options="tabTypeOptions" />
     </setting-item-box>
   </collapse-item>
@@ -20,11 +20,11 @@ defineProps({
 
 const tabTypeOptions = [
   {
-    label: '线条',
+    label: window['$t']('ui.line'),
     value: 'bar'
   },
   {
-    label: '分段',
+    label: window['$t']('ui.segment'),
     value: 'segment'
   }
 ]

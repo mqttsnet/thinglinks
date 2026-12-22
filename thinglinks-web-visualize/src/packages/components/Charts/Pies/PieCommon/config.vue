@@ -78,15 +78,15 @@ const props = defineProps({
 })
 const fontWeightOptions = [
   {
-    label: PieTypeEnum.NORMAL,
+    label: window['$t']('ui.pieNormal'),
     value: PieTypeObject[PieTypeEnum.NORMAL]
   },
   {
-    label: PieTypeEnum.RING,
+    label: window['$t']('ui.pieRing'),
     value: PieTypeObject[PieTypeEnum.RING]
   },
   {
-    label: PieTypeEnum.ROSE,
+    label: window['$t']('ui.pieRose'),
     value: PieTypeObject[PieTypeEnum.ROSE]
   }
 ]

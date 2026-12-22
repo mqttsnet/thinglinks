@@ -14,12 +14,12 @@ export enum ComponentInteractParamsEnum {
 export const interactActions: InteractActionsType[] = [
   {
     interactType: InteractEventOn.CHANGE,
-    interactName: '选择完成',
+    interactName: '选择完成', // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
     componentEmitEvents: {
       [ComponentInteractEventEnum.DATA]: [
         {
           value: ComponentInteractParamsEnum.DATA,
-          label: '选择项'
+          label: '选择项' // i18n-ignore 交互事件名称随项目数据保存，显示时由 translateDataText 翻译
         }
       ]
     }

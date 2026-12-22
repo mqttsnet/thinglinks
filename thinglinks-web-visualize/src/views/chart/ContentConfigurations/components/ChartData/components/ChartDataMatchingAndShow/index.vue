@@ -1,6 +1,6 @@
 <template>
   <n-timeline class="go-chart-configurations-timeline">
-    <n-timeline-item v-show="isCharts && dimensionsAndSource" type="info" :title="TimelineTitleEnum.MAPPING">
+    <n-timeline-item v-show="isCharts && dimensionsAndSource" type="info" :title="$t('ui.dataMapping')">
       <n-table striped>
         <thead>
           <tr>
@@ -14,24 +14,24 @@
             <td>
               <n-space v-if="item.result === 0">
                 <n-badge dot type="success"></n-badge>
-                <n-text>无</n-text>
+                <n-text>{{ $t('ui.none') }}</n-text>
               </n-space>
               <n-space v-else>
                 <n-badge dot :type="item.result === 1 ? 'success' : 'error'"></n-badge>
-                <n-text>匹配{{ item.result === 1 ? '成功' : '失败' }}</n-text>
+                <n-text>{{ item.result === 1 ? $t('ui.matchSuccess') : $t('ui.matchFailed') }}</n-text>
               </n-space>
             </td>
           </tr>
         </tbody>
       </n-table>
     </n-timeline-item>
-    <n-timeline-item v-show="filterShow" color="#97846c" :title="TimelineTitleEnum.FILTER">
+    <n-timeline-item v-show="filterShow" color="#97846c" :title="$t('ui.dataFilter')">
       <n-space :size="18" vertical>
-        <n-text depth="3">过滤器默认处理接口返回值的「data」字段</n-text>
+        <n-text depth="3">{{ $t('ui.filterDataField') }}</n-text>
         <chart-data-monaco-editor></chart-data-monaco-editor>
       </n-space>
     </n-timeline-item>
-    <n-timeline-item type="success" :title="TimelineTitleEnum.CONTENT">
+    <n-timeline-item type="success" :title="$t('ui.dataContent')">
       <n-space vertical>
         <n-space class="source-btn-box">
           <n-upload
@@ -47,7 +47,7 @@
                     <document-add-icon />
                   </n-icon>
                 </template>
-                导入（json / txt）
+                {{ $t('ui.importJsonTxt') }}
               </n-button>
             </n-space>
           </n-upload>
@@ -58,7 +58,7 @@
                   <document-download-icon />
                 </n-icon>
               </template>
-              下载
+              {{ $t('ui.download') }}
             </n-button>
             <n-tooltip trigger="hover">
               <template #trigger>
@@ -66,7 +66,7 @@
                   <help-outline-icon></help-outline-icon>
                 </n-icon>
               </template>
-              <n-text depth="3">点击【下载】查看完整数据</n-text>
+              <n-text depth="3">{{ $t('ui.downloadFullData') }}</n-text>
             </n-tooltip>
           </div>
         </n-space>
@@ -83,7 +83,7 @@ import { ref, computed, watch } from 'vue'
 import { ChartFrameEnum } from '@/packages/index.d'
 import { RequestDataTypeEnum } from '@/enums/httpEnum'
 import { icon } from '@/plugins'
-import { DataResultEnum, TimelineTitleEnum } from '../../index.d'
+import { DataResultEnum } from '../../index.d'
 import { ChartDataMonacoEditor } from '../ChartDataMonacoEditor'
 import { useFile } from '../../hooks/useFile.hooks'
 import { useTargetData } from '../../../hooks/useTargetData.hook'
@@ -103,7 +103,7 @@ const props = defineProps({
 })
 
 // 表格标题
-const tableTitle = ['字段', '映射', '状态']
+const tableTitle = [window['$t']('ui.field'), window['$t']('ui.mapping'), window['$t']('ui.status')]
 
 const { HelpOutlineIcon } = icon.ionicons5
 const { DocumentAddIcon, DocumentDownloadIcon } = icon.carbon
@@ -145,14 +145,14 @@ const dimensionsAndSourceHandle = () => {
       return index === 0
         ? {
             // 字段
-            field: '通用标识',
+            field: window['$t']('ui.commonKey'),
             // 映射
             mapping: dimensionsItem,
             // 结果
             result: DataResultEnum.NULL
           }
         : {
-            field: `数据项-${index}`,
+            field: window['$t']('ui.dataItemN', [index]),
             mapping: dimensionsItem,
             result: matchingHandle(dimensionsItem)
           }
@@ -182,7 +182,7 @@ watch(
       source.value = newData
     } else {
       noData.value = true
-      source.value = '此组件无数据源'
+      source.value = window['$t']('ui.noDataSource')
     }
     if (isArray(newData)) {
       dimensionsAndSource.value = null

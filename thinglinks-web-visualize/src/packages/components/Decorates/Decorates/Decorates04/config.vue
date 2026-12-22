@@ -1,20 +1,20 @@
 <template>
-  <CollapseItem name="样式" :expanded="true">
-    <SettingItemBox name="方向">
+  <CollapseItem :name="$t('ui.style')" :expanded="true">
+    <SettingItemBox :name="$t('ui.direction')">
       <SettingItem >
         <n-space>
           <n-switch v-model:value="optionData.reverse" size="small" />
-          <n-text>开启反向</n-text>
+          <n-text>{{ $t('ui.reverseOn') }}</n-text>
         </n-space>
       </SettingItem>
     </SettingItemBox>
 
     <SettingItemBox
-      :name="`颜色-${index + 1}`"
+      :name="$t('ui.colorDashN', [index + 1])"
       v-for="(item, index) in optionData.colors"
       :key="index"
     >
-      <SettingItem name="颜色">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -26,7 +26,7 @@
           size="small"
           @click="optionData.colors[index] = option.colors[index]"
         >
-          恢复默认
+          {{ $t('ui.restoreDefault') }}
         </n-button>
       </SettingItem>
     </SettingItemBox>

@@ -67,10 +67,18 @@ export enum RequestHttpIntervalEnum {
  * @description: 请求间隔名称
  */
 export const SelectHttpTimeNameObj = {
-  [RequestHttpIntervalEnum.SECOND]: '秒',
-  [RequestHttpIntervalEnum.MINUTE]: '分',
-  [RequestHttpIntervalEnum.HOUR]: '时',
-  [RequestHttpIntervalEnum.DAY]: '天'
+  get [RequestHttpIntervalEnum.SECOND]() {
+    return window['$t']('ui.secondUnit')
+  },
+  get [RequestHttpIntervalEnum.MINUTE]() {
+    return window['$t']('ui.minuteUnit')
+  },
+  get [RequestHttpIntervalEnum.HOUR]() {
+    return window['$t']('ui.hourUnit')
+  },
+  get [RequestHttpIntervalEnum.DAY]() {
+    return window['$t']('ui.day')
+  }
 }
 
 /**

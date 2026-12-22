@@ -5,11 +5,18 @@ import designColor from './designColor.json'
 // 默认语言
 export const lang = LangEnum.ZH
 
+// 各语言对应的页面 lang 属性
+export const htmlLang: Record<LangEnum, string> = {
+  [LangEnum.ZH]: 'zh-CN',
+  [LangEnum.EN]: 'en-US',
+  [LangEnum.JA]: 'ja-JP'
+}
+
 // 水印文字
-export const watermarkText = "thinglinks 大屏可视化系统 低代码平台"
+export const watermarkText = "thinglinks 大屏可视化系统 低代码平台"  // i18n-ignore 默认分组名随项目数据保存；水印常量不再直接显示
 
 // 分组名称
-export const groupTitle = "分组"
+export const groupTitle = "分组"  // i18n-ignore 默认分组名随项目数据保存；水印常量不再直接显示
 
 // 主题配置
 export const theme = {

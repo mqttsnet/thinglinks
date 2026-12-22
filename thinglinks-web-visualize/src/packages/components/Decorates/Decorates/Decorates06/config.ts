@@ -6,7 +6,7 @@ import cloneDeep from 'lodash/cloneDeep'
 
 export const option = {
   colors: ['#1DC1F533', '#1DC1F5FF'],
-  dataset: '我是标题',
+  dataset: '我是标题', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   textColor: '#fff',
   textSize: 32
 }

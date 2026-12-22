@@ -7,9 +7,9 @@ import dataJson from './data.json'
 export const includes = ['legend']
 
 export enum PieTypeEnum {
-  NORMAL = '常规图',
-  RING = '环形图',
-  ROSE = '玫瑰图'
+  NORMAL = '常规图',  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
+  RING = '环形图',  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
+  ROSE = '玫瑰图'  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
 }
 
 export const PieTypeObject = {

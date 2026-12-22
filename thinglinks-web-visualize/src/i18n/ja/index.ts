@@ -1,6 +1,7 @@
 import login from './login'
 import project from './project'
 import components from './components'
+import ui from './ui'
 
 const global = {
   doc_addr: 'ドキュメントアドレス',
@@ -124,5 +125,6 @@ export default {
   http,
   login,
   project,
-  components
+  components,
+  ui
 }

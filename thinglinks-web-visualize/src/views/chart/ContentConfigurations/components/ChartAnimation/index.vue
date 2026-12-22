@@ -5,7 +5,7 @@
       :disabled="!targetData.styles.animations.length"
       @click="clearAnimation"
     >
-      清除动画
+      {{ $t('ui.clearAnimation') }}
     </n-button>
     <collapse-item
       v-for="(item, index) in animations"

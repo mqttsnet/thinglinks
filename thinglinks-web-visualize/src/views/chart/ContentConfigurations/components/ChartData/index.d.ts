@@ -8,15 +8,15 @@ export enum DataResultEnum {
 }
 
 export enum TimelineTitleEnum {
-  FILTER = '数据过滤',
-  MAPPING = '数据映射',
-  CONTENT = '数据内容',
+  FILTER = '数据过滤', // i18n-ignore 枚举值用作对象键，显示处另行翻译
+  MAPPING = '数据映射', // i18n-ignore 枚举值用作对象键，显示处另行翻译
+  CONTENT = '数据内容', // i18n-ignore 枚举值用作对象键，显示处另行翻译
 }
 
 export enum SelectCreateDataEnum {
-  STATIC = '静态数据',
-  AJAX = '动态请求',
-  Pond = '公共接口',
+  STATIC = '静态数据', // i18n-ignore 枚举值用作对象键，显示处另行翻译
+  AJAX = '动态请求', // i18n-ignore 枚举值用作对象键，显示处另行翻译
+  Pond = '公共接口', // i18n-ignore 枚举值用作对象键，显示处另行翻译
 }
 
 export interface SelectCreateDataType {
@@ -87,19 +87,27 @@ export interface SelectHttpTimeType {
 // 时间选项
 export const selectTimeOptions: SelectHttpTimeType[] = [
   {
-    label: SelectHttpTimeNameObj[RequestHttpIntervalEnum.SECOND],
+    get label() {
+      return SelectHttpTimeNameObj[RequestHttpIntervalEnum.SECOND]
+    },
     value: RequestHttpIntervalEnum.SECOND
   },
   {
-    label: SelectHttpTimeNameObj[RequestHttpIntervalEnum.MINUTE],
+    get label() {
+      return SelectHttpTimeNameObj[RequestHttpIntervalEnum.MINUTE]
+    },
     value: RequestHttpIntervalEnum.MINUTE
   },
   {
-    label: SelectHttpTimeNameObj[RequestHttpIntervalEnum.HOUR],
+    get label() {
+      return SelectHttpTimeNameObj[RequestHttpIntervalEnum.HOUR]
+    },
     value: RequestHttpIntervalEnum.HOUR
   },
   {
-    label: SelectHttpTimeNameObj[RequestHttpIntervalEnum.DAY],
+    get label() {
+      return SelectHttpTimeNameObj[RequestHttpIntervalEnum.DAY]
+    },
     value: RequestHttpIntervalEnum.DAY
   },
 ]

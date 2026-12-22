@@ -7,13 +7,48 @@ import dataJson from './data.json'
 export const includes = []
 
 export const ShapeEnumList = [
-  { label: '圆形', value: 'circle' },
-  { label: '心形', value: 'cardioid' },
-  { label: '钻石', value: 'diamond' },
-  { label: '右三角形', value: 'triangle-forward' },
-  { label: '三角形', value: 'triangle' },
-  { label: '五边形', value: 'pentagon' },
-  { label: '星星', value: 'star' }
+  {
+    get label() {
+      return window['$t']('ui.circle')
+    },
+    value: 'circle'
+  },
+  {
+    get label() {
+      return window['$t']('ui.heart')
+    },
+    value: 'cardioid'
+  },
+  {
+    get label() {
+      return window['$t']('ui.gem')
+    },
+    value: 'diamond'
+  },
+  {
+    get label() {
+      return window['$t']('ui.triangleForward')
+    },
+    value: 'triangle-forward'
+  },
+  {
+    get label() {
+      return window['$t']('ui.triangle')
+    },
+    value: 'triangle'
+  },
+  {
+    get label() {
+      return window['$t']('ui.pentagon')
+    },
+    value: 'pentagon'
+  },
+  {
+    get label() {
+      return window['$t']('ui.star')
+    },
+    value: 'star'
+  }
 ]
 
 export const option = {

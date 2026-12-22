@@ -157,6 +157,9 @@ $menuWidth: 65px;
         text-align: center;
         padding: 0px 14px !important;
         font-size: 12px !important;
+        &:lang(en) {
+          padding: 0 6px !important;
+        }
       }
     }
   }

@@ -10,7 +10,7 @@ export const LoginRoute: RouteRecordRaw = {
   name: PageEnum.BASE_LOGIN_NAME,
   component: () => import('@/views/login/index.vue'),
   meta: {
-    title: '登录',
+    title: '登录',  // i18n-ignore 路由标题在 router-guards 里翻译
   },
 };
 

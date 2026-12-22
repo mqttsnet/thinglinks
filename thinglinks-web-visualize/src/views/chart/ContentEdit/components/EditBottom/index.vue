@@ -34,7 +34,7 @@
             </n-icon>
           </n-button>
         </template>
-        <span>{{ lockScale ? '解锁' : '锁定' }}当前比例</span>
+        <span>{{ lockScale ? $t('ui.unlockScale') : $t('ui.lockScale') }}</span>
       </n-tooltip>
 
       <!-- 拖动 -->
@@ -98,7 +98,7 @@ let filterOptions = [
     value: 50
   },
   {
-    label: '自适应',
+    label: window['$t']('ui.fitScreen'),
     value: 0
   }
 ]

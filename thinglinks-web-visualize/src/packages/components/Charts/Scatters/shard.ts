@@ -1,15 +1,65 @@
 export const ScatterEffectTypeEnumList = [
-  { label: '普通', value: 'scatter' },
-  { label: '特效', value: 'effectScatter' }
+  {
+    get label() {
+      return window['$t']('ui.scatterNormal')
+    },
+    value: 'scatter'
+  },
+  {
+    get label() {
+      return window['$t']('ui.scatterEffect')
+    },
+    value: 'effectScatter'
+  }
 ]
 
 export const SymbolEnumList = [
-  { label: '圆形', value: 'circle' },
-  { label: '正方形', value: 'rect' },
-  { label: '圆角正方形', value: 'roundRect' },
-  { label: '三角形', value: 'triangle' },
-  { label: '菱形', value: 'diamond' },
-  { label: '水滴', value: 'pin' },
-  { label: '箭头', value: 'arrow' },
-  { label: '无', value: 'none' }
+  {
+    get label() {
+      return window['$t']('ui.circle')
+    },
+    value: 'circle'
+  },
+  {
+    get label() {
+      return window['$t']('ui.squareShape')
+    },
+    value: 'rect'
+  },
+  {
+    get label() {
+      return window['$t']('ui.roundRect')
+    },
+    value: 'roundRect'
+  },
+  {
+    get label() {
+      return window['$t']('ui.triangle')
+    },
+    value: 'triangle'
+  },
+  {
+    get label() {
+      return window['$t']('ui.diamond')
+    },
+    value: 'diamond'
+  },
+  {
+    get label() {
+      return window['$t']('ui.drop')
+    },
+    value: 'pin'
+  },
+  {
+    get label() {
+      return window['$t']('ui.arrow')
+    },
+    value: 'arrow'
+  },
+  {
+    get label() {
+      return window['$t']('ui.none')
+    },
+    value: 'none'
+  }
 ]

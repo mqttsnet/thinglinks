@@ -1,15 +1,20 @@
 <template>
-  <collapse-item name="属性" :expanded="true">
-    <setting-item-box name="样式">
-      <setting-item name="颜色">
+  <collapse-item :name="$t('ui.attributes')" :expanded="true">
+    <setting-item-box :name="$t('ui.style')">
+      <setting-item :name="$t('ui.color')">
         <n-color-picker size="small" :modes="['hex']" v-model:value="optionData.color"></n-color-picker>
       </setting-item>
-      <setting-item name="尺寸">
-        <n-input-number v-model:value="optionData.size" size="small" :min="0" placeholder="尺寸"></n-input-number>
+      <setting-item :name="$t('ui.dimension')">
+        <n-input-number
+          v-model:value="optionData.size"
+          size="small"
+          :min="0"
+          :placeholder="$t('ui.dimension')"
+        ></n-input-number>
       </setting-item>
     </setting-item-box>
-    <setting-item-box name="旋转">
-      <setting-item name="旋转">
+    <setting-item-box :name="$t('ui.rotate')">
+      <setting-item :name="$t('ui.rotate')">
         <n-select v-model:value="optionData.rotate" size="small" :options="rotateMode"></n-select>
       </setting-item>
     </setting-item-box>

@@ -46,7 +46,7 @@
                 <img
                   class="login-account-top-logo"
                   src="~@/assets/images/login/input.png"
-                  alt="展示图片"
+                  :alt="$t('ui.showcaseImage')"
                 />
               </div>
               <n-form
@@ -93,7 +93,7 @@
                         v-model:value="formInline.code"
                         type="text"
                         maxlength="16"
-                        :placeholder="'请输入验证码'"
+                        :placeholder="$t('ui.enterCaptcha')"
                       >
                         <template #prefix>
                           <n-icon size="18">
@@ -196,15 +196,15 @@ const buildCaptcha = async () => {
       res = await loadCaptcha(authCodekey)
     } catch (error) {
       if (String(error).includes('429')) {
-        window['$message'].error('获取验证码过于频繁，请1分钟后再试')
+        window['$message'].error(window['$t']('ui.captchaTooOften'))
       } else {
-        window['$message'].error('加载验证码失败')
+        window['$message'].error(window['$t']('ui.captchaFailed'))
       }
       authCodeSrc.value = ''
       return ''
     }
     if (res.byteLength <= 100) {
-      window['$message'].error('系统维护中，请稍微再试~')
+      window['$message'].error(window['$t']('ui.maintenance'))
       return ''
     }
     authCodeSrc.value =

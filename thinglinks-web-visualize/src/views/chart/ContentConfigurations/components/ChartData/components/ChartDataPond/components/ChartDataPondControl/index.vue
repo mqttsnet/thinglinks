@@ -12,8 +12,8 @@
         ></chart-data-display>
         <!-- 无数据 -->
         <div v-else class="no-data go-flex-center">
-          <img :src="noData" alt="暂无数据" />
-          <n-text :depth="3">暂未选择公共接口</n-text>
+          <img :src="noData" :alt="$t('ui.noData')" />
+          <n-text :depth="3">{{ $t('ui.noPublicApi') }}</n-text>
         </div>
         <!-- 左侧列表 -->
         <chart-data-pond-list @createPond="createPond" @deletePond="deletePond"></chart-data-pond-list>
@@ -22,14 +22,14 @@
       <template #action>
         <n-space justify="space-between">
           <n-button type="info" secondary :disabled="!pondData" @click="openPond(true)">
-            编辑内容
+            {{ $t('ui.editContent') }}
             <template #icon>
               <n-icon>
                 <pencil-icon />
               </n-icon>
             </template>
           </n-button>
-          <n-button type="primary" @click="closeHandle">保存 & 发送请求</n-button>
+          <n-button type="primary" @click="closeHandle">{{ $t('ui.saveAndSend') }}</n-button>
         </n-space>
       </template>
     </n-card>
@@ -147,12 +147,12 @@ const editSaveHandle = (newData: RequestDataPondItemType) => {
           }
         }
       })
-      window.$message.success('保存成功！')
+      window.$message.success(window['$t']('ui.saveSuccess'))
     } else {
-      window.$message.error('编辑失败，请稍后重试！')
+      window.$message.error(window['$t']('ui.editFailed'))
     }
   } catch (error) {
-    window.$message.error('编辑失败，请稍后重试！')
+    window.$message.error(window['$t']('ui.editFailed'))
   }
 }
 
@@ -161,28 +161,28 @@ const createSaveHandle = (newData: RequestDataPondItemType) => {
   try {
     if (editData.value) {
       requestDataPond.value.unshift(newData)
-      window.$message.success('创建成功!')
+      window.$message.success(window['$t']('ui.createSuccess'))
     } else {
-      window.$message.error('创建失败，请稍后重试!')
+      window.$message.error(window['$t']('ui.createFailed'))
     }
   } catch (error) {
-    window.$message.error('创建失败，请稍后重试!')
+    window.$message.error(window['$t']('ui.createFailed'))
   }
 }
 
 // 删除数据池
 const deletePond = (targetData: RequestDataPondItemType) => {
   goDialog({
-    message: '删除数据后，需手动处理使用改接口的组件，是否继续？',
+    message: window['$t']('ui.deleteApiConfirm'),
     isMaskClosable: true,
     transformOrigin: 'center',
     onPositiveCallback: () => {
       const targetIndex = requestDataPond.value.findIndex(item => item.dataPondId === targetData.dataPondId)
       if (targetIndex !== -1) {
         requestDataPond.value.splice(targetIndex, 1)
-        window.$message.success('删除成功!')
+        window.$message.success(window['$t']('ui.deleteSuccess'))
       } else {
-        window.$message.error('删除失败，请稍后重试！')
+        window.$message.error(window['$t']('ui.deleteFailed'))
       }
     }
   })

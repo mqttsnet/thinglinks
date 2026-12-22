@@ -2,34 +2,34 @@
   <CollapseItem
     v-for="(item, index) in seriesList"
     :key="index"
-    name="水球"
+    :name="$t('ui.waterPolo')"
     :expanded="true"
   >
-    <SettingItemBox name="内容">
-      <SettingItem name="数值">
+    <SettingItemBox :name="$t('ui.content')">
+      <SettingItem :name="$t('ui.value')">
         <n-input-number
           v-model:value="item.data[0]"
           :min="0"
           :step="0.01"
           size="small"
-          placeholder="水球数值"
+          :placeholder="$t('ui.waterPoloValue')"
         ></n-input-number>
       </SettingItem>
-      <SettingItem name="形状">
-        <n-select v-model:value="item.shape" :options="shapes" placeholder="选择形状" />
+      <SettingItem :name="$t('ui.shape')">
+        <n-select v-model:value="item.shape" :options="shapes" :placeholder="$t('ui.selectShape')" />
       </SettingItem>
-      <SettingItem name="文本">
-        <n-input-number v-model:value="item.label.normal.textStyle.fontSize" :min="0" :step="1" size="small" placeholder="文字大小">
+      <SettingItem :name="$t('ui.text')">
+        <n-input-number v-model:value="item.label.normal.textStyle.fontSize" :min="0" :step="1" size="small" :placeholder="$t('ui.textSize')">
         </n-input-number>
       </SettingItem>
-      <SettingItem name="颜色1">
+      <SettingItem :name="$t('ui.color1')">
         <n-color-picker
           size="small"
           :modes="['hex']"
           v-model:value="item.color[0].colorStops[0].color"
       ></n-color-picker>
       </SettingItem>
-      <SettingItem name="颜色2">
+      <SettingItem :name="$t('ui.color2')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -37,7 +37,7 @@
       ></n-color-picker>
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="背景" :alone="true">
+    <SettingItemBox :name="$t('ui.background')" :alone="true">
       <SettingItem>
         <n-color-picker
           size="small"

@@ -1,4 +1,5 @@
 import { h } from 'vue'
+import { translateDataText } from '@/i18n/dataText'
 import { NIcon } from 'naive-ui'
 import screenfull from 'screenfull'
 import throttle from 'lodash/throttle'
@@ -73,7 +74,7 @@ export const screenfullFn = (isFullscreen?: boolean, isEnabled?: boolean) => {
     return
   }
   // TODO lang
-  window['$message'].warning('您的浏览器不支持全屏功能！')
+  window['$message'].warning(window['$t']('ui.fullscreenUnsupported'))
 }
 
 /**
@@ -157,7 +158,7 @@ export const removeEventListener = <K extends keyof WindowEventMap>(
  */
 export const canvasCut = (html: HTMLElement | null, callback?: Function) => {
   if (!html) {
-    window['$message'].error('导出失败！')
+    window['$message'].error(window['$t']('ui.exportFailed'))
     if (callback) callback()
     return
   }
@@ -167,7 +168,7 @@ export const canvasCut = (html: HTMLElement | null, callback?: Function) => {
     allowTaint: true,
     useCORS: true
   }).then((canvas: HTMLCanvasElement) => {
-    window['$message'].success('导出成功！')
+    window['$message'].success(window['$t']('ui.exportSuccess'))
     downloadByA(canvas.toDataURL(), undefined, 'png')
     if (callback) callback()
   })
@@ -202,7 +203,7 @@ export const newFunctionHandle = (
   } catch (error) {
     // 失败回调
     errorCallBack && errorCallBack(error)
-    return '函数执行错误'
+    return window['$t']('ui.functionError')
   }
 }
 
@@ -257,7 +258,7 @@ export const setKeyboardDressShow = (state: KeyboardHoldState) => {
   if (!dom) return
 
   const activeKeys = [state.ctrl ? WinKeyboard.CTRL : '', state.space ? WinKeyboard.SPACE : ''].filter(Boolean)
-  dom.innerText = activeKeys.length ? `按下了「${activeKeys.join(' + ')}」键` : ''
+  dom.innerText = activeKeys.length ? window['$t']('ui.keyPressed', [activeKeys.join(' + ')]) : ''
 }
 
 /**
@@ -337,8 +338,8 @@ export const getComponentTitle = (title: string): string => {
       return translated
     }
   }
-  // 否则返回原始文本
-  return title
+  // 保存在项目数据里的默认标题按对照翻译，其他原样返回
+  return translateDataText(title, window['$t'])
 }
 
 /**

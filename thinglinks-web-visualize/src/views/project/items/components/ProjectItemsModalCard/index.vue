@@ -11,7 +11,7 @@
         <n-space class="list-content-top go-px-0" justify="center">
           <n-space>
             <n-text>
-              {{ cardData?.projectName || cardData?.id || '未命名' }}
+              {{ cardData?.projectName || cardData?.id || $t('ui.unnamed') }}
             </n-text>
           </n-space>
         </n-space>

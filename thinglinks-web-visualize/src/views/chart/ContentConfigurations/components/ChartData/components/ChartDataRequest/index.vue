@@ -15,8 +15,7 @@
       <template #action>
         <n-space justify="space-between">
           <div>
-            <n-text>「 {{ chartConfig.categoryName }} 」</n-text>
-            <n-text>—— </n-text>
+            <n-text style="white-space: pre">{{ $t('project.request_component', { name: getComponentTitle(chartConfig.title) }) }}</n-text>
             <n-tag type="primary" :bordered="false" style="border-radius: 5px">
               {{ requestContentTypeObj[requestContentType] }}
             </n-tag>
@@ -31,6 +30,7 @@
 <script script lang="ts" setup>
 import { ref, toRefs, PropType, watch } from 'vue'
 import { RequestContentTypeEnum } from '@/enums/httpEnum'
+import { getComponentTitle } from '@/utils'
 import { useTargetData } from '../../../hooks/useTargetData.hook'
 import { RequestGlobalConfig } from './components/RequestGlobalConfig'
 import { RequestTargetConfig } from './components/RequestTargetConfig'
@@ -52,8 +52,8 @@ const { chartConfig } = toRefs(props.targetData as CreateComponentType)
 const { requestContentType } = toRefs((props.targetData as CreateComponentType).request)
 const modelShowRef = ref(false)
 const requestContentTypeObj = {
-  [RequestContentTypeEnum.DEFAULT]: '普通请求',
-  [RequestContentTypeEnum.SQL]: 'SQL 请求'
+  [RequestContentTypeEnum.DEFAULT]: window['$t']('ui.normalRequest'),
+  [RequestContentTypeEnum.SQL]: window['$t']('ui.sqlRequest')
 }
 
 watch(

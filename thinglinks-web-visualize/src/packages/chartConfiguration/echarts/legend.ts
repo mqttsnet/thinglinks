@@ -2,68 +2,96 @@ export const legendConfig = {
   // X轴位置
   lengendX: [
     {
-      label: '靠左',
+      get label() {
+        return window['$t']('ui.alignLeft')
+      },
       value: 'left'
     },
     {
-      label: '居中',
+      get label() {
+        return window['$t']('ui.alignCenter')
+      },
       value: 'center'
     },
     {
-      label: '靠右',
+      get label() {
+        return window['$t']('ui.alignRight')
+      },
       value: 'right'
     }
   ],
   // y轴位置
   lengendY: [
     {
-      label: '靠上',
+      get label() {
+        return window['$t']('ui.alignTop')
+      },
       value: 'top'
     },
     {
-      label: '居中',
+      get label() {
+        return window['$t']('ui.alignCenter')
+      },
       value: 'center'
     },
     {
-      label: '靠下',
+      get label() {
+        return window['$t']('ui.alignBottom')
+      },
       value: 'bottom'
     }
   ],
   // 排列方向
   orient: [
     {
-      label: '水平',
+      get label() {
+        return window['$t']('ui.horizontal')
+      },
       value: 'horizontal'
     },
     {
-      label: '垂直',
+      get label() {
+        return window['$t']('ui.vertical')
+      },
       value: 'vertical'
     }
   ],
   // 形状
   shape: [
     {
-      label: '圆形',
+      get label() {
+        return window['$t']('ui.circle')
+      },
       value: 'circle'
     },
     {
-      label: '方形',
+      get label() {
+        return window['$t']('ui.square')
+      },
       value: 'rect'
     },
     {
-      label: '圆角方形',
+      get label() {
+        return window['$t']('ui.roundedSquare')
+      },
       value: 'roundRect'
     },
     {
-      label: '三角形',
+      get label() {
+        return window['$t']('ui.triangle')
+      },
       value: 'triangle'
     },
     {
-      label: '钢笔形',
+      get label() {
+        return window['$t']('ui.pinShape')
+      },
       value: 'pin'
     },
     {
-      label: '箭头形',
+      get label() {
+        return window['$t']('ui.arrowShape')
+      },
       value: 'arrow'
     }
   ]

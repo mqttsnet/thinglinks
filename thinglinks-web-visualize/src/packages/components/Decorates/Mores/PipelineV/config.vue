@@ -1,21 +1,21 @@
 <template>
-  <CollapseItem name="管道" :expanded="true">
-    <SettingItemBox name="默认颜色">
+  <CollapseItem :name="$t('ui.pipeline')" :expanded="true">
+    <SettingItemBox :name="$t('ui.defaultColor')">
       <SettingItem>
         <n-select v-model:value="optionData.color_type" :options="colorOptions" @update:value="handleColorChange" />
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="管道颜色">
+    <SettingItemBox :name="$t('ui.pipeColor')">
       <SettingItem>
         <n-color-picker size="small" :modes="['hex']" v-model:value="optionData.o_color"></n-color-picker>
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="水流颜色">
+    <SettingItemBox :name="$t('ui.flowColor')">
       <SettingItem>
         <n-color-picker size="small" :modes="['hex']" v-model:value="optionData.i_color"></n-color-picker>
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="流向">
+    <SettingItemBox :name="$t('ui.flowDirection')">
       <SettingItem>
         <n-select v-model:value="optionData.line_class" :options="options" />
       </SettingItem>
@@ -38,26 +38,26 @@ const props = defineProps({
 const options = ref([
   {
     value: 'svg_ani_flow',
-    label: '正向'
+    label: window['$t']('ui.flowForward')
   },
   {
     value: 'svg_ani_flow_back',
-    label: '反向'
+    label: window['$t']('ui.flowReverse')
   },
   {
     value: 'svg_ani_flow_stop',
-    label: '停止'
+    label: window['$t']('ui.stop')
   }
 ])
 
 const colorOptions = ref([
   {
     value: 1,
-    label: '蓝'
+    label: window['$t']('ui.blue')
   },
   {
     value: 2,
-    label: '黄'
+    label: window['$t']('ui.yellow')
   }
 ])
 

@@ -11,7 +11,7 @@ export const ProcessConfig: ConfigType = {
   // 配置组件渲染 Components 格式: VC + key
   conKey: 'VCProcess',
   // 名称
-  title: 'NaiveUI-进度',
+  title: 'NaiveUI-进度',  // i18n-ignore 组件标题会存进项目数据，显示时由 getComponentTitle 翻译
   // 子分类目录
   category: ChatCategoryEnum.MORE,
   // 子分类目录

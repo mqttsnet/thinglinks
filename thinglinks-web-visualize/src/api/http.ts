@@ -106,7 +106,7 @@ export const translateStr = (target: string | Record<any, any>) => {
         result = new Function(`${funcStr}`)()
       } catch (error) {
         console.log(error)
-        window['$message'].error('js内容解析有误！')
+        window['$message'].error(window['$t']('ui.jsParseError'))
       }
       return result
     } else {
@@ -237,6 +237,6 @@ export const customizeHttp = (targetParams: RequestConfigType, globalParams: Req
     })
   } catch (error) {
     console.log(error)
-    window['$message'].error('URL地址格式有误！')
+    window['$message'].error(window['$t']('ui.urlFormatError'))
   }
 }

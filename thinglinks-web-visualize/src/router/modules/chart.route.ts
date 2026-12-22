@@ -11,7 +11,7 @@ const chartRoutes: RouteRecordRaw = {
   name: ChartEnum.CHART_HOME_NAME,
   component: importPath['ChartEnum.CHART_HOME_NAME'],
   meta: {
-    title: '工作空间',
+    title: '工作空间',  // i18n-ignore 路由标题在 router-guards 里翻译
     isRoot: true,
     noKeepAlive: true,
   }

@@ -1,11 +1,11 @@
 <template>
-  <CollapseItem name="线条" :expanded="true">
+  <CollapseItem :name="$t('ui.line')" :expanded="true">
     <SettingItemBox
-      :name="`颜色-${index + 1}`"
+      :name="$t('ui.colorDashN', [index + 1])"
       v-for="(item, index) in optionData.colors"
       :key="index"
     >
-      <SettingItem name="颜色">
+      <SettingItem :name="$t('ui.color')">
         <n-color-picker
           size="small"
           :modes="['hex']"
@@ -17,18 +17,18 @@
           size="small"
           @click="optionData.colors[index] = option.colors[index]"
         >
-          恢复默认
+          {{ $t('ui.restoreDefault') }}
         </n-button>
       </SettingItem>
     </SettingItemBox>
-    <SettingItemBox name="具体">
-      <SettingItem name="线条高度">
+    <SettingItemBox :name="$t('ui.detail')">
+      <SettingItem :name="$t('ui.lineHeightPx')">
         <n-input-number
           size="small"
           v-model:value="optionData.lineHeight"
         ></n-input-number>
       </SettingItem>
-      <SettingItem name="末端长度">
+      <SettingItem :name="$t('ui.endLength')">
         <n-input-number
           size="small"
           v-model:value="optionData.endWidth"
@@ -37,8 +37,8 @@
     </SettingItemBox>
   </CollapseItem>
 
-  <CollapseItem name="动画" :expanded="true">
-    <SettingItemBox name="速度(s)">
+  <CollapseItem :name="$t('ui.animation')" :expanded="true">
+    <SettingItemBox :name="$t('ui.speedSeconds')">
       <SettingItem>
         <n-input-number
           v-model:value="optionData.dur"

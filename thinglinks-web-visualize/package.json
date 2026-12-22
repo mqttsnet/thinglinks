@@ -27,7 +27,8 @@
     "lint:fix": "eslint --ext .js,.jsx,.ts,.tsx,.vue src --fix",
     "type:check": "vue-tsc --noEmit",
     "prepare": "husky || true",
-    "product:check": "node ./scripts/product-config.mjs check",
+    "product:check": "node ./scripts/product-config.mjs check && node ./scripts/check-i18n.mjs",
+    "i18n:check": "node ./scripts/check-i18n.mjs",
     "product:render": "node ./scripts/product-config.mjs render",
     "product:set-version": "node ./scripts/product-config.mjs set-version",
     "product:test": "node --test tests/edit-rule-interaction.test.mjs tests/product-build-gate.test.mjs tests/product-config-build.test.mjs tests/product-config.test.mjs tests/source-project-save.test.mjs"

@@ -14,15 +14,15 @@ export const option = {
   // 暴露配置内容给用户
   dataset: [
     {
-      label: '选项1',
+      label: '选项1', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
       value: '1'
     },
     {
-      label: '选项2',
+      label: '选项2', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
       value: '2'
     },
     {
-      label: '选项3',
+      label: '选项3', // i18n-ignore 组件示例数据或样式取值，随项目数据保存
       value: '3'
     }
   ]

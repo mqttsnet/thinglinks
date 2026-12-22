@@ -1,7 +1,7 @@
 <template>
   <n-watermark
     id="go-edit-watermark"
-    :content="watermarkText"
+    :content="$t('ui.watermark')"
     cross
     selectable
     :font-size="16"
@@ -15,7 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import { watermarkText } from '@/settings/designSetting'
 </script>
 
 <style lang="scss" scoped>

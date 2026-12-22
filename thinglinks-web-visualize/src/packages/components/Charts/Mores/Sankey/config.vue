@@ -1,21 +1,21 @@
 <template>
   <div>
-    <CollapseItem name="桑基图" :expanded="true">
-      <SettingItemBox name="样式">
-        <SettingItem name="方向">
+    <CollapseItem :name="$t('ui.sankeyChart')" :expanded="true">
+      <SettingItemBox :name="$t('ui.style')">
+        <SettingItem :name="$t('ui.direction')">
           <n-select
             v-model:value="sankeyConfig.orient"
             size="small"
             :options="orientList"
-            placeholder="选择方向"
+            :placeholder="$t('ui.selectDirection')"
           />
         </SettingItem>
-        <SettingItem name="提示标签">
+        <SettingItem :name="$t('ui.tooltipLabel')">
           <n-select
             v-model:value="optionData.tooltip.show"
             size="small"
             :options="toolTipSwitch"
-            placeholder="是否开启"
+            :placeholder="$t('ui.enableOrNot')"
           />
         </SettingItem>
       </SettingItemBox>

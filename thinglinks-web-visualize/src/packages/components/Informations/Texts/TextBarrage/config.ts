@@ -5,8 +5,8 @@ import { chartInitConfig } from '@/settings/designSetting'
 import cloneDeep from 'lodash/cloneDeep'
 
 export enum FontWeightEnum {
-  NORMAL = '常规',
-  BOLD = '加粗',
+  NORMAL = '常规',  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
+  BOLD = '加粗',  // i18n-ignore 枚举值用作对象键，下拉框里另行翻译
 }
 
 export const FontWeightObject = {
@@ -15,7 +15,7 @@ export const FontWeightObject = {
 }
 
 export const option = {
-  dataset: '让数字化看得见',
+  dataset: '让数字化看得见',  // i18n-ignore 组件示例数据或样式取值，随项目数据保存
   fontSize: 32,
   fontColor: '#ffffff',
   fontWeight: 'normal',

@@ -4,9 +4,9 @@
       <img src="~@/assets/images/exception/403.svg" alt="" />
     </div>
     <div class="text-center">
-      <h1>抱歉，你无权访问该页面</h1>
+      <h1>{{ $t('ui.forbidden') }}</h1>
     </div>
-    <n-button type="primary" @click="goHome">回到首页</n-button>
+    <n-button type="primary" @click="goHome">{{ $t('ui.backHome') }}</n-button>
   </div>
 </template>
 

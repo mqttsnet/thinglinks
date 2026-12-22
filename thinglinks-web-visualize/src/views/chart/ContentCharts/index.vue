@@ -93,6 +93,9 @@ $topHeight: 40px;
           flex-direction: column;
           padding: 6px 12px !important;
           font-size: 14px !important;
+          &:lang(en) {
+            padding: 6px 4px !important;
+          }
         }
         .n-menu-item-content__icon {
           font-size: 18px !important;
