@@ -153,6 +153,11 @@
         DESCRIBE #{dataBaseName}.#{tableName};
     </select>
 
+    <!--
+        VALUES 里的 foreach 必须写在一行，格式化时不要折行。
+        TDengine 解析时间戳后会往后找“时间 ± 时长”的写法，只跳过空格、不跳过换行。值之间有换行时，
+        排在 event_time 后面的负数（例如 -10）会被当成时间运算，报 invalid timestamp，整条数据丢失。
+    -->
     <insert id="insertTableData">
         INSERT INTO ${dataBaseName}.${tableName}
         <if test="tagsFieldValues != null and tagsFieldValues.size() > 0">
@@ -168,10 +173,7 @@
             ${field.fieldName}
         </foreach>
         VALUES
-        <foreach item="field" collection="schemaFieldValues" separator=","
-                 open="(" close=")">
-            #{field.fieldValue}
-        </foreach>
+        <foreach item="field" collection="schemaFieldValues" separator="," open="(" close=")">#{field.fieldValue}</foreach>
     </insert>
 
     <insert id="batchInsertTableData">
@@ -191,10 +193,7 @@
                 ${field.fieldName}
             </foreach>
             VALUES
-            <foreach item="field" collection="table.schemaFieldValues" separator=","
-                     open="(" close=")">
-                #{field.fieldValue}
-            </foreach>
+            <foreach item="field" collection="table.schemaFieldValues" separator="," open="(" close=")">#{field.fieldValue}</foreach>
         </foreach>
     </insert>
 

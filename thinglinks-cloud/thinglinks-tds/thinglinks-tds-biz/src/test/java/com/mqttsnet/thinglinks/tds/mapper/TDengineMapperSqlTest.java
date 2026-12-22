@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import com.mqttsnet.basic.tds.enumeration.TdDataTypeEnum;
 import com.mqttsnet.basic.tds.model.Fields;
@@ -78,6 +79,42 @@ class TDengineMapperSqlTest {
             .contains("USING tenant_db.temperature TAGS ( ? ) ( ts , value ) VALUES ( ? , ? )")
             .contains("tenant_db.humidity_device_1 ( ts , value ) VALUES ( ? , ? )");
         assertThat(sql.split("INSERT INTO", -1)).hasSize(2);
+    }
+
+    /**
+     * TDengine 解析时间戳时只跳过空格，不跳过换行。event_time 后面有换行、下一个值又是负数时，
+     * 会被当成“时间 - 时长”报 invalid timestamp，整条数据丢失。这里检查没有压缩空白的原始 SQL。
+     */
+    @Test
+    @DisplayName("写入的值之间没有换行，负数不会被当成时间运算")
+    void keepsInsertValuesOnOneLine() throws Exception {
+        Configuration configuration = mapperConfiguration();
+        TableDTO table = table("temperature_device_1", "temperature");
+        table.setSchemaFieldValues(List.of(
+            new Fields("ts", 1797760800000000001L, TdDataTypeEnum.TIMESTAMP, null),
+            new Fields("event_time", 1797760800000000000L, TdDataTypeEnum.TIMESTAMP, null),
+            new Fields("temperature", -10, TdDataTypeEnum.INT, null)));
+
+        String single = configuration
+            .getMappedStatement(TDengineMapper.class.getName() + ".insertTableData")
+            .getBoundSql(table).getSql();
+        String batch = configuration
+            .getMappedStatement(TDengineMapper.class.getName() + ".batchInsertTableData")
+            .getBoundSql(Map.of("tableDTOs", List.of(table, table))).getSql();
+
+        assertThat(valueTuples(single)).hasSize(1).allSatisfy(this::assertOnOneLine);
+        assertThat(valueTuples(batch)).hasSize(2).allSatisfy(this::assertOnOneLine);
+    }
+
+    private void assertOnOneLine(String tuple) {
+        assertThat(tuple).matches("\\( *\\? *, *\\? *, *\\? *\\)");
+    }
+
+    /** 取出每个 VALUES 后面的括号内容，保留原始空白。 */
+    private static List<String> valueTuples(String sql) {
+        return Pattern.compile("VALUES\\s*(\\([^)]*\\))").matcher(sql).results()
+            .map(result -> result.group(1))
+            .toList();
     }
 
     @Test
