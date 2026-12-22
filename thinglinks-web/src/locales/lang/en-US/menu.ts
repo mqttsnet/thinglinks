@@ -25,7 +25,6 @@ export default {
   了解ThingLinks: 'About thinglinks',
   在线文档: 'Online Docs',
   官网: 'Website',
-  开源版: 'Open Source Edition',
   蓝图: 'Blueprint',
   全局附件管理: 'Global Attachments',
   附件管理: 'Attachment Management',
